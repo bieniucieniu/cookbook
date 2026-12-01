@@ -38,10 +38,13 @@ fun RecipeListScreen(onOpen: (String) -> Unit, viewModel: RecipeListViewModel = 
             )
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+        // The list ignores the top padding as a layout bound and uses it as content padding,
+        // so rows scroll under the (glass) top bar.
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             when (val s = state) {
-                LoadState.Loading -> CircularProgressIndicator()
+                LoadState.Loading -> CircularProgressIndicator(Modifier.padding(padding))
                 is LoadState.Failed -> Column(
+                    modifier = Modifier.padding(padding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
@@ -49,9 +52,9 @@ fun RecipeListScreen(onOpen: (String) -> Unit, viewModel: RecipeListViewModel = 
                     GlassButton(label = "Retry", systemImage = "arrow.clockwise", prominent = true, onClick = viewModel::refresh)
                 }
                 is LoadState.Loaded -> if (s.value.isEmpty()) {
-                    Text("No recipes yet")
+                    Text("No recipes yet", Modifier.padding(padding))
                 } else {
-                    LazyColumn(Modifier.fillMaxSize()) {
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
                         items(s.value, key = { it.id }) { recipe ->
                             ListItem(
                                 headlineContent = { Text(recipe.title) },

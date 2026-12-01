@@ -32,12 +32,13 @@ fun RecipeDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val title = (state as? LoadState.Loaded)?.value?.title ?: "Recipe"
     Scaffold(topBar = { GlassTopBar(title = title, onBack = onBack) }) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             when (val s = state) {
-                LoadState.Loading -> CircularProgressIndicator()
-                is LoadState.Failed -> Text(s.message)
+                LoadState.Loading -> CircularProgressIndicator(Modifier.padding(padding))
+                is LoadState.Failed -> Text(s.message, Modifier.padding(padding))
+                // Padding inside the scroll, so content scrolls under the (glass) top bar.
                 is LoadState.Loaded -> Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(s.value.title, style = MaterialTheme.typography.headlineSmall)
