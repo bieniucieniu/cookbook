@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// One trailing action in a ``GlassNavigationBar``.
+/// One trailing action in a ``GlassNavigationBar``. A `prominent` item shows its label in a
+/// tinted capsule (Save); the rest are SF Symbol buttons grouped in one capsule.
 struct GlassBarItem: Identifiable {
     let id: String
     let label: String
     let systemImage: String
+    let prominent: Bool
     let action: () -> Void
 }
 
-/// Stub Liquid Glass navigation bar: a floating back capsule, the title, and trailing
-/// action capsules. Uses `glassEffect` on iOS 26 and falls back to a material on older iOS.
+/// Liquid Glass navigation bar: a floating back capsule, the title, and trailing action
+/// capsules. Uses `glassEffect` on iOS 26 and falls back to a material on older iOS.
 struct GlassNavigationBar: View {
     var title: String
     var showBack: Bool
@@ -17,6 +19,9 @@ struct GlassNavigationBar: View {
     var onBack: () -> Void
 
     @Namespace private var glassNamespace
+
+    private var plain: [GlassBarItem] { items.filter { !$0.prominent } }
+    private var prominent: [GlassBarItem] { items.filter(\.prominent) }
 
     var body: some View {
         GlassGroup(spacing: 12) {
@@ -28,21 +33,24 @@ struct GlassNavigationBar: View {
                             .frame(width: 44, height: 44)
                     }
                     .accessibilityLabel("Back")
+                    .foregroundStyle(.primary)
                     .glassCapsule(id: "back", namespace: glassNamespace)
                 }
 
+                // The title gives way first, so actions keep their labels.
                 Text(title)
                     .font(.headline)
                     .lineLimit(1)
+                    .truncationMode(.tail)
                     .padding(.horizontal, 16)
                     .frame(height: 44)
                     .glassCapsule(id: "title", namespace: glassNamespace)
 
                 Spacer(minLength: 0)
 
-                if !items.isEmpty {
+                if !plain.isEmpty {
                     HStack(spacing: 4) {
-                        ForEach(items) { item in
+                        ForEach(plain) { item in
                             Button(action: item.action) {
                                 Image(systemName: item.systemImage)
                                     .frame(width: 40, height: 44)
@@ -50,12 +58,26 @@ struct GlassNavigationBar: View {
                             .accessibilityLabel(item.label)
                         }
                     }
+                    .foregroundStyle(.primary)
                     .padding(.horizontal, 4)
+                    .fixedSize()
                     .glassCapsule(id: "actions", namespace: glassNamespace)
+                }
+
+                ForEach(prominent) { item in
+                    Button(action: item.action) {
+                        Label(item.label, systemImage: item.systemImage)
+                            .font(.body.weight(.semibold))
+                            .lineLimit(1)
+                            .fixedSize()
+                            .padding(.horizontal, 4)
+                    }
+                    .layoutPriority(1)
+                    .controlSize(.large)
+                    .glassButtonStyle(prominent: true)
                 }
             }
             .padding(.horizontal, 16)
-            .tint(.primary)
         }
     }
 }
@@ -77,10 +99,10 @@ struct GlassGroup<Content: View>: View {
 extension View {
     /// Interactive Liquid Glass capsule on iOS 26; `.ultraThinMaterial` capsule before.
     @ViewBuilder
-    func glassCapsule(id: String, namespace: Namespace.ID) -> some View {
+    func glassCapsule(id: String, namespace: Namespace.ID, tinted: Color? = nil) -> some View {
         if #available(iOS 26, *) {
             self
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffect(.regular.tint(tinted).interactive(), in: .capsule)
                 .glassEffectID(id, in: namespace)
         } else {
             self.background(.ultraThinMaterial, in: .capsule)
