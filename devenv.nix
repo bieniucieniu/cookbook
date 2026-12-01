@@ -17,6 +17,7 @@ in
     pkgs.kotlin
     pkgs.kotlin-language-server
     pkgs.seaweedfs
+    pkgs.jq
   ];
 
   languages.java =
@@ -100,6 +101,15 @@ in
   # psql into the local dev database. Extra args go to psql (`pg -c 'select 1'`).
   scripts.pg.exec = ''
     exec psql "$@"
+  '';
+
+  # Snapshot the running API's OpenAPI document for :packages:api-client.
+  scripts.api-spec.exec = /* bash */ ''
+    set -eu
+    out="${root}/packages/api-client/openapi/cookbook-v1.json"
+    curl -fsS "''${API_ORIGIN:-http://127.0.0.1:8080}/api/v1/swagger/documentation.json" | jq . > "$out.tmp"
+    mv "$out.tmp" "$out"
+    echo "wrote $out"
   '';
 
   # Load apps/api/db/seed.sql into the local dev database. Safe to rerun.

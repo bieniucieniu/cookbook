@@ -1,0 +1,2758 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Cookbook API",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/v1": {
+      "get": {
+        "operationId": "getRoot",
+        "tags": [
+          "meta"
+        ],
+        "summary": "",
+        "responses": {
+          "200": {
+            "description": "Greeting",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "tags": [
+          "meta"
+        ],
+        "summary": "",
+        "responses": {
+          "200": {
+            "description": "Liveness",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "get": {
+        "operationId": "login",
+        "tags": [
+          "auth"
+        ],
+        "summary": "",
+        "description": "Redirect to WorkOS AuthKit.",
+        "responses": {
+          "302": {
+            "description": "Redirect to WorkOS"
+          },
+          "503": {
+            "description": "WorkOS is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/callback": {
+      "get": {
+        "operationId": "authCallback",
+        "tags": [
+          "auth"
+        ],
+        "summary": "",
+        "description": "Exchange the AuthKit code and start a local session.",
+        "responses": {
+          "302": {
+            "description": "Session cookie set"
+          },
+          "400": {
+            "description": "Missing or expired login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "WorkOS is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "currentUser",
+        "tags": [
+          "auth"
+        ],
+        "summary": "",
+        "responses": {
+          "200": {
+            "description": "Signed-in user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "tags": [
+          "auth"
+        ],
+        "summary": "",
+        "description": "Delete the local session and redirect.",
+        "responses": {
+          "302": {
+            "description": "Logged out"
+          }
+        }
+      }
+    },
+    "/api/v1/allergens": {
+      "post": {
+        "operationId": "createAllergen",
+        "tags": [
+          "allergens"
+        ],
+        "summary": "",
+        "requestBody": {
+          "description": "Allergen",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamedWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created allergen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Allergen"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid allergen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate slug",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listAllergens",
+        "tags": [
+          "allergens"
+        ],
+        "summary": "",
+        "responses": {
+          "200": {
+            "description": "Allergen dictionary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Allergen"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/allergens/{id}": {
+      "put": {
+        "operationId": "updateAllergen",
+        "tags": [
+          "allergens"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Allergen",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamedWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated allergen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Allergen"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteAllergen",
+        "tags": [
+          "allergens"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted allergen"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getAllergen",
+        "tags": [
+          "allergens"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Allergen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Allergen"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing allergen",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingredients": {
+      "post": {
+        "operationId": "createIngredient",
+        "tags": [
+          "ingredients"
+        ],
+        "summary": "",
+        "requestBody": {
+          "description": "Ingredient",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamedWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created ingredient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ingredient"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listIngredients",
+        "tags": [
+          "ingredients"
+        ],
+        "summary": "",
+        "responses": {
+          "200": {
+            "description": "Ingredient dictionary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Ingredient"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingredients/{id}": {
+      "put": {
+        "operationId": "updateIngredient",
+        "tags": [
+          "ingredients"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Ingredient",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamedWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated ingredient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ingredient"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteIngredient",
+        "tags": [
+          "ingredients"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted ingredient"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getIngredient",
+        "tags": [
+          "ingredients"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ingredient",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ingredient"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingredients/{id}/allergens": {
+      "put": {
+        "operationId": "replaceIngredientAllergens",
+        "tags": [
+          "ingredients"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Allergen ids",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllergenSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Ingredient with replaced allergens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ingredient"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingredients/{id}/alts": {
+      "put": {
+        "operationId": "replaceIngredientAlts",
+        "tags": [
+          "ingredients"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Ingredient alternatives",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngredientAltSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Ingredient with replaced alternatives",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ingredient"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools": {
+      "post": {
+        "operationId": "createTool",
+        "tags": [
+          "tools"
+        ],
+        "summary": "",
+        "requestBody": {
+          "description": "Tool",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamedWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created tool",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tool"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listTools",
+        "tags": [
+          "tools"
+        ],
+        "summary": "",
+        "responses": {
+          "200": {
+            "description": "Tool dictionary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Tool"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools/{id}": {
+      "put": {
+        "operationId": "updateTool",
+        "tags": [
+          "tools"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Tool",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NamedWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated tool",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tool"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteTool",
+        "tags": [
+          "tools"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted tool"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getTool",
+        "tags": [
+          "tools"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tool",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tool"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools/{id}/alts": {
+      "put": {
+        "operationId": "replaceToolAlts",
+        "tags": [
+          "tools"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Tool alternatives",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolAltSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Tool with replaced alternatives",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tool"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/photos": {
+      "post": {
+        "operationId": "uploadPhoto",
+        "tags": [
+          "photos"
+        ],
+        "summary": "",
+        "requestBody": {
+          "description": "Multipart field file. jpeg, png, or webp.",
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoUpload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Stored photo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rejected photo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/photos/{id}": {
+      "get": {
+        "operationId": "getPhoto",
+        "tags": [
+          "photos"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Photo bytes"
+          },
+          "400": {
+            "description": "Bad id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing photo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes": {
+      "post": {
+        "operationId": "createRecipe",
+        "tags": [
+          "recipes"
+        ],
+        "summary": "",
+        "requestBody": {
+          "description": "Recipe",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Unknown ingredient or tool",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listRecipes",
+        "tags": [
+          "recipes"
+        ],
+        "summary": "",
+        "description": "List recipes. Repeat excludeIngredientId, excludeAllergenId, haveIngredientId, haveToolId, and dislikeIngredientId to filter.",
+        "responses": {
+          "200": {
+            "description": "Recipe summaries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecipeListItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes/{id}": {
+      "put": {
+        "operationId": "updateRecipe",
+        "tags": [
+          "recipes"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Recipe",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipeWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Unknown ingredient or tool",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteRecipe",
+        "tags": [
+          "recipes"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted recipe"
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getRecipe",
+        "tags": [
+          "recipes"
+        ],
+        "summary": "",
+        "description": "Recipe graph. The same exclusion query params as listRecipes fill avoidNodeIds.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes/{id}/grants": {
+      "put": {
+        "operationId": "upsertRecipeGrant",
+        "tags": [
+          "recipes"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Grant",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Grants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecipeGrant"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid grant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing user or recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listRecipeGrants",
+        "tags": [
+          "recipes"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecipeGrant"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes/{id}/grants/{userId}": {
+      "delete": {
+        "operationId": "deleteRecipeGrant",
+        "tags": [
+          "recipes"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Grant removed"
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes/{id}/comments": {
+      "post": {
+        "operationId": "createRecipeComment",
+        "tags": [
+          "recipes"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "Step comment",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created comment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid comment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing recipe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recipes/{id}/comments/{commentId}": {
+      "delete": {
+        "operationId": "deleteRecipeComment",
+        "tags": [
+          "recipes"
+        ],
+        "summary": "",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted comment"
+          },
+          "401": {
+            "description": "Login required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the author or owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing comment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorBody": {
+        "type": "object",
+        "title": "ErrorBody",
+        "required": [
+          "errors"
+        ],
+        "properties": {
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MeResponse": {
+        "type": "object",
+        "title": "MeResponse",
+        "required": [
+          "id",
+          "email",
+          "firstName",
+          "lastName"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "email": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          }
+        }
+      },
+      "Allergen": {
+        "type": "object",
+        "title": "Allergen",
+        "required": [
+          "slug",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "NamedWrite": {
+        "type": "object",
+        "title": "NamedWrite",
+        "required": [
+          "slug",
+          "name"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "IngredientAlt": {
+        "type": "object",
+        "title": "IngredientAlt",
+        "required": [
+          "altIngredientId"
+        ],
+        "properties": {
+          "altIngredientId": {
+            "type": "integer"
+          },
+          "ratio": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "Ingredient": {
+        "type": "object",
+        "title": "Ingredient",
+        "required": [
+          "slug",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "allergenIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "alts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngredientAlt"
+            }
+          }
+        }
+      },
+      "AllergenSet": {
+        "type": "object",
+        "title": "AllergenSet",
+        "required": [
+          "allergenIds"
+        ],
+        "properties": {
+          "allergenIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "IngredientAltSet": {
+        "type": "object",
+        "title": "IngredientAltSet",
+        "required": [
+          "alts"
+        ],
+        "properties": {
+          "alts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngredientAlt"
+            }
+          }
+        }
+      },
+      "ToolAlt": {
+        "type": "object",
+        "title": "ToolAlt",
+        "required": [
+          "altToolId"
+        ],
+        "properties": {
+          "altToolId": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "Tool": {
+        "type": "object",
+        "title": "Tool",
+        "required": [
+          "slug",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "alts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolAlt"
+            }
+          }
+        }
+      },
+      "ToolAltSet": {
+        "type": "object",
+        "title": "ToolAltSet",
+        "required": [
+          "alts"
+        ],
+        "properties": {
+          "alts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolAlt"
+            }
+          }
+        }
+      },
+      "PhotoUpload": {
+        "type": "object",
+        "title": "PhotoUpload",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          }
+        }
+      },
+      "PhotoCreated": {
+        "type": "object",
+        "title": "PhotoCreated",
+        "required": [
+          "id",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "RecipeListItem": {
+        "type": "object",
+        "title": "RecipeListItem",
+        "required": [
+          "id",
+          "title",
+          "cooks",
+          "visibility",
+          "handsOnMinSeconds",
+          "handsOnMaxSeconds",
+          "elapsedMinSeconds",
+          "elapsedMaxSeconds",
+          "missingCount",
+          "dislikeHits"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "cooks": {
+            "type": "integer"
+          },
+          "ownerId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ]
+          },
+          "handsOnMinSeconds": {
+            "type": "integer"
+          },
+          "handsOnMaxSeconds": {
+            "type": "integer"
+          },
+          "elapsedMinSeconds": {
+            "type": "integer"
+          },
+          "elapsedMaxSeconds": {
+            "type": "integer"
+          },
+          "missingCount": {
+            "type": "integer"
+          },
+          "dislikeHits": {
+            "type": "integer"
+          }
+        }
+      },
+      "SpanWrite": {
+        "type": "object",
+        "title": "SpanWrite",
+        "required": [
+          "ord",
+          "kind",
+          "seconds"
+        ],
+        "properties": {
+          "ord": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "active",
+              "wait"
+            ]
+          },
+          "seconds": {
+            "type": "integer"
+          }
+        }
+      },
+      "IngredientSwapWrite": {
+        "type": "object",
+        "title": "IngredientSwapWrite",
+        "required": [
+          "altIngredientId"
+        ],
+        "properties": {
+          "altIngredientId": {
+            "type": "integer"
+          },
+          "ratio": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "NodeIngredientWrite": {
+        "type": "object",
+        "title": "NodeIngredientWrite",
+        "required": [
+          "ingredientId"
+        ],
+        "properties": {
+          "ingredientId": {
+            "type": "integer"
+          },
+          "qty": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "alts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngredientSwapWrite"
+            }
+          }
+        }
+      },
+      "ToolSwapWrite": {
+        "type": "object",
+        "title": "ToolSwapWrite",
+        "required": [
+          "altToolId"
+        ],
+        "properties": {
+          "altToolId": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "NodeToolWrite": {
+        "type": "object",
+        "title": "NodeToolWrite",
+        "required": [
+          "toolId"
+        ],
+        "properties": {
+          "toolId": {
+            "type": "integer"
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "hold": {
+            "type": "string",
+            "enum": [
+              "active",
+              "span"
+            ]
+          },
+          "alts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolSwapWrite"
+            }
+          }
+        }
+      },
+      "NodeWrite": {
+        "type": "object",
+        "title": "NodeWrite",
+        "required": [
+          "key",
+          "title"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "branchMode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "and",
+              "xor"
+            ]
+          },
+          "joinMode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "and",
+              "xor"
+            ]
+          },
+          "repeatMin": {
+            "type": "integer"
+          },
+          "repeatMax": {
+            "type": "integer"
+          },
+          "ord": {
+            "type": "integer"
+          },
+          "spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpanWrite"
+            }
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodeIngredientWrite"
+            }
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodeToolWrite"
+            }
+          }
+        }
+      },
+      "EdgeWrite": {
+        "type": "object",
+        "title": "EdgeWrite",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "PhotoRef": {
+        "type": "object",
+        "title": "PhotoRef",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "alt": {
+            "type": "string"
+          }
+        }
+      },
+      "RecipeWrite": {
+        "type": "object",
+        "title": "RecipeWrite",
+        "required": [
+          "title",
+          "nodes"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "cooks": {
+            "type": "integer"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ]
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodeWrite"
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EdgeWrite"
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoRef"
+            }
+          }
+        }
+      },
+      "SpanResponse": {
+        "type": "object",
+        "title": "SpanResponse",
+        "required": [
+          "ord",
+          "kind",
+          "seconds"
+        ],
+        "properties": {
+          "ord": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "active",
+              "wait"
+            ]
+          },
+          "seconds": {
+            "type": "integer"
+          }
+        }
+      },
+      "IngredientSwapResponse": {
+        "type": "object",
+        "title": "IngredientSwapResponse",
+        "required": [
+          "altIngredientId",
+          "slug",
+          "ratio",
+          "note"
+        ],
+        "properties": {
+          "altIngredientId": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "ratio": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "NodeIngredientResponse": {
+        "type": "object",
+        "title": "NodeIngredientResponse",
+        "required": [
+          "ingredientId",
+          "slug"
+        ],
+        "properties": {
+          "ingredientId": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "qty": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "alts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngredientSwapResponse"
+            }
+          }
+        }
+      },
+      "IngredientUse": {
+        "type": "object",
+        "title": "IngredientUse",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "qty": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "optional": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ToolSwapResponse": {
+        "type": "object",
+        "title": "ToolSwapResponse",
+        "required": [
+          "altToolId",
+          "slug",
+          "note"
+        ],
+        "properties": {
+          "altToolId": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "NodeToolResponse": {
+        "type": "object",
+        "title": "NodeToolResponse",
+        "required": [
+          "toolId",
+          "slug"
+        ],
+        "properties": {
+          "toolId": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "hold": {
+            "type": "string",
+            "enum": [
+              "active",
+              "span"
+            ]
+          },
+          "alts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolSwapResponse"
+            }
+          }
+        }
+      },
+      "NodeResponse": {
+        "type": "object",
+        "title": "NodeResponse",
+        "required": [
+          "id",
+          "key",
+          "title",
+          "body",
+          "branchMode",
+          "joinMode",
+          "repeatMin",
+          "repeatMax",
+          "ord",
+          "spans",
+          "ingredients",
+          "ingredientMap",
+          "tools"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "branchMode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "and",
+              "xor"
+            ]
+          },
+          "joinMode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "and",
+              "xor"
+            ]
+          },
+          "repeatMin": {
+            "type": "integer"
+          },
+          "repeatMax": {
+            "type": "integer"
+          },
+          "ord": {
+            "type": "integer"
+          },
+          "spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpanResponse"
+            }
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodeIngredientResponse"
+            }
+          },
+          "ingredientMap": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/IngredientUse"
+            }
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodeToolResponse"
+            }
+          }
+        }
+      },
+      "EdgeResponse": {
+        "type": "object",
+        "title": "EdgeResponse",
+        "required": [
+          "fromNodeId",
+          "toNodeId",
+          "label"
+        ],
+        "properties": {
+          "fromNodeId": {
+            "type": "integer"
+          },
+          "toNodeId": {
+            "type": "integer"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "SummaryAmount": {
+        "type": "object",
+        "title": "SummaryAmount",
+        "properties": {
+          "qty": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "SummaryIngredientSwap": {
+        "type": "object",
+        "title": "SummaryIngredientSwap",
+        "required": [
+          "altIngredientId",
+          "slug",
+          "ratio",
+          "note",
+          "stepKeys"
+        ],
+        "properties": {
+          "altIngredientId": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "ratio": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          },
+          "stepKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SummaryIngredient": {
+        "type": "object",
+        "title": "SummaryIngredient",
+        "required": [
+          "ingredientId",
+          "slug",
+          "amounts",
+          "optional",
+          "presence",
+          "stepKeys",
+          "alts"
+        ],
+        "properties": {
+          "ingredientId": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "amounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryAmount"
+            }
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "presence": {
+            "type": "string",
+            "enum": [
+              "all_paths",
+              "some_paths"
+            ]
+          },
+          "stepKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryIngredientSwap"
+            }
+          }
+        }
+      },
+      "SummaryToolSwap": {
+        "type": "object",
+        "title": "SummaryToolSwap",
+        "required": [
+          "altToolId",
+          "slug",
+          "note",
+          "stepKeys"
+        ],
+        "properties": {
+          "altToolId": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "stepKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SummaryTool": {
+        "type": "object",
+        "title": "SummaryTool",
+        "required": [
+          "toolId",
+          "slug",
+          "optional",
+          "presence",
+          "stepKeys",
+          "alts"
+        ],
+        "properties": {
+          "toolId": {
+            "type": "integer"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "presence": {
+            "type": "string",
+            "enum": [
+              "all_paths",
+              "some_paths"
+            ]
+          },
+          "stepKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "alts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryToolSwap"
+            }
+          }
+        }
+      },
+      "RecipeSummary": {
+        "type": "object",
+        "title": "RecipeSummary",
+        "required": [
+          "ingredients",
+          "tools",
+          "stepCount"
+        ],
+        "properties": {
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryIngredient"
+            }
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SummaryTool"
+            }
+          },
+          "stepCount": {
+            "type": "integer"
+          }
+        }
+      },
+      "IngredientFactResponse": {
+        "type": "object",
+        "title": "IngredientFactResponse",
+        "required": [
+          "ingredientId",
+          "presence"
+        ],
+        "properties": {
+          "ingredientId": {
+            "type": "integer"
+          },
+          "presence": {
+            "type": "string",
+            "enum": [
+              "all_paths",
+              "some_paths"
+            ]
+          }
+        }
+      },
+      "ToolFactResponse": {
+        "type": "object",
+        "title": "ToolFactResponse",
+        "required": [
+          "toolId",
+          "presence"
+        ],
+        "properties": {
+          "toolId": {
+            "type": "integer"
+          },
+          "presence": {
+            "type": "string",
+            "enum": [
+              "all_paths",
+              "some_paths"
+            ]
+          }
+        }
+      },
+      "ParallelPair": {
+        "type": "object",
+        "title": "ParallelPair",
+        "required": [
+          "nodeId",
+          "otherNodeId"
+        ],
+        "properties": {
+          "nodeId": {
+            "type": "integer"
+          },
+          "otherNodeId": {
+            "type": "integer"
+          }
+        }
+      },
+      "CommentResponse": {
+        "type": "object",
+        "title": "CommentResponse",
+        "required": [
+          "id",
+          "stepKey",
+          "userId",
+          "email",
+          "body",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "stepKey": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "integer"
+          },
+          "email": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "integer"
+          }
+        }
+      },
+      "RecipeDetail": {
+        "type": "object",
+        "title": "RecipeDetail",
+        "required": [
+          "id",
+          "title",
+          "description",
+          "notes",
+          "cooks",
+          "visibility",
+          "handsOnMinSeconds",
+          "handsOnMaxSeconds",
+          "elapsedMinSeconds",
+          "elapsedMaxSeconds",
+          "nodes",
+          "edges",
+          "summary",
+          "ingredientFacts",
+          "toolFacts",
+          "parallelPairs"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "cooks": {
+            "type": "integer"
+          },
+          "ownerId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ]
+          },
+          "handsOnMinSeconds": {
+            "type": "integer"
+          },
+          "handsOnMaxSeconds": {
+            "type": "integer"
+          },
+          "elapsedMinSeconds": {
+            "type": "integer"
+          },
+          "elapsedMaxSeconds": {
+            "type": "integer"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodeResponse"
+            }
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EdgeResponse"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/RecipeSummary"
+          },
+          "ingredientFacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IngredientFactResponse"
+            }
+          },
+          "toolFacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolFactResponse"
+            }
+          },
+          "parallelPairs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParallelPair"
+            }
+          },
+          "avoidNodeIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoRef"
+            }
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentResponse"
+            }
+          }
+        }
+      },
+      "RecipeGrant": {
+        "type": "object",
+        "title": "RecipeGrant",
+        "required": [
+          "userId",
+          "email",
+          "permission"
+        ],
+        "properties": {
+          "userId": {
+            "type": "integer"
+          },
+          "email": {
+            "type": "string"
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write"
+            ]
+          }
+        }
+      },
+      "GrantWrite": {
+        "type": "object",
+        "title": "GrantWrite",
+        "required": [
+          "email",
+          "permission"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write"
+            ]
+          }
+        }
+      },
+      "CommentWrite": {
+        "type": "object",
+        "title": "CommentWrite",
+        "required": [
+          "stepKey",
+          "body"
+        ],
+        "properties": {
+          "stepKey": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
