@@ -11,8 +11,21 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitViewController
+
+/**
+ * Glass views sit above the Compose canvas (`placedAsOverlay`), so their clear background shows
+ * the Compose content underneath. The default places them below the canvas, behind a cut-out,
+ * where the clear background shows the window's white background instead.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+private val glassInteropProperties = UIKitInteropProperties(
+    interactionMode = UIKitInteropInteractionMode.NonCooperative,
+    isNativeAccessibilityEnabled = true,
+    placedAsOverlay = true,
+)
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -31,7 +44,7 @@ actual fun GlassTopBar(
         factory = { handle.viewController },
         modifier = modifier.fillMaxWidth().statusBarsPadding().height(56.dp),
         update = { handle.update(title, onBack != null, actions) },
-        properties = UIKitInteropProperties(isInteractive = true, isNativeAccessibilityEnabled = true),
+        properties = glassInteropProperties,
     )
 }
 
@@ -53,6 +66,6 @@ actual fun GlassButton(
         factory = { handle.viewController },
         modifier = modifier.widthIn(min = 120.dp).height(52.dp),
         update = { handle.update(label, systemImage, prominent) },
-        properties = UIKitInteropProperties(isInteractive = true, isNativeAccessibilityEnabled = true),
+        properties = glassInteropProperties,
     )
 }
