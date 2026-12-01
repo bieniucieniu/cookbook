@@ -23,4 +23,5 @@ android {
 dependencies {
     implementation(project(":apps:mobile:shared"))
     implementation(libs.androidx.activityCompose)
+    implementation(libs.koin.core)
 }

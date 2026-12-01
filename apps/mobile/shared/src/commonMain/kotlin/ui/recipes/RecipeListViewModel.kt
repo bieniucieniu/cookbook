@@ -2,34 +2,24 @@ package com.bieniucieniu.cookbook.mobile.ui.recipes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bieniucieniu.cookbook.api.CookbookApi
 import com.bieniucieniu.cookbook.api.client.models.RecipeListItem
-import kotlinx.coroutines.CancellationException
+import com.bieniucieniu.cookbook.mobile.data.RecipeRepository
+import com.bieniucieniu.cookbook.mobile.data.Resource
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
 
-class RecipeListViewModel(private val api: CookbookApi) : ViewModel() {
-    private val _state = MutableStateFlow<LoadState<List<RecipeListItem>>>(LoadState.Loading)
-    val state: StateFlow<LoadState<List<RecipeListItem>>> = _state.asStateFlow()
+class RecipeListViewModel(private val repository: RecipeRepository) : ViewModel() {
+    private val refreshes = MutableStateFlow(0)
 
-    init {
-        refresh()
-    }
+    /** Cached list first, then the network; pull to refresh forces a fetch. */
+    val recipes: StateFlow<Resource<List<RecipeListItem>>> = refreshes
+        .flatMapLatest { count -> repository.recipes(refresh = count > 0) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Resource())
 
     fun refresh() {
-        _state.value = LoadState.Loading
-        viewModelScope.launch {
-            _state.value = try {
-                val response = api.recipes.listRecipes()
-                if (response.success) LoadState.Loaded(response.body())
-                else LoadState.Failed("HTTP ${response.status}")
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                LoadState.Failed(e.message ?: "Request failed")
-            }
-        }
+        refreshes.value += 1
     }
 }

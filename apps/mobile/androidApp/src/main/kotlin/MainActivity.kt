@@ -1,14 +1,35 @@
 package com.bieniucieniu.cookbook.mobile
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.bieniucieniu.cookbook.mobile.auth.AuthRedirects
+import com.bieniucieniu.cookbook.mobile.platform.AndroidHost
 
+/**
+ * Hosts the shared Compose UI. `singleTask` with the `cookbook://auth` intent filter, so the
+ * Custom Tab's login redirect comes back here through [onNewIntent].
+ */
 class MainActivity : ComponentActivity() {
+    private val platform by lazy { androidPlatformModule(this) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { App() }
+        AndroidHost.attach(this)
+        AuthRedirects.deliver(intent?.data)
+        setContent { App(platform) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        AuthRedirects.deliver(intent.data)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AuthRedirects.resumed()
     }
 }
