@@ -5,6 +5,8 @@ pluginManagement {
         google {
             mavenContent {
                 includeGroupAndSubgroups("com.google")
+                includeGroupAndSubgroups("com.android")
+                includeGroupAndSubgroups("androidx")
             }
         }
         mavenCentral()
@@ -17,6 +19,8 @@ dependencyResolutionManagement {
         google {
             mavenContent {
                 includeGroupAndSubgroups("com.google")
+                includeGroupAndSubgroups("com.android")
+                includeGroupAndSubgroups("androidx")
             }
         }
         mavenCentral()
@@ -26,3 +30,19 @@ dependencyResolutionManagement {
 include(":apps:api")
 include(":packages:workos")
 include(":packages:s3")
+
+// Mobile modules need an Android SDK (installed via IDEA / Android Studio, found through
+// ANDROID_HOME or sdk.dir in local.properties). Without one they are left out so the
+// server build still works.
+val androidSdkDir: String? = System.getenv("ANDROID_HOME")?.takeIf { it.isNotBlank() }
+    ?: System.getenv("ANDROID_SDK_ROOT")?.takeIf { it.isNotBlank() }
+    ?: settingsDir.resolve("local.properties").takeIf { it.isFile }?.let { file ->
+        java.util.Properties().apply { file.inputStream().use(::load) }.getProperty("sdk.dir")
+    }
+if (androidSdkDir != null && file(androidSdkDir).isDirectory) {
+    include(":packages:api-client")
+    include(":apps:mobile:shared")
+    include(":apps:mobile:androidApp")
+} else {
+    logger.lifecycle("No Android SDK found (ANDROID_HOME or local.properties sdk.dir): skipping mobile modules")
+}
