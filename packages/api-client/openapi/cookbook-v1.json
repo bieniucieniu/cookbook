@@ -158,6 +158,144 @@
         }
       }
     },
+    "/api/v1/auth/mobile/login": {
+      "get": {
+        "operationId": "mobileLogin",
+        "tags": [
+          "auth"
+        ],
+        "summary": "",
+        "description": "Start a native app login in the system browser. Query `code_challenge` is the app's S256 PKCE challenge (base64url SHA-256 of its code verifier). Redirects to WorkOS AuthKit.",
+        "responses": {
+          "302": {
+            "description": "Redirect to WorkOS"
+          },
+          "400": {
+            "description": "Missing or malformed challenge",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "WorkOS is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mobile/callback": {
+      "get": {
+        "operationId": "mobileAuthCallback",
+        "tags": [
+          "auth"
+        ],
+        "summary": "",
+        "description": "Exchange the AuthKit code and redirect to cookbook://auth with a one-time code.",
+        "responses": {
+          "302": {
+            "description": "Redirect to the app"
+          },
+          "400": {
+            "description": "Missing or expired login",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "WorkOS is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mobile/token": {
+      "post": {
+        "operationId": "mobileToken",
+        "tags": [
+          "auth"
+        ],
+        "summary": "",
+        "description": "Trade the one-time code and the app's code verifier for a bearer session token.",
+        "requestBody": {
+          "description": "One-time code and code verifier",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MobileTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Session token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileTokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown, used, expired, or mismatched code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mobile/logout": {
+      "post": {
+        "operationId": "mobileLogout",
+        "tags": [
+          "auth"
+        ],
+        "summary": "",
+        "description": "Delete the bearer session.",
+        "responses": {
+          "204": {
+            "description": "Logged out"
+          },
+          "401": {
+            "description": "No session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/allergens": {
       "post": {
         "operationId": "createAllergen",
@@ -1512,6 +1650,38 @@
           },
           "lastName": {
             "type": "string"
+          }
+        }
+      },
+      "MobileTokenRequest": {
+        "type": "object",
+        "title": "MobileTokenRequest",
+        "required": [
+          "code",
+          "codeVerifier"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "codeVerifier": {
+            "type": "string"
+          }
+        }
+      },
+      "MobileTokenResponse": {
+        "type": "object",
+        "title": "MobileTokenResponse",
+        "required": [
+          "token",
+          "expiresAt"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "integer"
           }
         }
       },
