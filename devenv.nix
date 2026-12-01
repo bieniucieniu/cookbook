@@ -5,6 +5,9 @@ let
   # Local dev database, same as services.postgres.initialDatabases below.
 in
 {
+  # No C toolchain: Kotlin/Native links with Xcode clang, not a Nix wrapper.
+  stdenv = pkgs.stdenvNoCC;
+
   env = {
     PGHOST = "127.0.0.1";
     PGDATABASE = "cookbook";

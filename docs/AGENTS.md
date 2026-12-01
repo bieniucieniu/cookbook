@@ -24,7 +24,7 @@ Use [devenv](https://devenv.sh). `devenv shell` or `direnv allow`.
 | ------------------------------------------------------ | ------------ | ---------------------------------------------------------------- |
 | JDK 25, Gradle 9, Node, pnpm 11, Postgres, Xcode clang | `devenv.nix` | `./gradlew`, Corepack, `packageManager` field, Netty, JVM server |
 
-Kotlin/Native links with Xcode `clang`. devenv unsets `DEVELOPER_DIR` and `SDKROOT` so `xcrun` does not pick the Nix clang wrapper.
+Kotlin/Native links with Xcode `clang`. devenv uses `stdenvNoCC`, so no Nix C toolchain is on `PATH`. It still unsets `DEVELOPER_DIR` and `SDKROOT` (the Nix Apple SDK hook sets them) so `xcrun` resolves Xcode.
 
 Postgres: `devenv up` (or a profile that starts it). URL `postgresql://127.0.0.1:5432/cookbook`, user/password `cookbook`.
 
