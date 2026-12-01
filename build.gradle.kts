@@ -20,5 +20,6 @@ tasks.register("test") {
     // Present only when an Android SDK is configured (see settings.gradle.kts).
     if (findProject(":packages:api-client") != null) {
         dependsOn(":packages:api-client:iosSimulatorArm64Test")
+        dependsOn(":apps:mobile:shared:iosSimulatorArm64Test")
     }
 }
