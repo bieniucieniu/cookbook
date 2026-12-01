@@ -22,6 +22,10 @@ data class MeResponse(
     val lastName: String,
 )
 
+internal data class SignedIn(val user: LocalUser, val workosSessionId: String?)
+
+internal data class IssuedSession(val token: String, val expiresAt: Long)
+
 class AuthService(
     private val config: AuthConfig,
     private val repository: AuthRepository,
@@ -53,10 +57,19 @@ class AuthService(
         if (attempt.expiresAt <= nowSeconds()) {
             throw ApiException(HttpStatusCode.BadRequest, listOf("login state expired"))
         }
+        val signedIn = signIn(call, code, attempt.codeVerifier)
+        val session = startSession(signedIn.user.id, signedIn.workosSessionId)
+        call.response.cookies.append(sessionCookie(session.token, config.sessionTtlSeconds))
+        call.respondRedirect("/")
+    }
+
+    /** Exchanges an AuthKit code (server-side PKCE) and upserts the local user. Shared by web and mobile. */
+    internal suspend fun signIn(call: ApplicationCall, code: String, codeVerifier: String): SignedIn {
+        val client = workos ?: throw workosNotConfigured()
         val authenticated = try {
             client.userManagement.authenticateWithCode(
                 code = code,
-                codeVerifier = attempt.codeVerifier,
+                codeVerifier = codeVerifier,
                 ipAddress = call.request.local.remoteHost,
                 userAgent = call.request.userAgent(),
             )
@@ -73,15 +86,21 @@ class AuthService(
             firstName = authenticated.user.firstName.orEmpty(),
             lastName = authenticated.user.lastName.orEmpty(),
         )
+        return SignedIn(user, sessionIdFromAccessToken(authenticated.accessToken))
+    }
+
+    /** Creates a session row and returns the raw token. Only its hash is stored. */
+    internal suspend fun startSession(userId: Long, workosSessionId: String?): IssuedSession {
+        val client = workos ?: throw workosNotConfigured()
         val token = client.randomToken()
+        val expiresAt = nowSeconds() + config.sessionTtlSeconds
         repository.insertSession(
-            userId = user.id,
+            userId = userId,
             tokenHash = sha256Hex(token),
-            workosSessionId = sessionIdFromAccessToken(authenticated.accessToken),
-            expiresAt = nowSeconds() + config.sessionTtlSeconds,
+            workosSessionId = workosSessionId,
+            expiresAt = expiresAt,
         )
-        call.response.cookies.append(sessionCookie(token, config.sessionTtlSeconds))
-        call.respondRedirect("/")
+        return IssuedSession(token, expiresAt)
     }
 
     suspend fun me(actor: Actor?): MeResponse {

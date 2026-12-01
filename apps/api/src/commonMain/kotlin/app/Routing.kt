@@ -3,6 +3,7 @@ package com.bieniucieniu.cookbook.app
 import com.bieniucieniu.cookbook.core.health.configureHealthRouting
 import com.bieniucieniu.cookbook.core.openapi.configureOpenApiRouting
 import com.bieniucieniu.cookbook.features.auth.configureAuthRouting
+import com.bieniucieniu.cookbook.features.auth.configureMobileAuthRouting
 import com.bieniucieniu.cookbook.features.catalog.configureCatalogRouting
 import com.bieniucieniu.cookbook.features.mcp.configureMcpRouting
 import com.bieniucieniu.cookbook.features.mcp.configureMcpWellKnownRouting
@@ -25,6 +26,7 @@ private fun Route.v1() {
     configureHealthRouting()
     configureOpenApiRouting()
     configureAuthRouting()
+    configureMobileAuthRouting()
     configureMcpRouting()
     configureCatalogRouting()
     configurePhotoRouting()

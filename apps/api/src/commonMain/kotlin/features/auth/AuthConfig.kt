@@ -6,6 +6,7 @@ data class AuthConfig(
     val clientId: String?,
     val apiKey: String?,
     val redirectUri: String,
+    val mobileRedirectUri: String,
     val logoutReturnTo: String,
     val apiBaseUrl: String,
     val sessionTtlSeconds: Long,
@@ -24,6 +25,8 @@ data class AuthConfig(
             clientId = env("WORKOS_CLIENT_ID"),
             apiKey = env("WORKOS_API_KEY"),
             redirectUri = env("WORKOS_REDIRECT_URI") ?: "http://localhost:3000/api/v1/auth/callback",
+            mobileRedirectUri = env("WORKOS_MOBILE_REDIRECT_URI")
+                ?: "http://localhost:8080/api/v1/auth/mobile/callback",
             logoutReturnTo = env("WORKOS_LOGOUT_RETURN_TO") ?: "http://localhost:3000/",
             apiBaseUrl = env("WORKOS_API_BASE_URL") ?: "https://api.workos.com",
             sessionTtlSeconds = env("SESSION_TTL_SECONDS")?.toLongOrNull() ?: 604800L,

@@ -33,6 +33,7 @@ val authModule = module {
         )
     }
     single { AuthService(config = get(), repository = get(), workos = get<OptionalWorkOS>().client) }
+    single { MobileAuthService(config = get(), repository = get(), auth = get(), workos = get<OptionalWorkOS>().client) }
 }
 
 fun Application.configureHttpShutdown() {

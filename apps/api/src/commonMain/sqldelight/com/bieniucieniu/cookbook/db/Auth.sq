@@ -20,6 +20,21 @@ CREATE TABLE IF NOT EXISTS auth_attempts (
   expires_at BIGINT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS mobile_auth_attempts (
+  state TEXT PRIMARY KEY NOT NULL,
+  code_verifier TEXT NOT NULL,
+  client_challenge TEXT NOT NULL,
+  expires_at BIGINT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS mobile_auth_handoffs (
+  code_hash TEXT PRIMARY KEY NOT NULL,
+  user_id BIGINT NOT NULL REFERENCES users(id),
+  workos_session_id TEXT,
+  client_challenge TEXT NOT NULL,
+  expires_at BIGINT NOT NULL
+);
+
 userByEmail:
 SELECT id, workos_user_id, email, first_name, last_name
 FROM users
@@ -47,3 +62,21 @@ WHERE state = :state;
 deleteAttempt:
 DELETE FROM auth_attempts
 WHERE state = :state;
+
+mobileAttemptByState:
+SELECT state, code_verifier, client_challenge, expires_at
+FROM mobile_auth_attempts
+WHERE state = :state;
+
+deleteMobileAttempt:
+DELETE FROM mobile_auth_attempts
+WHERE state = :state;
+
+mobileHandoffByHash:
+SELECT code_hash, user_id, workos_session_id, client_challenge, expires_at
+FROM mobile_auth_handoffs
+WHERE code_hash = :code_hash;
+
+deleteMobileHandoff:
+DELETE FROM mobile_auth_handoffs
+WHERE code_hash = :code_hash;

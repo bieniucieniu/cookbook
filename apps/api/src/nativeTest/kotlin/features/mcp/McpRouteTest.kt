@@ -226,6 +226,7 @@ private fun testConfig() = AuthConfig(
     clientId = "client_test",
     apiKey = "sk_test",
     redirectUri = "http://localhost:3000/api/v1/auth/callback",
+    mobileRedirectUri = "http://localhost:8080/api/v1/auth/mobile/callback",
     logoutReturnTo = "http://localhost:3000/",
     apiBaseUrl = "https://api.workos.com",
     sessionTtlSeconds = 60,

@@ -125,4 +125,81 @@ class AuthRepository(
     suspend fun deleteAttempt(state: String) {
         database.authQueries.deleteAttempt(state)
     }
+
+    suspend fun insertMobileAttempt(state: String, codeVerifier: String, clientChallenge: String, expiresAt: Long) {
+        postgres.mapped {
+            execute(
+                sql(
+                    """
+                    INSERT INTO mobile_auth_attempts (state, code_verifier, client_challenge, expires_at)
+                    VALUES (:state, :code_verifier, :client_challenge, :expires_at)
+                    """.trimIndent(),
+                    mapOf(
+                        "state" to state,
+                        "code_verifier" to codeVerifier,
+                        "client_challenge" to clientChallenge,
+                        "expires_at" to expiresAt,
+                    ),
+                ),
+            ).getOrThrow()
+        }
+    }
+
+    suspend fun mobileAttempt(state: String): MobileAuthAttempt? =
+        database.authQueries.mobileAttemptByState(state).awaitAsOneOrNull()?.let {
+            MobileAuthAttempt(it.state, it.code_verifier, it.client_challenge, it.expires_at)
+        }
+
+    suspend fun deleteMobileAttempt(state: String) {
+        database.authQueries.deleteMobileAttempt(state)
+    }
+
+    suspend fun insertMobileHandoff(
+        codeHash: String,
+        userId: Long,
+        workosSessionId: String?,
+        clientChallenge: String,
+        expiresAt: Long,
+    ) {
+        postgres.mapped {
+            execute(
+                sql(
+                    """
+                    INSERT INTO mobile_auth_handoffs (code_hash, user_id, workos_session_id, client_challenge, expires_at)
+                    VALUES (:code_hash, :user_id, :workos_session_id, :client_challenge, :expires_at)
+                    """.trimIndent(),
+                    mapOf(
+                        "code_hash" to codeHash,
+                        "user_id" to userId,
+                        "workos_session_id" to workosSessionId,
+                        "client_challenge" to clientChallenge,
+                        "expires_at" to expiresAt,
+                    ),
+                ),
+            ).getOrThrow()
+        }
+    }
+
+    suspend fun mobileHandoff(codeHash: String): MobileHandoff? =
+        database.authQueries.mobileHandoffByHash(codeHash).awaitAsOneOrNull()?.let {
+            MobileHandoff(it.user_id, it.workos_session_id, it.client_challenge, it.expires_at)
+        }
+
+    suspend fun deleteMobileHandoff(codeHash: String) {
+        database.authQueries.deleteMobileHandoff(codeHash)
+    }
 }
+
+data class MobileAuthAttempt(
+    val state: String,
+    val codeVerifier: String,
+    val clientChallenge: String,
+    val expiresAt: Long,
+)
+
+data class MobileHandoff(
+    val userId: Long,
+    val workosSessionId: String?,
+    val clientChallenge: String,
+    val expiresAt: Long,
+)

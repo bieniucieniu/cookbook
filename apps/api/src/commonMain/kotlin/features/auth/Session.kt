@@ -37,11 +37,19 @@ class SessionService(
     override suspend fun actor(call: ApplicationCall): Actor? {
         val authorization = call.request.headers[HttpHeaders.Authorization]
         if (authorization != null) {
-            if (!bearerMatches(authorization, agentToken)) return null
-            val user = repository.userByEmail(AGENT_EMAIL) ?: return null
-            return Actor(user.id)
+            if (bearerMatches(authorization, agentToken)) {
+                val user = repository.userByEmail(AGENT_EMAIL) ?: return null
+                return Actor(user.id)
+            }
+            // Mobile sends its session token as a bearer. A header that is not a known session stays anonymous
+            // and does not fall back to the cookie.
+            return bearerToken(authorization)?.let { sessionActor(it) }
         }
         val token = call.request.cookies[SESSION_COOKIE] ?: return null
+        return sessionActor(token)
+    }
+
+    private suspend fun sessionActor(token: String): Actor? {
         val tokenHash = sha256Hex(token)
         val session = repository.session(tokenHash) ?: return null
         if (session.expiresAt <= nowSeconds()) {
