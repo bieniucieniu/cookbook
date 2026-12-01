@@ -1,0 +1,39 @@
+-- Offline cache behind the Store5 stores (data/Stores.kt). Rows hold the generated API models as
+-- JSON, so the API stays the schema. Safe to drop: everything here is refetched.
+
+CREATE TABLE cached (
+  kind TEXT NOT NULL,
+  key TEXT NOT NULL,
+  json TEXT NOT NULL,
+  fetched_at INTEGER NOT NULL,
+  PRIMARY KEY (kind, key)
+);
+
+CREATE TABLE pref (
+  key TEXT NOT NULL PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+get:
+SELECT json, fetched_at FROM cached WHERE kind = ? AND key = ?;
+
+put:
+INSERT OR REPLACE INTO cached (kind, key, json, fetched_at) VALUES (?, ?, ?, ?);
+
+remove:
+DELETE FROM cached WHERE kind = ? AND key = ?;
+
+clearKind:
+DELETE FROM cached WHERE kind = ?;
+
+clearAll:
+DELETE FROM cached;
+
+prefGet:
+SELECT value FROM pref WHERE key = ?;
+
+prefPut:
+INSERT OR REPLACE INTO pref (key, value) VALUES (?, ?);
+
+prefRemove:
+DELETE FROM pref WHERE key = ?;
