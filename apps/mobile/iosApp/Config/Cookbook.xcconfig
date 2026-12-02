@@ -1,0 +1,14 @@
+// Build settings for the iosApp target. Xcode writes COOKBOOK_API_URL into Info.plist
+// (CookbookApiUrl), and the shared Kotlin code reads it as the API origin.
+//
+// Default: the simulator shares the Mac's network. For a physical device, put an override in
+// Local.xcconfig next to this file (gitignored), e.g.
+//   COOKBOOK_API_URL = http:/$()/my-mac.local:8080
+//   COOKBOOK_API_URL = https:/$()/cookbook-dev.example.ngrok.app
+// `$()` keeps xcconfig from reading `//` as a comment. On the command line:
+//   xcodebuild … COOKBOOK_API_URL=https://cookbook-dev.example.ngrok.app
+// See docs/AGENTS.md (Mobile: running on a device).
+
+COOKBOOK_API_URL = http:/$()/127.0.0.1:8080
+
+#include? "Local.xcconfig"

@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AndroidHost.attach(this)
         AuthRedirects.deliver(intent?.data)
-        setContent { App(platform) }
+        setContent { App(platform, apiUrl = BuildConfig.API_URL) }
     }
 
     override fun onNewIntent(intent: Intent) {

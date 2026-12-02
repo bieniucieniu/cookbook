@@ -58,12 +58,13 @@ val LocalShell = staticCompositionLocalOf<ShellViewModel> { error("No shell") }
 
 /**
  * Root composable. [platform] provides the platform pieces (token store, auth launcher, SQLite
- * driver, timer alerts, photo picker). Android hosts it from `MainActivity`, iOS from
- * `MainViewController`.
+ * driver, timer alerts, photo picker). [apiUrl] is the API origin from the build: Android
+ * `BuildConfig.API_URL`, iOS the `CookbookApiUrl` Info.plist key. Android hosts it from
+ * `MainActivity`, iOS from `MainViewController`.
  */
 @Composable
-fun App(platform: Module) {
-    KoinApplication(configuration = koinConfiguration { modules(cookbookModules(platformBaseUrl(), platform)) }) {
+fun App(platform: Module, apiUrl: String) {
+    KoinApplication(configuration = koinConfiguration { modules(cookbookModules(apiUrl.trimEnd('/'), platform)) }) {
         val shell = koinViewModel<ShellViewModel>()
         val theme by shell.theme.collectAsStateWithLifecycle()
         val textScale by shell.textScale.collectAsStateWithLifecycle()

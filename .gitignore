@@ -36,3 +36,6 @@ devenv.local.yaml
 
 # Storybook build output
 storybook-static/
+
+# Per-developer iOS overrides (COOKBOOK_API_URL)
+apps/mobile/iosApp/Config/Local.xcconfig

@@ -1,7 +1,20 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
 }
+
+/**
+ * API origin baked into the app. Precedence: `-Pcookbook.apiUrl=…` (or ~/.gradle/gradle.properties),
+ * then `cookbook.apiUrl` in the gitignored root local.properties, then the emulator's host alias.
+ * Physical Android device over USB: set it to `http://localhost:8080` and run
+ * `adb reverse tcp:8080 tcp:8080`. See docs/AGENTS.md (Mobile: running on a device).
+ */
+val apiUrl: String = providers.gradleProperty("cookbook.apiUrl").orNull
+    ?: rootProject.file("local.properties").takeIf { it.isFile }
+        ?.let { file -> Properties().apply { file.inputStream().use(::load) }.getProperty("cookbook.apiUrl") }
+    ?: "http://10.0.2.2:8080"
 
 android {
     namespace = "com.bieniucieniu.cookbook.mobile"
@@ -13,10 +26,12 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0.0"
+        buildConfigField("String", "API_URL", "\"${apiUrl.trimEnd('/')}\"")
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
