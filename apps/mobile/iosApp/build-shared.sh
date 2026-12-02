@@ -5,10 +5,9 @@
 # (`direnv allow` once at the repo root) or, failing that, `devenv shell`.
 set -euo pipefail
 
-if [ "${OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED:-}" = "YES" ]; then
-  echo "Skipping Gradle build: OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED=YES"
-  exit 0
-fi
+# IntelliJ sets OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED=YES and is meant to build the framework
+# itself, but it can leave a stale one (e.g. for a device), and Swift then fails on missing
+# Kotlin members. Gradle always runs here; it is incremental, so a second run is quick.
 
 export PATH="/etc/profiles/per-user/$USER/bin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin:$HOME/.nix-profile/bin:$PATH"
 cd "$SRCROOT/../../.."

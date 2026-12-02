@@ -8,11 +8,11 @@ in
   # No C toolchain: Kotlin/Native links with Xcode clang, not a Nix wrapper.
   stdenv = pkgs.stdenvNoCC;
 
+  # No global PGUSER: devenv's Postgres setup runs psql without -U, and on a fresh data dir the
+  # `cookbook` role does not exist yet. `pg` and `seed` pass the user themselves.
   env = {
     PGHOST = "127.0.0.1";
     PGDATABASE = "cookbook";
-    PGUSER = "cookbook";
-    PGPASSWORD = "cookbook";
   };
 
   packages = [
@@ -103,7 +103,7 @@ in
 
   # psql into the local dev database. Extra args go to psql (`pg -c 'select 1'`).
   scripts.pg.exec = ''
-    exec psql "$@"
+    PGUSER=cookbook PGPASSWORD=cookbook exec psql "$@"
   '';
 
   # Snapshot the running API's OpenAPI document for :packages:api-client.
@@ -118,7 +118,7 @@ in
   # Load apps/api/db/seed.sql into the local dev database. Safe to rerun.
   scripts.seed.exec = /* bash */ ''
     set -eu
-    exec psql -v ON_ERROR_STOP=1 -q -f "${root}/apps/api/db/seed.sql"
+    PGUSER=cookbook PGPASSWORD=cookbook exec psql -v ON_ERROR_STOP=1 -q -f "${root}/apps/api/db/seed.sql"
   '';
 
   enterShell = /* bash */ ''
@@ -151,6 +151,9 @@ in
             set -eu
             unset DEVELOPER_DIR
             unset SDKROOT
+            # devenv moves Postgres to a free port (PGPORT) when 5432 is taken; the API's
+            # default URL is fixed to 5432, so pass the real one unless DATABASE_URL is set.
+            export DATABASE_URL="''${DATABASE_URL:-postgresql://127.0.0.1:''${PGPORT:-5432}/cookbook}"
             cd "${root}"
             exec gradle :apps:api:runDebugExecutableNative
           '';
