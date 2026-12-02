@@ -40,7 +40,7 @@ Server config: env read in `apps/api` (`embeddedServer(CIO)`). Env (do not commi
 | `WORKOS_CLIENT_ID`                    | for login | AuthKit client id                                                                                                                                                                                      |
 | `WORKOS_API_KEY`                      | for login | WorkOS secret key. Login returns 503 when this or the client id is missing                                                                                                                             |
 | `WORKOS_REDIRECT_URI`                 | no        | default `http://localhost:3000/api/v1/auth/callback`                                                                                                                                                   |
-| `WORKOS_MOBILE_REDIRECT_URI`          | no        | default `http://localhost:8080/api/v1/auth/mobile/callback`. Add it to the WorkOS allowed redirect URIs. The Android emulator reaches it after `adb reverse tcp:8080 tcp:8080`                                                     |
+| `WORKOS_MOBILE_REDIRECT_URI`          | no        | default `http://localhost:8080/api/v1/auth/mobile/callback`. Add it to the WorkOS allowed redirect URIs. Must be reachable from the phone's browser: see Mobile, running on a device                                                  |
 | `WORKOS_LOGOUT_RETURN_TO`             | no        | default `http://localhost:3000/`                                                                                                                                                                       |
 | `WORKOS_API_BASE_URL`                 | no        | default `https://api.workos.com`                                                                                                                                                                       |
 | `WORKOS_AUTHKIT_DOMAIN`               | for mcp   | AuthKit issuer, no trailing slash. `POST /api/v1/mcp` returns 503 when this, the client id, or the API key is missing                                                                                  |
@@ -70,8 +70,8 @@ Commands:
 - API client: `pnpm --filter web generate-api` (Orval, `client: solid-start`). Needs the API up. Reads `GET /api/v1/swagger/documentation.json`.
 - API spec snapshot: `api-spec` (devenv script; needs the API up). Writes `packages/api-client/openapi/cookbook-v1.json`. Commit it.
 - API client: `gradle :packages:api-client:openApiGenerate` (also runs before every compile). Tests: `gradle :packages:api-client:testAndroidHostTest` / `iosSimulatorArm64Test`.
-- Android: `gradle :apps:mobile:androidApp:assembleDebug` (APK in `apps/mobile/androidApp/build/outputs/apk/debug`). Emulator hits the host API at `10.0.2.2:8080`.
-- iOS: open `apps/mobile/iosApp/iosApp.xcodeproj` and run the `iosApp` scheme. Its build phase (`build-shared.sh`) runs `gradle :apps:mobile:shared:embedAndSignAppleFrameworkForXcode` through `direnv exec` (run `direnv allow` once). CLI: `xcodebuild -project apps/mobile/iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,name=iPhone 17' build`. Run `xcodebuild` from a shell without devenv loaded; the Nix clang/ld wrappers on `PATH` break the link.
+- Android: `gradle :apps:mobile:androidApp:assembleDebug` (APK in `apps/mobile/androidApp/build/outputs/apk/debug`). API origin: `cookbook.apiUrl` (`-P`, `~/.gradle/gradle.properties`, or root `local.properties`), default `http://10.0.2.2:8080` (the emulator's host alias). Becomes `BuildConfig.API_URL`.
+- iOS: open `apps/mobile/iosApp/iosApp.xcodeproj` and run the `iosApp` scheme. Its build phase (`build-shared.sh`) runs `gradle :apps:mobile:shared:embedAndSignAppleFrameworkForXcode` through `direnv exec` (run `direnv allow` once). CLI: `xcodebuild -project apps/mobile/iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,name=iPhone 17' build`. Run `xcodebuild` from a shell without devenv loaded; the Nix clang/ld wrappers on `PATH` break the link. API origin: `COOKBOOK_API_URL` (`apps/mobile/iosApp/Config/Cookbook.xcconfig`, default `http://127.0.0.1:8080`; override in the gitignored `Config/Local.xcconfig` or as `xcodebuild … COOKBOOK_API_URL=…`). It becomes the `CookbookApiUrl` Info.plist key.
 - Web production: `pnpm --filter web build`, then `pnpm --filter web start` (`node dist/server/node.js`, `PORT` default 3000; proxies `/api` to `API_ORIGIN`).
 
 ## Version catalogs
@@ -111,6 +111,20 @@ Mobile auth: dedicated routes in `features/auth/MobileAuthRouting.kt`, separate 
 Liquid Glass: `ui/glass/GlassComponents.kt` declares `GlassTopBar` (common; menus are M3 `DropdownMenu`s on both platforms, over the `expect` `PlatformTopBar`), `GlassButton`, `GlassToolbar`, and `GlassFab`. Android actuals are Material 3. iOS actuals embed SwiftUI through `NativeGlassFactory` (Kotlin interface, implemented by `iosApp/Glass/GlassFactory.swift`), with `GlassNavigationBar.swift` / `GlassButton.swift` / `GlassToolbar.swift` using `glassEffect`, `GlassEffectContainer`, `.glass` / `.glassProminent` on iOS 26 and materials before. New native components follow the same split: `expect` composable, factory method, handle with `update`.
 
 `:packages:api-client` is generated by OpenAPI Generator (`kotlin`, `library=multiplatform`) from the committed spec into `build/generated/openapi`. Never edit or commit generated code. Fix generator issues with config options or templates in `packages/api-client/openapi/`. `CookbookApi(baseUrl, httpClient)` takes a caller-owned `HttpClient` (`defaultHttpClient()`: Android engine on Android, Darwin on iOS). Android SDK is not in devenv (the Nix store is read-only, so IDEA cannot add an emulator or platforms to it). Install it with IDEA / Android Studio's SDK Manager; IDEA writes `sdk.dir` to the gitignored `local.properties`, or set `ANDROID_HOME`. Without an SDK, `settings.gradle.kts` leaves out `:packages:api-client` and `:apps:mobile:*`, so the server build and `gradle test` still work. Android `compileSdk` (catalog, currently 37) follows the newest AndroidX/Compose requirement; install that platform in the SDK Manager.
+
+### Mobile: running on a device
+
+The app talks to one API origin, set at build time (Android `cookbook.apiUrl`, iOS `COOKBOOK_API_URL`; see Commands). The API listens on `0.0.0.0:8080`. Mobile login also sends the phone's browser to `WORKOS_MOBILE_REDIRECT_URI`, so that URL must be reachable from the phone and listed in WorkOS. Keep the app's API origin and the redirect URI on the same host.
+
+| Setup | App API origin | `WORKOS_MOBILE_REDIRECT_URI` | Notes |
+| ----- | -------------- | ---------------------------- | ----- |
+| Android emulator | `http://10.0.2.2:8080` (default) | `http://localhost:8080/api/v1/auth/mobile/callback` (default) | Run `adb reverse tcp:8080 tcp:8080` so the emulator's browser reaches the redirect on `localhost` |
+| iOS simulator | `http://127.0.0.1:8080` (default) | default | Shares the Mac's network |
+| Android phone (USB or wireless adb) | `http://localhost:8080` | default | `adb reverse tcp:8080 tcp:8080`; rerun after reconnecting |
+| Phone on the same Wi-Fi | `http://<mac>.local:8080` or the Mac's LAN IP | `http://<mac>.local:8080/api/v1/auth/mobile/callback` | macOS firewall must allow the API. iOS asks for Local Network access. Guest or corporate Wi-Fi often blocks it |
+| Any phone, any network (needed for login on an iOS device) | the tunnel's `https://` URL | `https://<tunnel>/api/v1/auth/mobile/callback` | ngrok, `cloudflared tunnel`, or Tailscale Funnel to `localhost:8080`. Use a fixed tunnel name so the WorkOS redirect stays registered |
+
+Cleartext HTTP: Android debug builds allow it to any host (`src/debug/res/xml/network_security_config.xml`); release builds are HTTPS only. iOS allows it only for local networking (`NSAllowsLocalNetworking`: localhost, `.local`, LAN IPs), so a tunnel must be HTTPS. After changing `WORKOS_MOBILE_REDIRECT_URI`, restart the API.
 
 ## API versions
 
