@@ -34,11 +34,37 @@ private val glassInteropProperties = UIKitInteropProperties(
 @Composable
 private fun tint(): Long = MaterialTheme.colorScheme.primary.toArgb().toLong() and 0xFFFFFFFFL
 
-private fun List<GlassAction>.native() = map { NativeBarItem(it.id, it.label, it.systemImage, it.prominent) }
+private const val MENU_SEPARATOR = '/'
+
+private fun List<GlassAction>.native() = map { action ->
+    NativeBarItem(
+        id = action.id,
+        label = action.label,
+        systemImage = action.systemImage,
+        prominent = action.prominent,
+        menu = action.menu?.mapIndexed { index, item ->
+            NativeMenuItem(
+                id = "${action.id}$MENU_SEPARATOR$index",
+                label = item.label,
+                systemImage = item.systemImage,
+                selected = item.selected,
+                enabled = item.enabled,
+                destructive = item.destructive,
+            )
+        },
+    )
+}
+
+/** A bar tap: an action id, or `action/index` for a menu entry. */
+private fun List<GlassAction>.dispatch(id: String) {
+    val action = firstOrNull { it.id == id.substringBefore(MENU_SEPARATOR) } ?: return
+    val index = id.substringAfter(MENU_SEPARATOR, missingDelimiterValue = "").toIntOrNull()
+    if (index == null) action.onClick() else action.menu?.getOrNull(index)?.onClick?.invoke()
+}
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal actual fun PlatformTopBar(title: String, onBack: (() -> Unit)?, actions: List<GlassAction>) {
+actual fun GlassTopBar(title: String, modifier: Modifier, onBack: (() -> Unit)?, actions: List<GlassAction>) {
     val factory = LocalNativeGlassFactory.current
     val tint = tint()
     val dark = LocalDarkTheme.current
@@ -52,12 +78,12 @@ internal actual fun PlatformTopBar(title: String, onBack: (() -> Unit)?, actions
             tint = tint,
             dark = dark,
             onBack = { currentOnBack?.invoke() },
-            onItem = { id -> currentActions.firstOrNull { it.id == id }?.onClick?.invoke() },
+            onItem = { id -> currentActions.dispatch(id) },
         )
     }
     UIKitViewController(
         factory = { handle.viewController },
-        modifier = Modifier.fillMaxWidth().statusBarsPadding().height(56.dp),
+        modifier = modifier.fillMaxWidth().statusBarsPadding().height(TopBarHeight),
         update = { handle.update(title, onBack != null, actions.native(), tint, dark) },
         properties = glassInteropProperties,
     )

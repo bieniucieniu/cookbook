@@ -11,6 +11,14 @@ private let brand = Color(argb: 0xFF8B_4F38)
             showBack: true,
             items: [
                 GlassBarItem(id: "text", label: "Text size", systemImage: "textformat.size", prominent: false, action: {}),
+                GlassBarItem(
+                    id: "theme", label: "Theme", systemImage: "sun.max", prominent: false,
+                    menu: [
+                        GlassMenuEntry(id: "light", label: "Light", systemImage: "sun.max", selected: true, action: {}),
+                        GlassMenuEntry(id: "dark", label: "Dark", systemImage: "moon", selected: false, action: {}),
+                    ],
+                    action: {}
+                ),
                 GlassBarItem(id: "save", label: "Save", systemImage: "square.and.arrow.down", prominent: true, action: {}),
             ],
             onBack: {}

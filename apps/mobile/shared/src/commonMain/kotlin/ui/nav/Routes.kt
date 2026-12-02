@@ -17,9 +17,16 @@ data object RecipeList
 @Serializable
 data class Recipe(val id: Int)
 
-/** `/recipes/:id/:step` on the web. [step] null starts at the first step. */
+/** `/recipes/:id/:step` on the web. [step] is where cook mode opens (null: the first step); parts then move in its nested [CookPart] navigation. */
 @Serializable
 data class Cook(val id: Int, val step: String? = null)
+
+/**
+ * One part (lane) of cook mode, in the cook screen's nested navigation; the top bar, timers, and
+ * bottom toolbar stay outside it. [step] is the tab to open within the lane, null for the first.
+ */
+@Serializable
+data class CookPart(val lane: Int, val step: String? = null)
 
 /** `/recipes/new` ([id] null) and `/recipes/:id/edit`. [step] is the selected step, `details`, or null. */
 @Serializable

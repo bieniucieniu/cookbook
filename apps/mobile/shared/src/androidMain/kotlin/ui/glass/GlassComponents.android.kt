@@ -1,6 +1,15 @@
 package com.bieniucieniu.cookbook.mobile.ui.glass
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -27,9 +36,11 @@ import androidx.compose.ui.unit.dp
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 
 @Composable
-internal actual fun PlatformTopBar(title: String, onBack: (() -> Unit)?, actions: List<GlassAction>) {
+actual fun GlassTopBar(title: String, modifier: Modifier, onBack: (() -> Unit)?, actions: List<GlassAction>) {
+    var openMenu by remember { mutableStateOf<String?>(null) }
     TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        modifier = modifier,
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack) { Icon(Tabler.ArrowLeft, contentDescription = "Back") }
@@ -37,18 +48,48 @@ internal actual fun PlatformTopBar(title: String, onBack: (() -> Unit)?, actions
         },
         actions = {
             actions.forEach { action ->
-                if (action.prominent) {
-                    Button(onClick = action.onClick, modifier = Modifier.padding(horizontal = 4.dp)) {
-                        Icon(action.icon, contentDescription = null)
-                        Text(action.label, Modifier.padding(start = 8.dp))
+                val onClick = if (action.menu == null) action.onClick else ({ openMenu = action.id })
+                // Each action anchors its own menu, so it opens under the button that was tapped.
+                Box {
+                    if (action.prominent) {
+                        Button(onClick = onClick, modifier = Modifier.padding(horizontal = 4.dp)) {
+                            Icon(action.icon, contentDescription = null)
+                            Text(action.label, Modifier.padding(start = 8.dp))
+                        }
+                    } else {
+                        IconButton(onClick = onClick) { Icon(action.icon, contentDescription = action.label) }
                     }
-                } else {
-                    IconButton(onClick = action.onClick) { Icon(action.icon, contentDescription = action.label) }
+                    action.menu?.let { menu ->
+                        ActionMenu(menu, expanded = openMenu == action.id, onDismiss = { openMenu = null })
+                    }
                 }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer),
     )
+}
+
+@Composable
+private fun ActionMenu(items: List<GlassMenuItem>, expanded: Boolean, onDismiss: () -> Unit) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        items.forEach { item ->
+            val color = if (item.destructive) MaterialTheme.colorScheme.error else Color.Unspecified
+            DropdownMenuItem(
+                text = { Text(item.label, color = color) },
+                enabled = item.enabled,
+                onClick = {
+                    onDismiss()
+                    item.onClick()
+                },
+                leadingIcon = item.icon?.let { { Icon(it, contentDescription = null, tint = if (item.destructive) color else LocalContentColor.current) } },
+                trailingIcon = if (item.selected == true) {
+                    { Icon(Tabler.Check, contentDescription = "Selected") }
+                } else {
+                    null
+                },
+            )
+        }
+    }
 }
 
 @Composable

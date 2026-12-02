@@ -24,6 +24,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import com.bieniucieniu.cookbook.mobile.ui.glass.GlassHost
+import com.bieniucieniu.cookbook.mobile.ui.glass.HostedTopBar
+import com.bieniucieniu.cookbook.mobile.ui.glass.LocalInPane
+import com.bieniucieniu.cookbook.mobile.ui.glass.LocalTopBarHost
+import com.bieniucieniu.cookbook.mobile.ui.glass.TopBarHost
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.NavDestination.Companion.hasRoute
+import com.bieniucieniu.cookbook.mobile.ui.glass.NavMotion
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
@@ -89,81 +97,105 @@ fun App(platform: Module, apiUrl: String) {
 @Composable
 private fun CookbookNavHost(nav: NavHostController) {
     val expanded = widthClass().atLeastExpanded
-    NavHost(navController = nav, startDestination = BrowseGraph) {
-        navigation<BrowseGraph>(startDestination = RecipeList) {
-            composable<RecipeList> {
-                val list = @Composable { selected: Int? ->
-                    RecipeListScreen(
-                        selectedId = selected,
-                        onOpen = { id -> nav.navigate(Recipe(id)) },
-                        onNew = { nav.navigate(Editor()) },
-                    )
-                }
-                if (expanded) {
-                    TwoPane(list = { list(null) }) {
-                        PageMessage(Tabler.ChefHat, "Pick a recipe", detail = "Its steps open here.")
+    val topBar = remember { TopBarHost() }
+    val current by nav.currentBackStackEntryAsState()
+    // Two-pane destinations draw a bar per pane instead of the shared one.
+    val twoPane = expanded && current?.destination?.let { it.hasRoute<RecipeList>() || it.hasRoute<Recipe>() } == true
+    CompositionLocalProvider(LocalTopBarHost provides topBar) {
+        Box(Modifier.fillMaxSize()) {
+            NavHost(
+                navController = nav,
+                startDestination = BrowseGraph,
+                enterTransition = { NavMotion.enter },
+                exitTransition = { NavMotion.exit },
+                popEnterTransition = { NavMotion.popEnter },
+                popExitTransition = { NavMotion.popExit },
+            ) {
+                navigation<BrowseGraph>(startDestination = RecipeList) {
+                    composable<RecipeList> { entry ->
+                        GlassHost(entry.id) {
+                            val list = @Composable { selected: Int? ->
+                                RecipeListScreen(
+                                    selectedId = selected,
+                                    onOpen = { id -> nav.navigate(Recipe(id)) },
+                                    onNew = { nav.navigate(Editor()) },
+                                )
+                            }
+                            if (expanded) {
+                                TwoPane(list = { list(null) }) {
+                                    PageMessage(Tabler.ChefHat, "Pick a recipe", detail = "Its steps open here.")
+                                }
+                            } else {
+                                list(null)
+                            }
+                        }
                     }
-                } else {
-                    list(null)
-                }
-            }
-            composable<Recipe> { entry ->
-                val id = entry.toRoute<Recipe>().id
-                val detail = @Composable { showBack: Boolean ->
-                    RecipeScreen(
-                        id = id,
-                        onBack = if (showBack) ({ nav.popBackStack() }) else null,
-                        onCook = { step -> nav.navigate(Cook(id, step)) },
-                        onEdit = { nav.navigate(Editor(id)) },
-                        onDeleted = { nav.popBackStack<RecipeList>(inclusive = false) },
-                    )
-                }
-                if (expanded) {
-                    TwoPane(
-                        list = {
-                            RecipeListScreen(
-                                selectedId = id,
-                                // Swap the detail pane instead of stacking one entry per tap.
-                                onOpen = { other -> nav.navigate(Recipe(other)) { popUpTo<RecipeList>() } },
-                                onNew = { nav.navigate(Editor()) },
+                    composable<Recipe> { entry ->
+                        GlassHost(entry.id) {
+                            val id = entry.toRoute<Recipe>().id
+                            val detail = @Composable { showBack: Boolean ->
+                                RecipeScreen(
+                                    id = id,
+                                    onBack = if (showBack) ({ nav.popBackStack() }) else null,
+                                    onCook = { step -> nav.navigate(Cook(id, step)) },
+                                    onEdit = { nav.navigate(Editor(id)) },
+                                    onDeleted = { nav.popBackStack<RecipeList>(inclusive = false) },
+                                )
+                            }
+                            if (expanded) {
+                                TwoPane(
+                                    list = {
+                                        RecipeListScreen(
+                                            selectedId = id,
+                                            // Swap the detail pane instead of stacking one entry per tap.
+                                            onOpen = { other -> nav.navigate(Recipe(other)) { popUpTo<RecipeList>() } },
+                                            onNew = { nav.navigate(Editor()) },
+                                        )
+                                    },
+                                ) { detail(false) }
+                            } else {
+                                detail(true)
+                            }
+                        }
+                    }
+                    composable<Cook> { entry ->
+                        GlassHost(entry.id) {
+                            val route = entry.toRoute<Cook>()
+                            // Scoped to the browse graph, so timers keep running across step changes.
+                            val graphEntry = remember(entry) { nav.getBackStackEntry<BrowseGraph>() }
+                            val timers = koinViewModel<CookTimersViewModel>(viewModelStoreOwner = graphEntry)
+                            CookScreen(
+                                id = route.id,
+                                step = route.step,
+                                timers = timers,
+                                    onBack = { nav.popBackStack() },
+                                onList = { if (!nav.popBackStack<Recipe>(inclusive = false)) nav.navigate(Recipe(route.id)) },
                             )
-                        },
-                    ) { detail(false) }
-                } else {
-                    detail(true)
+                        }
+                    }
+                    composable<Editor> { entry ->
+                        GlassHost(entry.id) {
+                            val route = entry.toRoute<Editor>()
+                            EditorScreen(
+                                id = route.id,
+                                onClose = { nav.popBackStack() },
+                                onSaved = { saved ->
+                                    nav.navigate(Recipe(saved)) { popUpTo<RecipeList>() }
+                                },
+                            )
+                        }
+                    }
                 }
             }
-            composable<Cook> { entry ->
-                val route = entry.toRoute<Cook>()
-                // Scoped to the browse graph, so timers keep running across step changes.
-                val graphEntry = remember(entry) { nav.getBackStackEntry<BrowseGraph>() }
-                val timers = koinViewModel<CookTimersViewModel>(viewModelStoreOwner = graphEntry)
-                CookScreen(
-                    id = route.id,
-                    step = route.step,
-                    timers = timers,
-                    onStep = { step -> nav.navigate(Cook(route.id, step)) { popUpTo<Cook> { inclusive = true } } },
-                    onBack = { nav.popBackStack() },
-                    onList = { if (!nav.popBackStack<Recipe>(inclusive = false)) nav.navigate(Recipe(route.id)) },
-                )
-            }
-            composable<Editor> { entry ->
-                val route = entry.toRoute<Editor>()
-                EditorScreen(
-                    id = route.id,
-                    onClose = { nav.popBackStack() },
-                    onSaved = { saved ->
-                        nav.navigate(Recipe(saved)) { popUpTo<RecipeList>() }
-                    },
-                )
-            }
+            // Outside the navigation stack: screens slide under it, and it switches to each screen's bar.
+            HostedTopBar(topBar, current?.id, hasBar = !twoPane, modifier = Modifier.align(Alignment.TopCenter))
         }
     }
 }
 
 /** List next to detail on expanded widths (tablets, iPad, desktop-size windows). */
 @Composable
-private fun TwoPane(list: @Composable () -> Unit, detail: @Composable () -> Unit) {
+private fun TwoPane(list: @Composable () -> Unit, detail: @Composable () -> Unit) = CompositionLocalProvider(LocalInPane provides true) {
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.width(400.dp).fillMaxHeight()) { list() }
         VerticalDivider()

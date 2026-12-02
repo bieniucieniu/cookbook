@@ -143,18 +143,39 @@ private final class TopBarHandle: NSObject, GlassTopBarHandle {
     }
 
     func update(title: String, showBack: Bool, items: [NativeBarItem], tint: Int64, dark: Bool) {
-        model.title = title
-        model.showBack = showBack
-        model.items = barItems(items)
+        let newItems = barItems(items)
+        // One bar serves every screen (it sits outside the navigation stack), so a change of
+        // title, back button, or actions is a screen change: morph the glass into the new layout.
+        // Plain re-renders with the same layout (menu checkmarks, labels) stay instant.
+        let layoutChanged = title != model.title || showBack != model.showBack
+            || newItems.map(\.id) != model.items.map(\.id)
+        let apply = {
+            self.model.title = title
+            self.model.showBack = showBack
+            self.model.items = newItems
+        }
+        if layoutChanged {
+            withAnimation(.smooth(duration: 0.35), apply)
+        } else {
+            apply()
+        }
         theme.update(tint: tint, dark: dark)
     }
 
     private func barItems(_ items: [NativeBarItem]) -> [GlassBarItem] {
         items.map { item in
             let id = item.id
+            let menu = item.menu?.map { entry in
+                let entryId = entry.id
+                return GlassMenuEntry(
+                    id: entryId, label: entry.label, systemImage: entry.systemImage,
+                    selected: entry.selected?.boolValue, enabled: entry.enabled, destructive: entry.destructive,
+                    action: { [onItem] in onItem(entryId) }
+                )
+            }
             return GlassBarItem(
                 id: id, label: item.label, systemImage: item.systemImage, prominent: item.prominent,
-                action: { [onItem] in onItem(id) }
+                menu: menu, action: { [onItem] in onItem(id) }
             )
         }
     }

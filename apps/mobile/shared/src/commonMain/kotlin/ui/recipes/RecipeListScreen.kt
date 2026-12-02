@@ -46,7 +46,7 @@ import com.bieniucieniu.cookbook.mobile.ui.common.gutter
 import com.bieniucieniu.cookbook.mobile.ui.common.userMessage
 import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassFab
-import com.bieniucieniu.cookbook.mobile.ui.glass.GlassTopBar
+import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import com.bieniucieniu.cookbook.mobile.ui.shellActions
 import org.koin.compose.viewmodel.koinViewModel
@@ -73,7 +73,7 @@ fun RecipeListScreen(
         else -> 1
     }
     Scaffold(
-        topBar = { GlassTopBar(title = "Cookbook", actions = shellActions()) },
+        topBar = { ScreenBar(title = "Cookbook", actions = shellActions()) },
         floatingActionButton = {
             if (signedIn) {
                 GlassFab(label = "New recipe", systemImage = "plus", icon = Tabler.Plus, onClick = onNew, modifier = Modifier.navigationBarsPadding())

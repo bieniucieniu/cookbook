@@ -1,12 +1,26 @@
 import SwiftUI
 
 /// One trailing action in a ``GlassNavigationBar``. A `prominent` item shows its label in a
-/// tinted capsule (Save); the rest are SF Symbol buttons grouped in one capsule.
+/// tinted capsule (Save); the rest are SF Symbol buttons grouped in one capsule. With `menu`,
+/// the button opens a native menu (it grows out of the glass on iOS 26) instead of `action`.
 struct GlassBarItem: Identifiable {
     let id: String
     let label: String
     let systemImage: String
     let prominent: Bool
+    var menu: [GlassMenuEntry]? = nil
+    let action: () -> Void
+}
+
+/// One entry of a ``GlassBarItem`` menu. A non-nil `selected` draws a checkmark toggle; a
+/// disabled entry is an info row (the account email).
+struct GlassMenuEntry: Identifiable {
+    let id: String
+    let label: String
+    var systemImage: String? = nil
+    var selected: Bool? = nil
+    var enabled: Bool = true
+    var destructive: Bool = false
     let action: () -> Void
 }
 
@@ -35,23 +49,15 @@ struct GlassNavigationBar: View {
                     .accessibilityLabel("Back")
                     .foregroundStyle(.primary)
                     .glassCapsule(id: "back", namespace: glassNamespace)
+
+                    Spacer(minLength: 0)
                 }
 
-                // The title gives way first, so actions keep their labels.
-                Text(title)
-                    .font(.headline)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .padding(.horizontal, 16)
-                    .frame(height: 44)
-                    .glassCapsule(id: "title", namespace: glassNamespace)
-
-                Spacer(minLength: 0)
 
                 if !plain.isEmpty {
                     HStack(spacing: 4) {
                         ForEach(plain) { item in
-                            Button(action: item.action) {
+                            GlassBarButton(item: item) {
                                 Image(systemName: item.systemImage)
                                     .frame(width: 40, height: 44)
                             }
@@ -62,10 +68,12 @@ struct GlassNavigationBar: View {
                     .padding(.horizontal, 4)
                     .fixedSize()
                     .glassCapsule(id: "actions", namespace: glassNamespace)
+
+                    Spacer(minLength: 0)
                 }
 
                 ForEach(prominent) { item in
-                    Button(action: item.action) {
+                    GlassBarButton(item: item) {
                         Label(item.label, systemImage: item.systemImage)
                             .font(.body.weight(.semibold))
                             .lineLimit(1)
@@ -75,9 +83,58 @@ struct GlassNavigationBar: View {
                     .layoutPriority(1)
                     .controlSize(.large)
                     .glassButtonStyle(prominent: true)
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
                 }
             }
             .padding(.horizontal, 16)
+        }
+    }
+}
+
+/// A bar item's control: a plain button, or a `Menu` when the item has one. The menu is the
+/// system's, so on iOS 26 it morphs out of the glass capsule it was opened from.
+private struct GlassBarButton<Content: View>: View {
+    let item: GlassBarItem
+    @ViewBuilder var label: Content
+
+    var body: some View {
+        if let menu = item.menu {
+            Menu {
+                ForEach(menu) { entry in
+                    GlassMenuRow(entry: entry)
+                }
+            } label: {
+                label
+            }
+            .menuOrder(.fixed)
+        } else {
+            Button(action: item.action) { label }
+        }
+    }
+}
+
+private struct GlassMenuRow: View {
+    let entry: GlassMenuEntry
+
+    var body: some View {
+        if let selected = entry.selected {
+            Toggle(isOn: Binding(get: { selected }, set: { _ in entry.action() })) {
+                rowLabel
+            }
+            .disabled(!entry.enabled)
+        } else {
+            Button(role: entry.destructive ? .destructive : nil, action: entry.action) {
+                rowLabel
+            }
+            .disabled(!entry.enabled)
+        }
+    }
+
+    @ViewBuilder private var rowLabel: some View {
+        if let systemImage = entry.systemImage {
+            Label(entry.label, systemImage: systemImage)
+        } else {
+            Text(entry.label)
         }
     }
 }

@@ -1,6 +1,21 @@
 package com.bieniucieniu.cookbook.mobile.ui.recipes
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.composed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.foundation.background
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.bieniucieniu.cookbook.mobile.ui.glass.NavMotion
+import com.bieniucieniu.cookbook.mobile.ui.nav.CookPart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,8 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -39,7 +52,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -59,11 +71,9 @@ import com.bieniucieniu.cookbook.mobile.ui.common.WidthClass
 import com.bieniucieniu.cookbook.mobile.ui.common.gutter
 import com.bieniucieniu.cookbook.mobile.ui.common.userMessage
 import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
-import com.bieniucieniu.cookbook.mobile.ui.glass.GlassTopBar
+import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassToolbar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -73,15 +83,16 @@ import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 
 /**
- * `/recipes/:id/:step` on the web: one page per lane, swiped or stepped with the floating
- * toolbar. Span badges start timers that run across steps; step comments sit under each step.
+ * `/recipes/:id/:step` on the web: one page per lane, stepped with the floating toolbar. The
+ * lanes are a nested navigation ([CookPart]) that slides under a stable frame: the shared top
+ * bar, timers, the List / Cook toggle, and the toolbar do not move between parts. Span badges
+ * start timers that run across steps; step comments sit under each step.
  */
 @Composable
 fun CookScreen(
     id: Int,
     step: String?,
     timers: CookTimersViewModel,
-    onStep: (String) -> Unit,
     onBack: () -> Unit,
     onList: () -> Unit,
     viewModel: RecipeViewModel = koinViewModel(key = "recipe-$id") { parametersOf(id) },
@@ -96,7 +107,7 @@ fun CookScreen(
         timers.finished.collect { snackbar.showSnackbar("Timer done: ${it.label}", withDismissAction = true) }
     }
     val view = state.data
-    Scaffold(topBar = { GlassTopBar(title = view?.detail?.title ?: "Cook", onBack = onBack) }) { padding ->
+    Scaffold(topBar = { ScreenBar(title = view?.detail?.title ?: "Cook", onBack = onBack) }) { padding ->
         when {
             view == null && state.error != null -> PageMessage(
                 Tabler.AlertTriangle, "Recipe not found", detail = state.error?.userMessage(), error = true,
@@ -112,70 +123,116 @@ fun CookScreen(
                         timers.start("${node.title.ifBlank { "Step" }} · $kind", span.seconds)
                     },
                 )
-                CookPager(view, context, step, timers, viewModel, padding, onStep, onList)
+                CookParts(view, context, step, timers, viewModel, padding, onList)
             }
         }
     }
 }
 
 @Composable
-private fun CookPager(
+private fun CookParts(
     view: RecipeView,
     context: StepContext,
     step: String?,
     timers: CookTimersViewModel,
     viewModel: RecipeViewModel,
     padding: PaddingValues,
-    onStep: (String) -> Unit,
     onList: () -> Unit,
 ) {
-    val lane = view.laneOf(step)
-    val pager = rememberPagerState(initialPage = lane) { view.lanes.size }
-    val scope = rememberCoroutineScope()
-    // Swiping changes the route's step; a new step (toolbar, tabs) scrolls the pager.
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.distinctUntilChanged().drop(1).collect { page ->
-            val current = view.lanes[page]
-            if (current.none { it.key == step }) onStep(current.first().key)
-        }
+    val parts = rememberNavController()
+    val currentEntry by parts.currentBackStackEntryAsState()
+    val lane = currentEntry?.toRoute<CookPart>()?.lane ?: view.laneOf(step)
+    // Each part replaces the last, so system back leaves cook mode, as before.
+    val goTo = { target: Int ->
+        parts.navigate(CookPart(target)) { popUpTo<CookPart> { inclusive = true } }
     }
-    LaunchedEffect(lane) { if (pager.currentPage != lane) pager.animateScrollToPage(lane) }
     val width = widthClass()
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             TimerStrip(timers, Modifier.padding(horizontal = width.gutter))
             ViewToggle(cooking = true, onList = onList, onCook = {}, modifier = Modifier.padding(horizontal = width.gutter, vertical = 8.dp))
-            HorizontalPager(pager, modifier = Modifier.weight(1f), beyondViewportPageCount = 1) { page ->
-                val nodes = view.lanes[page]
-                val tab = nodes.indexOfFirst { it.key == step }.takeIf { it >= 0 }
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                        .padding(horizontal = width.gutter).padding(bottom = 120.dp)
-                        // Off-screen pages are dimmed and not focusable, like the web's `inert`.
-                        .graphicsLayer { alpha = if (page == pager.currentPage) 1f else 0.6f },
-                ) {
-                    LaneView(
-                        nodes, view, sideBySide = false,
-                        selectedTab = tab,
-                        onTab = { index -> onStep(nodes[index].key) },
-                    ) { node, modifier -> CookStep(node, context, width, viewModel, modifier) }
+            NavHost(
+                navController = parts,
+                startDestination = CookPart(view.laneOf(step), step),
+                modifier = Modifier.weight(1f).swipeParts(
+                    onNext = { if (lane < view.lanes.lastIndex) goTo(lane + 1) },
+                    onPrevious = { if (lane > 0) goTo(lane - 1) },
+                ),
+                // Forward or back by lane order (every move is a replace, so never a pop).
+                enterTransition = { if (forward()) NavMotion.enter else NavMotion.backEnter },
+                exitTransition = { if (forward()) NavMotion.exit else NavMotion.backExit },
+            ) {
+                composable<CookPart> { entry ->
+                    val part = entry.toRoute<CookPart>()
+                    val nodes = view.lanes.getOrNull(part.lane) ?: return@composable
+                    var tab by rememberSaveable { mutableStateOf(nodes.indexOfFirst { it.key == part.step }.coerceAtLeast(0)) }
+                    Column(
+                        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = width.gutter).padding(bottom = 120.dp),
+                    ) {
+                        LaneView(
+                            nodes, view, sideBySide = false,
+                            selectedTab = tab.takeIf { nodes.size > 1 },
+                            onTab = { tab = it },
+                        ) { node, modifier -> CookStep(node, context, width, viewModel, modifier) }
+                    }
                 }
             }
         }
-        val label = "Part ${pager.currentPage + 1} of ${view.lanes.size}"
-        val last = pager.currentPage >= view.lanes.lastIndex
+        val last = lane >= view.lanes.lastIndex
         GlassToolbar(
-            label = label,
-            progress = (pager.currentPage + 1f) / view.lanes.size,
+            label = "Part ${lane + 1} of ${view.lanes.size}",
+            progress = (lane + 1f) / view.lanes.size,
             nextLabel = if (last) "Done" else "Next",
-            onPrevious = if (pager.currentPage > 0) ({ onStep(view.lanes[pager.currentPage - 1].first().key) }) else null,
-            onNext = {
-                if (last) onList() else scope.launch { onStep(view.lanes[pager.currentPage + 1].first().key) }
-            },
+            onPrevious = if (lane > 0) ({ goTo(lane - 1) }) else null,
+            onNext = { if (last) onList() else goTo(lane + 1) },
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
         )
     }
 }
+
+/**
+ * Horizontal swipe between parts: left for [onNext], right for [onPrevious]. A swipe counts past
+ * [SWIPE_DISTANCE] or as a quick flick. Only horizontal-leading drags are claimed, so the part's
+ * vertical scroll keeps working.
+ */
+private fun Modifier.swipeParts(onNext: () -> Unit, onPrevious: () -> Unit): Modifier = composed {
+    val currentNext by rememberUpdatedState(onNext)
+    val currentPrevious by rememberUpdatedState(onPrevious)
+    pointerInput(Unit) {
+        val tracker = VelocityTracker()
+        var dragged = 0f
+        detectHorizontalDragGestures(
+            onDragStart = {
+                dragged = 0f
+                tracker.resetTracking()
+            },
+            onHorizontalDrag = { change, amount ->
+                dragged += amount
+                tracker.addPosition(change.uptimeMillis, change.position)
+            },
+            onDragEnd = {
+                val velocity = tracker.calculateVelocity().x
+                val distance = SWIPE_DISTANCE.toPx()
+                val flick = SWIPE_VELOCITY.toPx()
+                when {
+                    dragged < -distance || velocity < -flick -> currentNext()
+                    dragged > distance || velocity > flick -> currentPrevious()
+                }
+            },
+        )
+    }
+}
+
+private val SWIPE_DISTANCE = 72.dp
+
+/** Per second. */
+private val SWIPE_VELOCITY = 600.dp
+
+/** True when the transition moves to a later lane. */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.forward(): Boolean =
+    targetState.toRoute<CookPart>().lane >= initialState.toRoute<CookPart>().lane
 
 /** A large step. From expanded widths "what you need" sits beside "what to do", as on the web. */
 @Composable

@@ -73,7 +73,7 @@ import com.bieniucieniu.cookbook.mobile.ui.common.Stepper
 import com.bieniucieniu.cookbook.mobile.ui.common.atLeastExpanded
 import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassAction
-import com.bieniucieniu.cookbook.mobile.ui.glass.GlassTopBar
+import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import com.bieniucieniu.cookbook.mobile.ui.recipes.ShareSheet
 import kotlinx.coroutines.launch
@@ -136,7 +136,7 @@ fun EditorScreen(
         )
     }
     Scaffold(
-        topBar = { GlassTopBar(title = if (id == null) "New recipe" else "Edit recipe", onBack = onClose, actions = actions) },
+        topBar = { ScreenBar(title = if (id == null) "New recipe" else "Edit recipe", onBack = onClose, actions = actions) },
     ) { padding ->
         val current = state
         if (current == null) {

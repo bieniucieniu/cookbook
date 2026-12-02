@@ -1,35 +1,29 @@
 package com.bieniucieniu.cookbook.mobile.ui.glass
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.dp
-import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 
-/** One entry of a top bar action's menu. [selected] non-null shows a check state. */
+/**
+ * One entry of a top bar action's menu. [selected] non-null shows a check state. [icon] is the
+ * Tabler icon (Android); [systemImage] the SF Symbol (iOS). [enabled] false shows an info row
+ * (the account email). [destructive] draws it in the error / destructive style.
+ */
 data class GlassMenuItem(
     val label: String,
     val onClick: () -> Unit,
     val selected: Boolean? = null,
     val icon: ImageVector? = null,
+    val systemImage: String? = null,
+    val enabled: Boolean = true,
+    val destructive: Boolean = false,
 )
 
 /**
  * A top bar action. [systemImage] is the SF Symbol for the iOS glass bar; [icon] is the Tabler
- * icon for Android. With [menu], a tap opens a Material 3 menu (on both platforms) instead of
- * calling [onClick]. [prominent] draws a filled button with its label (Save).
+ * icon for Android. With [menu], a tap opens a menu instead of calling [onClick]: on iOS a
+ * native SwiftUI menu that grows out of the glass button, on Android a Material 3 menu.
+ * [prominent] draws a filled button with its label (Save).
  */
 data class GlassAction(
     val id: String,
@@ -42,53 +36,18 @@ data class GlassAction(
 )
 
 /**
- * Top bar. On iOS it is a SwiftUI Liquid Glass bar floating over the content; on Android a
- * Material 3 top app bar. Menus are Material 3 on both, anchored under the bar's trailing edge.
- * [onBack] null hides the back button. Content should scroll under it (iOS) via the scaffold's
- * top padding as content padding.
+ * Top bar. On iOS it is a SwiftUI Liquid Glass bar floating over the content, with native glass
+ * menus; on Android a Material 3 top app bar with Material 3 menus. [onBack] null hides the
+ * back button. Content should scroll under it (iOS) via the scaffold's top padding as content
+ * padding.
  */
 @Composable
-fun GlassTopBar(
+expect fun GlassTopBar(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     actions: List<GlassAction> = emptyList(),
-) {
-    var openMenu by remember { mutableStateOf<String?>(null) }
-    val wired = actions.map { action ->
-        if (action.menu == null) action else action.copy(onClick = { openMenu = action.id })
-    }
-    Box(modifier.fillMaxWidth()) {
-        PlatformTopBar(title = title, onBack = onBack, actions = wired)
-        val menu = actions.firstOrNull { it.id == openMenu }?.menu
-        Box(Modifier.align(Alignment.BottomEnd)) {
-            DropdownMenu(
-                expanded = menu != null,
-                onDismissRequest = { openMenu = null },
-                offset = DpOffset((-12).dp, 0.dp),
-            ) {
-                menu?.forEach { item ->
-                    DropdownMenuItem(
-                        text = { Text(item.label) },
-                        onClick = {
-                            openMenu = null
-                            item.onClick()
-                        },
-                        leadingIcon = item.icon?.let { { Icon(it, contentDescription = null) } },
-                        trailingIcon = if (item.selected == true) {
-                            { Icon(Tabler.Check, contentDescription = "Selected") }
-                        } else {
-                            null
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal expect fun PlatformTopBar(title: String, onBack: (() -> Unit)?, actions: List<GlassAction>)
+)
 
 /**
  * Hero call to action ("Start cooking"). iOS: SwiftUI `.glass` / `.glassProminent`. Android:

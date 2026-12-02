@@ -22,6 +22,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,9 +55,8 @@ import com.bieniucieniu.cookbook.mobile.ui.common.gutter
 import com.bieniucieniu.cookbook.mobile.ui.common.userMessage
 import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassAction
-import com.bieniucieniu.cookbook.mobile.ui.glass.GlassButton
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassMenuItem
-import com.bieniucieniu.cookbook.mobile.ui.glass.GlassTopBar
+import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import com.bieniucieniu.cookbook.mobile.ui.theme.emphasized
 import kotlinx.coroutines.launch
@@ -95,12 +98,12 @@ fun RecipeScreen(
             add(
                 GlassAction(
                     "more", "More", "ellipsis", Tabler.Dots,
-                    menu = listOf(GlassMenuItem("Delete recipe", { confirmDelete = true }, icon = Tabler.Trash)),
+                    menu = listOf(GlassMenuItem("Delete recipe", { confirmDelete = true }, icon = Tabler.Trash, systemImage = "trash", destructive = true)),
                 ),
             )
         }
     }
-    Scaffold(topBar = { GlassTopBar(title = view?.detail?.title ?: "Recipe", onBack = onBack, actions = actions) }) { padding ->
+    Scaffold(topBar = { ScreenBar(title = view?.detail?.title ?: "Recipe", onBack = onBack, actions = actions) }) { padding ->
         when {
             view == null && state.error != null -> PageMessage(
                 Tabler.AlertTriangle,
@@ -125,13 +128,11 @@ fun RecipeScreen(
                         ViewToggle(cooking = false, onList = {}, onCook = { onCook(view.firstStep) })
                         Stepper(cooks ?: view.draft.cooks, viewModel::setCooks, 1..24, "cooks")
                     }
-                    GlassButton(
-                        label = "Start cooking",
-                        systemImage = "frying.pan",
-                        icon = Tabler.ChefHat,
-                        prominent = true,
-                        onClick = { onCook(view.firstStep) },
-                    )
+                    Button(onClick = { onCook(view.firstStep) }, shape = MaterialTheme.shapes.medium) {
+                        Icon(Tabler.ChefHat, contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text("Start cooking")
+                    }
                     HorizontalDivider()
                     if (width >= WidthClass.Expanded) {
                         Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {

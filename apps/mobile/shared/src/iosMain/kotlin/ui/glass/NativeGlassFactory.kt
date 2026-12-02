@@ -3,8 +3,27 @@ package com.bieniucieniu.cookbook.mobile.ui.glass
 import androidx.compose.runtime.staticCompositionLocalOf
 import platform.UIKit.UIViewController
 
-/** A top bar action as the Swift bar sees it. Taps come back through `onItem(id)`. */
-class NativeBarItem(val id: String, val label: String, val systemImage: String, val prominent: Boolean)
+/**
+ * A top bar action as the Swift bar sees it. Taps come back through `onItem(id)`. With [menu],
+ * the bar shows a native glass menu instead, and a pick comes back as `onItem(entry.id)`.
+ */
+class NativeBarItem(
+    val id: String,
+    val label: String,
+    val systemImage: String,
+    val prominent: Boolean,
+    val menu: List<NativeMenuItem>?,
+)
+
+/** One entry of a [NativeBarItem]'s menu. [selected] non-null draws it as a checkmark toggle. */
+class NativeMenuItem(
+    val id: String,
+    val label: String,
+    val systemImage: String?,
+    val selected: Boolean?,
+    val enabled: Boolean,
+    val destructive: Boolean,
+)
 
 /**
  * Implemented in Swift (`iosApp/Glass/GlassFactory.swift`) and passed to `MainViewController`.

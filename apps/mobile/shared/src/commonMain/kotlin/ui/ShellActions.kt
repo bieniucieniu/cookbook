@@ -35,9 +35,9 @@ fun shellActions(): List<GlassAction> {
         systemImage = if (theme == ThemeChoice.Dark) "moon" else "sun.max",
         icon = if (theme == ThemeChoice.Dark) Tabler.Moon else Tabler.Sun,
         menu = listOf(
-            GlassMenuItem("Light", { shell.setTheme(ThemeChoice.Light) }, selected = theme == ThemeChoice.Light, icon = Tabler.Sun),
-            GlassMenuItem("Dark", { shell.setTheme(ThemeChoice.Dark) }, selected = theme == ThemeChoice.Dark, icon = Tabler.Moon),
-            GlassMenuItem("System", { shell.setTheme(ThemeChoice.System) }, selected = theme == ThemeChoice.System, icon = Tabler.DeviceDesktop),
+            GlassMenuItem("Light", { shell.setTheme(ThemeChoice.Light) }, selected = theme == ThemeChoice.Light, icon = Tabler.Sun, systemImage = "sun.max"),
+            GlassMenuItem("Dark", { shell.setTheme(ThemeChoice.Dark) }, selected = theme == ThemeChoice.Dark, icon = Tabler.Moon, systemImage = "moon"),
+            GlassMenuItem("System", { shell.setTheme(ThemeChoice.System) }, selected = theme == ThemeChoice.System, icon = Tabler.DeviceDesktop, systemImage = "circle.lefthalf.filled"),
         ),
     )
     val account = when (val s = session) {
@@ -47,8 +47,8 @@ fun shellActions(): List<GlassAction> {
             systemImage = "person.crop.circle",
             icon = Tabler.UserCircle,
             menu = listOf(
-                GlassMenuItem(s.me.email, {}),
-                GlassMenuItem("Log out", shell::logout, icon = Tabler.Logout),
+                GlassMenuItem(s.me.email, {}, enabled = false),
+                GlassMenuItem("Log out", shell::logout, icon = Tabler.Logout, systemImage = "rectangle.portrait.and.arrow.right"),
             ),
         )
         Session.SignedOut -> GlassAction(
