@@ -13,16 +13,23 @@ expect class ApiOriginStore {
 }
 
 /**
- * The API origin the current app graph talks to. [buildDefault] is the build's origin (Android
- * `cookbook.apiUrl`, iOS `COOKBOOK_API_URL`). [editable] only in debug builds, which pass an
- * [ApiOriginStore] to `App`. [restart] tears the graph down and rebuilds it against the new origin.
+ * The API origin the current app graph talks to. [presets] are the build's origins (Android
+ * `cookbook.apiUrl`, iOS `COOKBOOK_API_URL`, comma-separated, see [parseOrigins]); the first is
+ * [buildDefault]. [editable] only in debug builds, which pass an [ApiOriginStore] to `App`.
+ * [restart] tears the graph down and rebuilds it against the new origin.
  */
 class ApiOrigin(
     val current: String,
-    val buildDefault: String,
+    val presets: List<String>,
     private val store: ApiOriginStore?,
     private val restart: (String) -> Unit,
 ) {
+    init {
+        require(presets.isNotEmpty()) { "presets must hold the build default" }
+    }
+
+    val buildDefault: String get() = presets.first()
+
     val editable: Boolean get() = store != null
 
     /** Saves [origin] (null: back to [buildDefault]) and rebuilds the app graph when it changes. */
@@ -46,3 +53,9 @@ fun normalizeOrigin(input: String): String? {
         if (url.specifiedPort != 0 && url.specifiedPort != url.protocol.defaultPort) append(':').append(url.specifiedPort)
     }
 }
+
+/**
+ * The build's API origins: [raw] split on commas, each normalized with [normalizeOrigin].
+ * Invalid entries and duplicates are dropped; the first entry is the build default.
+ */
+fun parseOrigins(raw: String): List<String> = raw.split(',').mapNotNull(::normalizeOrigin).distinct()

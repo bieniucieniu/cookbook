@@ -11,8 +11,8 @@ import org.koin.dsl.module
 
 /** Android pieces of the app graph. `MainActivity` passes this to `App`. */
 fun androidPlatformModule(context: Context): Module {
-    val app = context.applicationContext
     return module {
+        val app = context.applicationContext
         single { TokenStore(app) }
         single { AuthLauncher(app) }
         single { CacheDriverFactory(app) }

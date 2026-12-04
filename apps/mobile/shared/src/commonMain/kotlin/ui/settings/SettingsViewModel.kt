@@ -24,6 +24,7 @@ class SettingsViewModel(
 
     val apiOrigin: String get() = origin.current
     val buildDefault: String get() = origin.buildDefault
+    val apiPresets: List<String> get() = origin.presets
     val apiEditable: Boolean get() = origin.editable
 
     private val _switching = MutableStateFlow(false)

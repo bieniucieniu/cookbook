@@ -42,6 +42,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.bieniucieniu.cookbook.mobile.data.ApiOrigin
 import com.bieniucieniu.cookbook.mobile.data.ApiOriginStore
+import com.bieniucieniu.cookbook.mobile.data.parseOrigins
 import com.bieniucieniu.cookbook.mobile.di.cookbookModules
 import com.bieniucieniu.cookbook.mobile.ui.ShellViewModel
 import com.bieniucieniu.cookbook.mobile.ui.common.PageMessage
@@ -76,20 +77,22 @@ val LocalShell = staticCompositionLocalOf<ShellViewModel> { error("No shell") }
 /**
  * Root composable. [platform] provides the platform pieces (token store, auth launcher, SQLite
  * driver, timer alerts, photo picker). [apiUrl] is the API origin from the build: Android
- * `BuildConfig.API_URL`, iOS the `CookbookApiUrl` Info.plist key. Debug builds pass
+ * `BuildConfig.API_URL`, iOS the `CookbookApiUrl` Info.plist key. It may be a comma-separated
+ * list ([parseOrigins]): the first is the default, all are presets in debug Settings. Debug builds pass
  * [apiOriginStore], which holds an origin picked in Settings that replaces [apiUrl]. Android
  * hosts it from `MainActivity`, iOS from `MainViewController`.
  */
 @Composable
 fun App(platform: Module, apiUrl: String, apiOriginStore: ApiOriginStore? = null) {
-    val buildDefault = apiUrl.trimEnd('/')
+    val presets = remember(apiUrl) { parseOrigins(apiUrl).ifEmpty { listOf(apiUrl.trim().trimEnd('/')) } }
+    val buildDefault = presets.first()
     var origin by remember { mutableStateOf(apiOriginStore?.read() ?: buildDefault) }
     val owner = LocalViewModelStoreOwner.current
     // One app graph per origin. Koin is global and outlives this composition, and koinViewModel
     // keeps view models in the host's store, so a switch stops both before the new graph starts.
     key(origin) {
         val apiOrigin = remember {
-            ApiOrigin(origin, buildDefault, apiOriginStore) { next ->
+            ApiOrigin(origin, presets, apiOriginStore) { next ->
                 stopKoin()
                 owner?.viewModelStore?.clear()
                 origin = next

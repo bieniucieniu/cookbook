@@ -5,7 +5,10 @@
 // Local.xcconfig next to this file (gitignored), e.g.
 //   COOKBOOK_API_URL = http:/$()/my-mac.local:8080
 //   COOKBOOK_API_URL = https:/$()/cookbook-dev.example.ngrok.app
-// `$()` keeps xcconfig from reading `//` as a comment. On the command line:
+// `$()` keeps xcconfig from reading `//` as a comment. A comma-separated list sets the default
+// (first) plus presets offered in debug Settings:
+//   COOKBOOK_API_URL = http:/$()/127.0.0.1:8080,https:/$()/cookbook-dev.example.ngrok.app
+// On the command line:
 //   xcodebuild … COOKBOOK_API_URL=https://cookbook-dev.example.ngrok.app
 // See docs/AGENTS.md (Mobile: running on a device).
 

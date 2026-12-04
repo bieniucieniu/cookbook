@@ -21,4 +21,18 @@ class ApiOriginTest {
         assertNull(normalizeOrigin("https://example.com/api"))
         assertNull(normalizeOrigin(""))
     }
+
+    @Test
+    fun parsesOriginLists() {
+        assertEquals(listOf("http://10.0.2.2:8080"), parseOrigins("http://10.0.2.2:8080/"))
+        assertEquals(
+            listOf("http://10.0.2.2:8080", "https://cookbook.kurwidolek.com"),
+            parseOrigins(" http://10.0.2.2:8080 , https://cookbook.kurwidolek.com/ "),
+        )
+        assertEquals(
+            listOf("https://a.example", "http://b.local:8080"),
+            parseOrigins("https://a.example,not-a-url,,https://a.example/,http://b.local:8080"),
+        )
+        assertEquals(emptyList(), parseOrigins(""))
+    }
 }

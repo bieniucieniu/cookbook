@@ -6,7 +6,8 @@ plugins {
 }
 
 /**
- * API origin baked into the app. Precedence: `-Pcookbook.apiUrl=…` (or ~/.gradle/gradle.properties),
+ * API origin baked into the app, or a comma-separated list of them: the first is the default, and
+ * debug builds offer all of them as presets in Settings. Precedence: `-Pcookbook.apiUrl=…` (or ~/.gradle/gradle.properties),
  * then `cookbook.apiUrl` in the gitignored root local.properties, then the emulator's host alias.
  * Physical Android device over USB: set it to `http://localhost:8080` and run
  * `adb reverse tcp:8080 tcp:8080`. See docs/AGENTS.md (Mobile: running on a device).
@@ -26,7 +27,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0.0"
-        buildConfigField("String", "API_URL", "\"${apiUrl.trimEnd('/')}\"")
+        buildConfigField("String", "API_URL", "\"${apiUrl.split(',').joinToString(",") { it.trim().trimEnd('/') }}\"")
     }
 
     buildFeatures {
