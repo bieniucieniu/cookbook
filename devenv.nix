@@ -89,14 +89,15 @@ in
         pass = "cookbook";
         # Runs once, as the superuser, when .devenv/state/postgres is created.
         # SET ROLE so the schema is owned by `cookbook`. The API's migrate() reapplies
-        # 0001_init.sql on start; every statement there is `if not exists`.
+        # every migration on start; every statement in them is `if not exists`.
         # Seed data is not loaded here; run `seed`.
         initialSQL = ''
           \set ON_ERROR_STOP on
           set role cookbook;
 
         ''
-        + builtins.readFile ./apps/api/db/migrations/0001_init.sql;
+        + builtins.readFile ./apps/api/db/migrations/0001_init.sql
+        + builtins.readFile ./apps/api/db/migrations/0002_mobile_auth.sql;
       }
     ];
   };

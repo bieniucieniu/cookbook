@@ -63,7 +63,7 @@ Commands:
 - All: `devenv --profile all up` (same as web)
 - Manual: `gradle :apps:api:runDebugExecutableNative` / `pnpm --filter web dev`
 - Seed: `seed` (devenv script; runs `apps/api/db/seed.sql` through psql against the running dev Postgres; safe to rerun). Keep it in step with `features/seed/Seed.kt` (it skips the photo). `gradle :apps:api:seed` is the Kotlin seed with the photo (debug binary arg `seed`; needs Postgres and the S3 gateway; does not start the HTTP server)
-- Database shell: `pg` (devenv script; psql logged in as `cookbook` to the local `cookbook` database; extra args go to psql). Devenv `initialSQL` only applies `0001_init.sql` when Postgres first creates `.devenv/state/postgres`. To reset, stop devenv, delete that dir, run `devenv up`, then `seed`
+- Database shell: `pg` (devenv script; psql logged in as `cookbook` to the local `cookbook` database; extra args go to psql). Devenv `initialSQL` only applies the migrations in `apps/api/db/migrations` when Postgres first creates `.devenv/state/postgres`. To reset, stop devenv, delete that dir, run `devenv up`, then `seed`
 - Tests: `gradle test` (`nativeTest` on `:apps:api`, `:packages:workos`, and `:packages:s3`)
 - JS install: on devenv enter (`languages.javascript.pnpm.install.enable`)
 - JS check: `pnpm exec vp check` (Oxfmt, Oxlint, typecheck). Dev and build stay `pnpm --filter web dev` / `build`. Those scripts call `vp`.
@@ -150,7 +150,7 @@ Internal JS packages: `"@cookbook/foo": "workspace:*"`. Name `@cookbook/<dir>`. 
 
 ## Recipes
 
-Step graph, ingredient and tool dictionaries, alternatives, search facts, and timing: [recipes.md](recipes.md). One migration (`0001_init.sql`); reset the database instead of adding migrations. Live tables include `recipes` (`description`, `notes`, `visibility`, `owner_id`), the step graph (`recipe_nodes.key`), step swaps (`node_ingredient_alts`, `node_tool_alts`), `recipe_photos`, and `recipe_step_comments` (keyed by `recipe_id` + `step_key`). SeaweedFS (`weed mini`, data dir `.devenv/state/seaweed`, volume port `8081`, S3 port `8333`, identity `cookbook` / `cookbook`) starts with devenv. The server profile starts after Postgres and SeaweedFS. Ready check is `GET :9333/cluster/status`.
+Step graph, ingredient and tool dictionaries, alternatives, search facts, and timing: [recipes.md](recipes.md). Migrations in `apps/api/db/migrations` (`0001_init.sql`, `0002_mobile_auth.sql`, …). Production has applied them: never edit an existing migration (sqlx4k checks each file's checksum and the API refuses to start on a mismatch); add the next numbered file, and list it in `devenv.nix` `initialSQL`. Live tables include `recipes` (`description`, `notes`, `visibility`, `owner_id`), the step graph (`recipe_nodes.key`), step swaps (`node_ingredient_alts`, `node_tool_alts`), `recipe_photos`, and `recipe_step_comments` (keyed by `recipe_id` + `step_key`). SeaweedFS (`weed mini`, data dir `.devenv/state/seaweed`, volume port `8081`, S3 port `8333`, identity `cookbook` / `cookbook`) starts with devenv. The server profile starts after Postgres and SeaweedFS. Ready check is `GET :9333/cluster/status`.
 
 ## Conventions
 

@@ -1,6 +1,6 @@
 # Recipes
 
-The whole schema is one migration, `apps/api/db/migrations/0001_init.sql`. A schema change edits that file and resets the database (`drop schema public cascade; create schema public authorization cookbook;`). There are no step-by-step migrations. `recipes.cooks` defaults to 1. The migration and the SQLDelight `.sq` files match. Indexes live only in the migration.
+The schema lives in `apps/api/db/migrations` (`0001_init.sql` plus numbered follow-ups). A schema change adds the next numbered migration; never edit one that is already applied, since production runs them and sqlx4k rejects a changed checksum. `recipes.cooks` defaults to 1. The migration and the SQLDelight `.sq` files match. Indexes live only in the migration.
 
 `elapsed_*` can be lower than `hands_on_*` when `cooks` > 1, so `recipe_time` checks each pair on its own (`max >= min`, both `>= 0`).
 
