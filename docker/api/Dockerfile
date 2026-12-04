@@ -36,7 +36,8 @@ COPY apps/api/build.gradle.kts apps/api/build.gradle.kts
 COPY packages/workos/build.gradle.kts packages/workos/build.gradle.kts
 COPY packages/s3/build.gradle.kts packages/s3/build.gradle.kts
 COPY apps/api apps/api
-COPY packages packages
+COPY packages/workos packages/workos
+COPY packages/s3 packages/s3
 
 RUN set -eux; \
     case "$TARGETARCH" in \
@@ -44,7 +45,7 @@ RUN set -eux; \
       arm64) native_target=linuxArm64 ;; \
       *) echo "unsupported TARGETARCH=$TARGETARCH" >&2; exit 1 ;; \
     esac; \
-    gradle :apps:api:linkReleaseExecutableNative --no-daemon -Pnative.target="$native_target"; \
+    gradle :apps:api:linkReleaseExecutableNative --no-daemon -Pcookbook.mobile=false -Pnative.target="$native_target"; \
     test -x apps/api/build/bin/native/releaseExecutable/api.kexe
 
 FROM --platform=$TARGETPLATFORM ubuntu:24.04
