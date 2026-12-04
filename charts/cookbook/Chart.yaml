@@ -1,0 +1,6 @@
+apiVersion: v2
+name: cookbook
+description: Cookbook web (Solid SSR) and API (Kotlin/Native Ktor).
+type: application
+version: 0.1.0
+appVersion: "latest"

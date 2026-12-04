@@ -1,0 +1,24 @@
+Cookbook is deployed.
+
+  API: http://{{ include "cookbook.api.fullname" . }}:{{ .Values.api.service.port }}  (health: /api/v1/health)
+  Web: http://{{ include "cookbook.web.fullname" . }}:{{ .Values.web.service.port }}
+
+{{- with include "cookbook.publicUrl" . }}
+
+Public URL: {{ . }}
+Register these in WorkOS:
+  redirect URI         {{ . }}/api/v1/auth/callback
+  mobile redirect URI  {{ . }}/api/v1/auth/mobile/callback
+  MCP resource         {{ . }}/api/v1/mcp
+{{- else }}
+
+No publicUrl or ingress host set: the WorkOS URLs fall back to the API's localhost defaults.
+{{- end }}
+{{- if not (or .Values.api.existingSecret .Values.api.secretEnv) }}
+
+WARNING: no api.existingSecret or api.secretEnv. DATABASE_PASSWORD, S3_SECRET_KEY and
+WORKOS_API_KEY fall back to the dev defaults (login returns 503 without WORKOS_API_KEY).
+{{- end }}
+
+Local access:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "cookbook.web.fullname" . }} 3000:{{ .Values.web.service.port }}

@@ -1,0 +1,122 @@
+# Public origin, e.g. https://cookbook.example.com. Used to derive the WorkOS redirect URIs,
+# the logout return URL and the MCP resource URL when those are not set under api.env.
+# Defaults to https://<first ingress or HTTPRoute host>.
+publicUrl: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+api:
+  image:
+    repository: ghcr.io/bieniucieniu/cookbook
+    tag: "" # defaults to .Chart.AppVersion
+    digest: "" # sha256:...; pins the tag when set
+    pullPolicy: IfNotPresent
+  # The API runs migrations on startup (AUTO_MIGRATE). Keep 1 replica, or set
+  # api.env.AUTO_MIGRATE: "false" and migrate separately before scaling out.
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 8080
+  # Plain env (ConfigMap-style). Empty values are dropped. See docs/AGENTS.md for every variable.
+  env:
+    DATABASE_URL: postgresql://postgres:5432/cookbook
+    DATABASE_USER: cookbook
+    DATABASE_MAX_POOL_SIZE: "10"
+    AUTO_MIGRATE: "true"
+    S3_ENDPOINT: http://seaweedfs-s3:8333
+    S3_BUCKET: cookbook
+    S3_ACCESS_KEY: cookbook
+    WORKOS_CLIENT_ID: ""
+    WORKOS_AUTHKIT_DOMAIN: ""
+    # Derived from publicUrl when empty:
+    WORKOS_REDIRECT_URI: ""
+    WORKOS_MOBILE_REDIRECT_URI: ""
+    WORKOS_LOGOUT_RETURN_TO: ""
+    MCP_RESOURCE_URL: ""
+  # Secret env. Either name an existing Secret (its keys become env vars) or fill
+  # secretEnv and the chart creates one. Keys: DATABASE_PASSWORD, WORKOS_API_KEY,
+  # S3_SECRET_KEY, AGENT_TOKEN.
+  existingSecret: ""
+  secretEnv: {}
+  #  DATABASE_PASSWORD: ""
+  #  WORKOS_API_KEY: ""
+  #  S3_SECRET_KEY: ""
+  extraEnv: []
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  podAnnotations: {}
+  podLabels: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+web:
+  image:
+    repository: ghcr.io/bieniucieniu/cookbook/web
+    tag: "" # defaults to .Chart.AppVersion
+    digest: "" # sha256:...; pins the tag when set
+    pullPolicy: IfNotPresent
+  replicaCount: 2
+  service:
+    type: ClusterIP
+    port: 3000
+  # API_ORIGIN (server-side calls and the /api proxy) points at the API Service.
+  env: {}
+  extraEnv: []
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  podAnnotations: {}
+  podLabels: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - cookbook.example.com
+  # Send /api and /.well-known straight to the API. When false, /api goes through the
+  # web server's proxy and only /.well-known goes to the API.
+  apiDirect: true
+  tls: []
+  #  - secretName: cookbook-tls
+  #    hosts: [cookbook.example.com]
+
+# Gateway API alternative to the ingress, same routing.
+httpRoute:
+  enabled: false
+  annotations: {}
+  parentRefs: []
+  #  - name: traefik-gateway
+  #    namespace: kube-system
+  #    sectionName: web
+  hostnames: []
+  apiDirect: true
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
