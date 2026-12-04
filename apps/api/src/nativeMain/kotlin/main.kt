@@ -2,7 +2,6 @@ package com.bieniucieniu.cookbook
 
 import com.bieniucieniu.cookbook.app.configureKoin
 import com.bieniucieniu.cookbook.app.configureRouting
-import com.bieniucieniu.cookbook.features.auth.configureHttpShutdown
 import com.bieniucieniu.cookbook.features.seed.seedMain
 import com.bieniucieniu.cookbook.core.database.configureDatabase
 import com.bieniucieniu.cookbook.core.http.configureSerialization
@@ -30,7 +29,6 @@ fun main(args: Array<String>) {
     }
     embeddedServer(CIO, port = 8080, host = "0.0.0.0") {
         configureKoin()
-        configureHttpShutdown()
         configureSerialization()
         configureStatusPages()
         configureDatabase()
