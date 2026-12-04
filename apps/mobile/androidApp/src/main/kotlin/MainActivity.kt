@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.bieniucieniu.cookbook.mobile.auth.AuthRedirects
+import com.bieniucieniu.cookbook.mobile.data.ApiOriginStore
 import com.bieniucieniu.cookbook.mobile.platform.AndroidHost
 
 /**
@@ -20,7 +21,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AndroidHost.attach(this)
         AuthRedirects.deliver(intent?.data)
-        setContent { App(platform, apiUrl = BuildConfig.API_URL) }
+        // Debug builds can switch the API origin in Settings.
+        val apiOriginStore = if (BuildConfig.DEBUG) ApiOriginStore(this) else null
+        setContent { App(platform, apiUrl = BuildConfig.API_URL, apiOriginStore = apiOriginStore) }
     }
 
     override fun onNewIntent(intent: Intent) {

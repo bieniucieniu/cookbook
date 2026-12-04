@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /** App-wide state: session, theme, text size, and one-off messages for the snackbar. */
-class ShellViewModel(private val auth: AuthRepository, private val prefs: Prefs) : ViewModel() {
+class ShellViewModel(private val auth: AuthRepository, prefs: Prefs) : ViewModel() {
     val session: StateFlow<Session> = auth.session
     val loggingIn: StateFlow<Boolean> = auth.busy
     val theme: StateFlow<ThemeChoice> = prefs.theme
@@ -29,14 +29,6 @@ class ShellViewModel(private val auth: AuthRepository, private val prefs: Prefs)
 
     fun logout() {
         viewModelScope.launch { auth.logout() }
-    }
-
-    fun setTheme(choice: ThemeChoice) {
-        prefs.setTheme(choice)
-    }
-
-    fun setTextScale(scale: TextScale) {
-        prefs.setTextScale(scale)
     }
 
     fun show(message: String) {

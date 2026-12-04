@@ -16,12 +16,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassHost
@@ -36,6 +40,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.bieniucieniu.cookbook.mobile.data.ApiOrigin
+import com.bieniucieniu.cookbook.mobile.data.ApiOriginStore
 import com.bieniucieniu.cookbook.mobile.di.cookbookModules
 import com.bieniucieniu.cookbook.mobile.ui.ShellViewModel
 import com.bieniucieniu.cookbook.mobile.ui.common.PageMessage
@@ -48,13 +54,16 @@ import com.bieniucieniu.cookbook.mobile.ui.nav.Cook
 import com.bieniucieniu.cookbook.mobile.ui.nav.Editor
 import com.bieniucieniu.cookbook.mobile.ui.nav.Recipe
 import com.bieniucieniu.cookbook.mobile.ui.nav.RecipeList
+import com.bieniucieniu.cookbook.mobile.ui.nav.Settings
 import com.bieniucieniu.cookbook.mobile.ui.recipes.CookScreen
 import com.bieniucieniu.cookbook.mobile.ui.recipes.CookTimersViewModel
 import com.bieniucieniu.cookbook.mobile.ui.recipes.RecipeListScreen
 import com.bieniucieniu.cookbook.mobile.ui.recipes.RecipeScreen
+import com.bieniucieniu.cookbook.mobile.ui.settings.SettingsScreen
 import com.bieniucieniu.cookbook.mobile.ui.theme.CookbookTheme
 import org.koin.compose.KoinApplication
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.context.stopKoin
 import org.koin.core.module.Module
 import org.koin.dsl.koinConfiguration
 
@@ -67,12 +76,32 @@ val LocalShell = staticCompositionLocalOf<ShellViewModel> { error("No shell") }
 /**
  * Root composable. [platform] provides the platform pieces (token store, auth launcher, SQLite
  * driver, timer alerts, photo picker). [apiUrl] is the API origin from the build: Android
- * `BuildConfig.API_URL`, iOS the `CookbookApiUrl` Info.plist key. Android hosts it from
- * `MainActivity`, iOS from `MainViewController`.
+ * `BuildConfig.API_URL`, iOS the `CookbookApiUrl` Info.plist key. Debug builds pass
+ * [apiOriginStore], which holds an origin picked in Settings that replaces [apiUrl]. Android
+ * hosts it from `MainActivity`, iOS from `MainViewController`.
  */
 @Composable
-fun App(platform: Module, apiUrl: String) {
-    KoinApplication(configuration = koinConfiguration { modules(cookbookModules(apiUrl.trimEnd('/'), platform)) }) {
+fun App(platform: Module, apiUrl: String, apiOriginStore: ApiOriginStore? = null) {
+    val buildDefault = apiUrl.trimEnd('/')
+    var origin by remember { mutableStateOf(apiOriginStore?.read() ?: buildDefault) }
+    val owner = LocalViewModelStoreOwner.current
+    // One app graph per origin. Koin is global and outlives this composition, and koinViewModel
+    // keeps view models in the host's store, so a switch stops both before the new graph starts.
+    key(origin) {
+        val apiOrigin = remember {
+            ApiOrigin(origin, buildDefault, apiOriginStore) { next ->
+                stopKoin()
+                owner?.viewModelStore?.clear()
+                origin = next
+            }
+        }
+        CookbookGraph(platform, apiOrigin)
+    }
+}
+
+@Composable
+private fun CookbookGraph(platform: Module, origin: ApiOrigin) {
+    KoinApplication(configuration = koinConfiguration { modules(cookbookModules(origin, platform)) }) {
         val shell = koinViewModel<ShellViewModel>()
         val theme by shell.theme.collectAsStateWithLifecycle()
         val textScale by shell.textScale.collectAsStateWithLifecycle()
@@ -119,6 +148,7 @@ private fun CookbookNavHost(nav: NavHostController) {
                                     selectedId = selected,
                                     onOpen = { id -> nav.navigate(Recipe(id)) },
                                     onNew = { nav.navigate(Editor()) },
+                                    onSettings = { nav.navigate(Settings) },
                                 )
                             }
                             if (expanded) {
@@ -150,6 +180,7 @@ private fun CookbookNavHost(nav: NavHostController) {
                                             // Swap the detail pane instead of stacking one entry per tap.
                                             onOpen = { other -> nav.navigate(Recipe(other)) { popUpTo<RecipeList>() } },
                                             onNew = { nav.navigate(Editor()) },
+                                            onSettings = { nav.navigate(Settings) },
                                         )
                                     },
                                 ) { detail(false) }
@@ -168,7 +199,7 @@ private fun CookbookNavHost(nav: NavHostController) {
                                 id = route.id,
                                 step = route.step,
                                 timers = timers,
-                                    onBack = { nav.popBackStack() },
+                                onBack = { nav.popBackStack() },
                                 onList = { if (!nav.popBackStack<Recipe>(inclusive = false)) nav.navigate(Recipe(route.id)) },
                             )
                         }
@@ -185,6 +216,9 @@ private fun CookbookNavHost(nav: NavHostController) {
                             )
                         }
                     }
+                }
+                composable<Settings> { entry ->
+                    GlassHost(entry.id) { SettingsScreen(onBack = { nav.popBackStack() }) }
                 }
             }
             // Outside the navigation stack: screens slide under it, and it switches to each screen's bar.

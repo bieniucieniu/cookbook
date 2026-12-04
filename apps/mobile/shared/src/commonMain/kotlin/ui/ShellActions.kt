@@ -5,40 +5,25 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bieniucieniu.cookbook.mobile.LocalShell
 import com.bieniucieniu.cookbook.mobile.auth.Session
-import com.bieniucieniu.cookbook.mobile.data.TextScale
-import com.bieniucieniu.cookbook.mobile.data.ThemeChoice
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassAction
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassMenuItem
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 
 /**
- * The web app bar's trailing actions: reading size, theme, and the session (log in, or the
- * account menu with the email and Log out).
+ * The app bar's trailing actions: settings (theme and text size, the web's reading and theme
+ * menus) and the session (log in, or the account menu with the email and Log out).
  */
 @Composable
-fun shellActions(): List<GlassAction> {
+fun shellActions(onSettings: () -> Unit): List<GlassAction> {
     val shell = LocalShell.current
     val session by shell.session.collectAsStateWithLifecycle()
-    val theme by shell.theme.collectAsStateWithLifecycle()
-    val scale by shell.textScale.collectAsStateWithLifecycle()
     val loggingIn by shell.loggingIn.collectAsStateWithLifecycle()
-    val reading = GlassAction(
-        id = "reading",
-        label = "Text size",
-        systemImage = "textformat.size",
-        icon = Tabler.TextSize,
-        menu = TextScale.entries.map { GlassMenuItem(it.label, { shell.setTextScale(it) }, selected = it == scale) },
-    )
-    val themeAction = GlassAction(
-        id = "theme",
-        label = "Theme",
-        systemImage = if (theme == ThemeChoice.Dark) "moon" else "sun.max",
-        icon = if (theme == ThemeChoice.Dark) Tabler.Moon else Tabler.Sun,
-        menu = listOf(
-            GlassMenuItem("Light", { shell.setTheme(ThemeChoice.Light) }, selected = theme == ThemeChoice.Light, icon = Tabler.Sun, systemImage = "sun.max"),
-            GlassMenuItem("Dark", { shell.setTheme(ThemeChoice.Dark) }, selected = theme == ThemeChoice.Dark, icon = Tabler.Moon, systemImage = "moon"),
-            GlassMenuItem("System", { shell.setTheme(ThemeChoice.System) }, selected = theme == ThemeChoice.System, icon = Tabler.DeviceDesktop, systemImage = "circle.lefthalf.filled"),
-        ),
+    val settings = GlassAction(
+        id = "settings",
+        label = "Settings",
+        systemImage = "gearshape",
+        icon = Tabler.Settings,
+        onClick = onSettings,
     )
     val account = when (val s = session) {
         is Session.SignedIn -> GlassAction(
@@ -61,5 +46,5 @@ fun shellActions(): List<GlassAction> {
         )
         Session.Unknown -> null
     }
-    return listOfNotNull(reading, themeAction, account)
+    return listOfNotNull(settings, account)
 }

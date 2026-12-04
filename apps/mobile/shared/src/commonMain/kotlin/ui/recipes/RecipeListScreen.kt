@@ -60,6 +60,7 @@ fun RecipeListScreen(
     selectedId: Int?,
     onOpen: (Int) -> Unit,
     onNew: () -> Unit,
+    onSettings: () -> Unit,
     viewModel: RecipeListViewModel = koinViewModel(),
 ) {
     val state by viewModel.recipes.collectAsStateWithLifecycle()
@@ -73,7 +74,7 @@ fun RecipeListScreen(
         else -> 1
     }
     Scaffold(
-        topBar = { ScreenBar(title = "Cookbook", actions = shellActions()) },
+        topBar = { ScreenBar(title = "Cookbook", actions = shellActions(onSettings)) },
         floatingActionButton = {
             if (signedIn) {
                 GlassFab(label = "New recipe", systemImage = "plus", icon = Tabler.Plus, onClick = onNew, modifier = Modifier.navigationBarsPadding())

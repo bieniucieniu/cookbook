@@ -1,0 +1,59 @@
+package com.bieniucieniu.cookbook.mobile.ui.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.bieniucieniu.cookbook.mobile.auth.AuthRepository
+import com.bieniucieniu.cookbook.mobile.data.ApiOrigin
+import com.bieniucieniu.cookbook.mobile.data.Prefs
+import com.bieniucieniu.cookbook.mobile.data.TextScale
+import com.bieniucieniu.cookbook.mobile.data.ThemeChoice
+import com.bieniucieniu.cookbook.mobile.data.normalizeOrigin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** Device settings: theme, text size, and in debug builds the API origin. */
+class SettingsViewModel(
+    private val prefs: Prefs,
+    private val origin: ApiOrigin,
+    private val auth: AuthRepository,
+) : ViewModel() {
+    val theme: StateFlow<ThemeChoice> = prefs.theme
+    val textScale: StateFlow<TextScale> = prefs.textScale
+
+    val apiOrigin: String get() = origin.current
+    val buildDefault: String get() = origin.buildDefault
+    val apiEditable: Boolean get() = origin.editable
+
+    private val _switching = MutableStateFlow(false)
+    val switching: StateFlow<Boolean> = _switching.asStateFlow()
+
+    fun setTheme(choice: ThemeChoice) {
+        prefs.setTheme(choice)
+    }
+
+    fun setTextScale(scale: TextScale) {
+        prefs.setTextScale(scale)
+    }
+
+    /**
+     * Points the app at [input] (null: the build's origin). Returns an error for an invalid
+     * origin. A token and cached data belong to the server that issued them, so switching signs
+     * out and clears the cache first; then the app graph, this view model included, is rebuilt.
+     */
+    fun switchApi(input: String?): String? {
+        val target = if (input == null) null else normalizeOrigin(input) ?: return "Enter an origin like https://cookbook.example.com"
+        if ((target ?: origin.buildDefault) == origin.current) {
+            origin.switchTo(target)
+            return null
+        }
+        if (_switching.value) return null
+        _switching.value = true
+        viewModelScope.launch {
+            auth.forgetServer()
+            origin.switchTo(target)
+        }
+        return null
+    }
+}

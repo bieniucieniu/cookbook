@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 
 /** What the app shell shows in the account slot. */
 sealed interface Session {
@@ -86,6 +88,20 @@ class AuthRepository(
             // Offline: forget the token anyway. It expires server-side.
         }
         signOutLocally()
+    }
+
+    /**
+     * Before the app switches API origins: end the session on the old server if it answers
+     * quickly, and drop the token and everything cached from it, without refetching.
+     */
+    suspend fun forgetServer() {
+        try {
+            if (tokens.present) withTimeoutOrNull(3.seconds) { api.auth.mobileLogout() }
+        } catch (_: Exception) {
+            // Unreachable server is the usual reason to switch.
+        }
+        tokens.set(null)
+        stores.clearAll()
     }
 
     private suspend fun signOutLocally() {

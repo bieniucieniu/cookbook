@@ -28,6 +28,10 @@ data class Cook(val id: Int, val step: String? = null)
 @Serializable
 data class CookPart(val lane: Int, val step: String? = null)
 
+/** Theme, text size, and (debug builds) the API origin. No web equivalent: the web keeps them in the app bar. */
+@Serializable
+data object Settings
+
 /** `/recipes/new` ([id] null) and `/recipes/:id/edit`. [step] is the selected step, `details`, or null. */
 @Serializable
 data class Editor(val id: Int? = null, val step: String? = null)
