@@ -5,6 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,8 +127,16 @@ actual fun GlassToolbar(
     onNext: () -> Unit,
     modifier: Modifier,
 ) {
+    // Rises into place when it first appears (cook mode shows it once the screen settles).
+    val shown = remember { MutableTransitionState(false) }.apply { targetState = true }
+    AnimatedVisibility(shown, modifier, enter = fadeIn(tween(250)) + slideInVertically(tween(300)) { it / 2 } + scaleIn(tween(300), initialScale = 0.9f)) {
+        ToolbarContent(label, progress, nextLabel, onPrevious, onNext)
+    }
+}
+
+@Composable
+private fun ToolbarContent(label: String, progress: Float, nextLabel: String, onPrevious: (() -> Unit)?, onNext: () -> Unit) {
     Surface(
-        modifier = modifier,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 3.dp,

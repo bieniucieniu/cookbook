@@ -16,7 +16,7 @@ class NavControllerNavigator(private val nav: NavController) : AppNavigator {
     }
 
     override fun recipes(id: Int?) {
-        // A fresh home: covers and sheets above it go, and the detail pane opens on [id].
+        // A fresh home: screens and sheets above it go, and the detail pane opens on [id].
         nav.navigate(RecipesHome(id)) { popUpTo<RecipesGraph>() }
     }
 

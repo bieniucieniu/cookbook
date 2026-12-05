@@ -7,7 +7,7 @@ package com.bieniucieniu.cookbook.mobile.ui.nav
  * (list to detail in the recipes panes) stay with that destination.
  */
 interface AppNavigator {
-    /** Up one level: pops the current screen, cover, or sheet. */
+    /** Up one level: pops the current screen or sheet. */
     fun back()
 
     /** The recipes home, with [id] open in the detail pane (null: just the list). Clears what was above it. */

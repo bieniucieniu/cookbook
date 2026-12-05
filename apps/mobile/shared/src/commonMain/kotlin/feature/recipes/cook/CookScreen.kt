@@ -77,7 +77,7 @@ import kotlinx.datetime.toLocalDateTime
  * toolbar. The pages slide under a stable frame: the shared top bar, timers, the List / Cook
  * toggle, and the toolbar do not move. Paging is not navigation, so system back leaves cook
  * mode. Span badges start [CookTimers] that run across steps; step comments sit under each step.
- * [settled] false while the cover slides: the toolbar is a native view on iOS that would not
+ * [settled] false while the screen slides in: the toolbar is a native view on iOS that would not
  * slide with it, so it waits.
  */
 @Composable

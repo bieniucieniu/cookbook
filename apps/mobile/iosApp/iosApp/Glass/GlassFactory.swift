@@ -250,12 +250,21 @@ private struct ToolbarHost: View {
     let onPrevious: () -> Void
     let onNext: () -> Void
 
+    /// Rises into place on first appearance. Compose animations do not reach this native view.
+    @State private var shown = false
+
     var body: some View {
         GlassToolbar(
             label: model.label, progress: model.progress, nextLabel: model.nextLabel,
             canGoBack: model.canGoBack, onPrevious: onPrevious, onNext: onNext
         )
         .themed(theme)
+        .opacity(shown ? 1 : 0)
+        .scaleEffect(shown ? 1 : 0.9)
+        .offset(y: shown ? 0 : 24)
+        .onAppear {
+            withAnimation(.spring(duration: 0.35, bounce: 0.2)) { shown = true }
+        }
     }
 }
 

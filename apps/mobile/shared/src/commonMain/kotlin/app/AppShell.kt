@@ -34,8 +34,6 @@ import com.bieniucieniu.cookbook.mobile.ui.glass.HostedTopBar
 import com.bieniucieniu.cookbook.mobile.ui.glass.LocalTopBarHost
 import com.bieniucieniu.cookbook.mobile.ui.glass.NavMotion
 import com.bieniucieniu.cookbook.mobile.ui.glass.TopBarHost
-import com.bieniucieniu.cookbook.mobile.ui.nav.defaultExit
-import com.bieniucieniu.cookbook.mobile.ui.nav.defaultPopEnter
 
 import com.bieniucieniu.cookbook.mobile.ui.theme.CookbookTheme
 import kotlinx.coroutines.coroutineScope
@@ -104,8 +102,8 @@ private fun AppNavHost(nav: NavHostController) {
                 navController = nav,
                 startDestination = RecipesGraph,
                 enterTransition = { NavMotion.enter },
-                exitTransition = { defaultExit() },
-                popEnterTransition = { defaultPopEnter() },
+                exitTransition = { NavMotion.exit },
+                popEnterTransition = { NavMotion.popEnter },
                 popExitTransition = { NavMotion.popExit },
             ) {
                 recipesGraph(nav, navigator)

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -39,17 +40,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassAction
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+/**
+ * A sheet's dialog window: full width and edge to edge (no system bar insets), so the sheet
+ * reaches the bottom of the screen; [SheetFrame] pads for the bars itself.
+ */
+expect fun sheetDialogProperties(): DialogProperties
+
 /** True inside a sheet destination: [ScreenBar][com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar] draws a [SheetHeader]. */
 val LocalSheet = compositionLocalOf { false }
 
 /**
- * The frame of a sheet destination, drawn inside the destination's dialog window. Compact and
+ * The frame of a sheet destination, drawn inside the destination's dialog window, in one colour
+ * from the grab handle down (`surfaceContainerLow`), so content must not paint its own background. Compact and
  * medium widths: a bottom sheet with a grab handle, dragged down to dismiss. Expanded widths: a
  * centred card. A tap outside dismisses. Dialog windows sit above the iOS glass views, so the
  * header is plain Compose ([SheetHeader]), not a native glass bar.
@@ -83,7 +92,8 @@ fun SheetFrame(onDismiss: () -> Unit, content: @Composable () -> Unit) {
                 shape = shape,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
-                Column {
+                // The surface runs under the navigation bar; its content stays above it.
+                Column(Modifier.navigationBarsPadding()) {
                     if (!wide) {
                         Box(
                             Modifier.fillMaxWidth().draggable(

@@ -17,10 +17,10 @@ data object RecipesGraph
 @Serializable
 data class RecipesHome(val id: Int? = null)
 
-/** `/recipes/:id/:step` on the web: cook mode, a cover over the recipe. [step] null: the first step. */
+/** `/recipes/:id/:step` on the web: cook mode, pushed over the recipe. [step] null: the first step. */
 @Serializable
 data class Cook(val id: Int, val step: String? = null)
 
-/** Collaborators and delete for a recipe the user owns, as a sheet. The web keeps these in the share sheet and menu. */
+/** Collaborators and delete for a recipe the user owns, a pushed screen. The web keeps these in the share sheet and menu. */
 @Serializable
 data class RecipeSettings(val id: Int)

@@ -12,9 +12,7 @@ import com.bieniucieniu.cookbook.mobile.feature.recipes.list.RecipeListViewModel
 import com.bieniucieniu.cookbook.mobile.feature.recipes.settings.RecipeSettingsScreen
 import com.bieniucieniu.cookbook.mobile.feature.recipes.settings.RecipeSettingsViewModel
 import com.bieniucieniu.cookbook.mobile.ui.nav.AppNavigator
-import com.bieniucieniu.cookbook.mobile.ui.nav.cover
 import com.bieniucieniu.cookbook.mobile.ui.nav.screen
-import com.bieniucieniu.cookbook.mobile.ui.nav.sheet
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -24,7 +22,7 @@ import org.koin.dsl.onClose
 fun NavGraphBuilder.recipesGraph(nav: NavController, navigator: AppNavigator) {
     navigation<RecipesGraph>(startDestination = RecipesHome()) {
         screen<RecipesHome> { entry, route -> RecipesHomeScreen(entry, route.id, navigator) }
-        cover<Cook> { _, route ->
+        screen<Cook> { _, route ->
             // The detail pane's view model, so cooks and check marks carry into cook mode.
             val home = remember(nav) { nav.getBackStackEntry<RecipesHome>() }
             CookScreen(
@@ -36,7 +34,7 @@ fun NavGraphBuilder.recipesGraph(nav: NavController, navigator: AppNavigator) {
                 viewModel = recipeViewModel(route.id, home),
             )
         }
-        sheet<RecipeSettings>(onDismiss = navigator::back) { _, route ->
+        screen<RecipeSettings> { _, route ->
             RecipeSettingsScreen(id = route.id, onBack = navigator::back, onDeleted = { navigator.recipes() })
         }
     }
