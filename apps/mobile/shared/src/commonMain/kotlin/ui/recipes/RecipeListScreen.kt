@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -45,10 +44,9 @@ import com.bieniucieniu.cookbook.mobile.ui.common.WidthClass
 import com.bieniucieniu.cookbook.mobile.ui.common.gutter
 import com.bieniucieniu.cookbook.mobile.ui.common.userMessage
 import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
-import com.bieniucieniu.cookbook.mobile.ui.glass.GlassFab
+import com.bieniucieniu.cookbook.mobile.ui.glass.GlassAction
 import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
-import com.bieniucieniu.cookbook.mobile.ui.shellActions
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -74,11 +72,10 @@ fun RecipeListScreen(
         else -> 1
     }
     Scaffold(
-        topBar = { ScreenBar(title = "Cookbook", actions = shellActions(onSettings)) },
-        floatingActionButton = {
-            if (signedIn) {
-                GlassFab(label = "New recipe", systemImage = "plus", icon = Tabler.Plus, onClick = onNew, modifier = Modifier.navigationBarsPadding())
-            }
+        topBar = {
+            val settings = GlassAction(id = "settings", label = "Settings", systemImage = "gearshape", icon = Tabler.Settings, onClick = onSettings)
+            val newRecipe = GlassAction(id = "new", label = "New recipe", systemImage = "plus", icon = Tabler.Plus, onClick = onNew, prominent = true)
+            ScreenBar(title = "Cookbook", actions = if (signedIn) listOf(settings, newRecipe) else listOf(settings))
         },
     ) { padding ->
         val recipes = state.data
@@ -119,7 +116,7 @@ private fun RecipeGrid(
         start = padding.calculateStartPadding(direction) + width.gutter,
         end = padding.calculateEndPadding(direction) + width.gutter,
         top = padding.calculateTopPadding() + 8.dp,
-        bottom = padding.calculateBottomPadding() + 96.dp,
+        bottom = padding.calculateBottomPadding() + 16.dp,
     )
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),

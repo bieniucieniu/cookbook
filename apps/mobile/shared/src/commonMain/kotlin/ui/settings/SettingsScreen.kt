@@ -53,7 +53,7 @@ import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Theme and text size (the web's app bar menus), plus the API origin in debug builds. */
+/** The account (log in, or the email and Log out), theme and text size, plus the API origin in debug builds. */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewModel()) {
     val theme by viewModel.theme.collectAsStateWithLifecycle()
@@ -70,6 +70,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewMo
                     .navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {
+                AccountSection()
                 Section("Appearance") {
                     Choice(
                         label = "Theme",
@@ -91,6 +92,37 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewMo
                 if (viewModel.apiEditable) ApiSection(viewModel)
             }
         }
+    }
+}
+
+@Composable
+private fun AccountSection() {
+    val shell = LocalShell.current
+    val session by shell.session.collectAsStateWithLifecycle()
+    val loggingIn by shell.loggingIn.collectAsStateWithLifecycle()
+    when (val s = session) {
+        is Session.SignedIn -> Section("Account") {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Tabler.UserCircle, contentDescription = null)
+                Text(s.me.email, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                OutlinedButton(onClick = shell::logout) {
+                    Icon(Tabler.Logout, contentDescription = null, Modifier.padding(end = 8.dp))
+                    Text("Log out")
+                }
+            }
+        }
+        Session.SignedOut -> Section("Account") {
+            Text(
+                "Log in to write and edit recipes.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(onClick = shell::login, enabled = !loggingIn) {
+                Icon(Tabler.UserCircle, contentDescription = null, Modifier.padding(end = 8.dp))
+                Text(if (loggingIn) "Logging in…" else "Log in")
+            }
+        }
+        Session.Unknown -> Unit
     }
 }
 
