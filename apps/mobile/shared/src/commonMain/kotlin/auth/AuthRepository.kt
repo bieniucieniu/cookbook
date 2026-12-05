@@ -9,6 +9,7 @@ import com.bieniucieniu.cookbook.mobile.data.bodyOrThrow
 import io.ktor.http.Url
 import io.ktor.http.encodeURLParameter
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -71,8 +72,7 @@ class AuthRepository(
             val issued = api.auth.mobileToken(MobileTokenRequest(code = code, codeVerifier = pkce.verifier)).bodyOrThrow()
             tokens.set(issued.token)
             stores.clearAll()
-            stores.refresh(stores.account, Unit)
-            stores.refresh(stores.recipes, Unit)
+            refreshSignedInData()
             return null
         } catch (error: Exception) {
             return error.message ?: "Login failed"
@@ -107,7 +107,13 @@ class AuthRepository(
     private suspend fun signOutLocally() {
         tokens.set(null)
         stores.clearAll()
-        stores.refresh(stores.account, Unit)
-        stores.refresh(stores.recipes, Unit)
+        refreshSignedInData()
+    }
+
+    /** Who is signed in and what they can see, fetched together. */
+    private suspend fun refreshSignedInData() = coroutineScope {
+        launch { stores.refresh(stores.account, Unit) }
+        launch { stores.refresh(stores.recipes, Unit) }
+        Unit
     }
 }

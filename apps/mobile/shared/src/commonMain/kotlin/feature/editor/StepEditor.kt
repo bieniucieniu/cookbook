@@ -1,4 +1,4 @@
-package com.bieniucieniu.cookbook.mobile.ui.editor
+package com.bieniucieniu.cookbook.mobile.feature.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.bieniucieniu.cookbook.mobile.LocalShell
 import com.bieniucieniu.cookbook.mobile.domain.CatalogItem
 import com.bieniucieniu.cookbook.mobile.domain.DraftIngredient
 import com.bieniucieniu.cookbook.mobile.domain.DraftNode
@@ -100,7 +99,6 @@ private sealed interface Sheet {
 internal fun StepEditor(state: EditorState, key: String, viewModel: EditorViewModel, modifier: Modifier) {
     val node = state.draft.nodes.firstOrNull { it.key == key } ?: return
     var sheet by remember(key) { mutableStateOf<Sheet?>(null) }
-    val shell = LocalShell.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StepNumber(state.numbers[key] ?: 0, size = 36.dp)
@@ -178,7 +176,7 @@ internal fun StepEditor(state: EditorState, key: String, viewModel: EditorViewMo
             }
         }
         HorizontalDivider()
-        AddButtons(key, state, viewModel) { shell.show(it) }
+        AddButtons(key, state, viewModel)
     }
 
     when (val s = sheet) {
@@ -245,16 +243,24 @@ private fun PlacementRow(state: EditorState, node: DraftNode, viewModel: EditorV
         )
         return
     }
-    val current = currentPlacement(node.key, draft.nodes, draft.edges)
-    val others = draft.nodes.filter { it.key != node.key }
-    val without = detachEdges(node.key, draft.edges)
+    // Each placement check walks the graph; recompute only when the graph or the step changes.
+    val (current, others, fits) = remember(draft.nodes, draft.edges, node.key) {
+        val current = currentPlacement(node.key, draft.nodes, draft.edges)
+        val others = draft.nodes.filter { it.key != node.key }
+        val without = detachEdges(node.key, draft.edges)
+        val relationFits = Relation.entries.associateWith { relation ->
+            current.anchor == null || placement(current.anchor, relation, others, without) == PlacementCheck.Ok
+        }
+        val anchorFits = others.associate { it.key to (placement(it.key, current.relation, others, without) == PlacementCheck.Ok) }
+        Triple(current, others, relationFits to anchorFits)
+    }
+    val (relationFits, anchorFits) = fits
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Dropdown(
             label = "How this step runs",
             value = current.relation.label,
             options = Relation.entries.map { relation ->
-                val fits = current.anchor == null || placement(current.anchor, relation, others, without) == PlacementCheck.Ok
-                Triple(relation.label, fits) { viewModel.edit { it.place(node.key, relation, current.anchor) } }
+                Triple(relation.label, relationFits.getValue(relation)) { viewModel.edit { it.place(node.key, relation, current.anchor) } }
             },
             modifier = Modifier.weight(1f),
         )
@@ -262,8 +268,7 @@ private fun PlacementRow(state: EditorState, node: DraftNode, viewModel: EditorV
             label = "Relative to step",
             value = current.anchor?.let { a -> "${state.numbers[a] ?: ""}. ${draft.nodes.firstOrNull { it.key == a }?.title.orEmpty()}" } ?: "—",
             options = others.map { other ->
-                val fits = placement(other.key, current.relation, others, without) == PlacementCheck.Ok
-                Triple("${state.numbers[other.key] ?: ""}. ${other.title.ifBlank { "Untitled" }}", fits) {
+                Triple("${state.numbers[other.key] ?: ""}. ${other.title.ifBlank { "Untitled" }}", anchorFits.getValue(other.key)) {
                     viewModel.edit { it.place(node.key, current.relation, other.key) }
                 }
             },
@@ -416,7 +421,6 @@ private fun SpanSheet(span: DraftSpan, onChange: (DraftSpan) -> Unit, onRemove: 
 private fun ItemPicker(kind: ItemKind, state: EditorState, viewModel: EditorViewModel, onPick: (CatalogItem) -> Unit, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var creating by remember { mutableStateOf(false) }
-    val shell = LocalShell.current
     val scope = rememberCoroutineScope()
     val all = state.catalog.items(kind)
     val used = if (kind == ItemKind.Ingredient) {
@@ -446,13 +450,8 @@ private fun ItemPicker(kind: ItemKind, state: EditorState, viewModel: EditorView
                             TextButton(enabled = !creating, onClick = {
                                 creating = true
                                 scope.launch {
-                                    try {
-                                        onPick(viewModel.createItem(kind, query))
-                                    } catch (e: Exception) {
-                                        shell.show("Could not create it: ${e.userMessage()}")
-                                    } finally {
-                                        creating = false
-                                    }
+                                    viewModel.createItem(kind, query)?.let(onPick)
+                                    creating = false
                                 }
                             }) { Text("Create") }
                         },

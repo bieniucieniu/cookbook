@@ -11,31 +11,29 @@ import com.bieniucieniu.cookbook.mobile.data.RecipeRepository
 import com.bieniucieniu.cookbook.mobile.data.SessionToken
 import com.bieniucieniu.cookbook.mobile.data.Stores
 import com.bieniucieniu.cookbook.mobile.data.cookbookHttpClient
-import com.bieniucieniu.cookbook.mobile.ui.ShellViewModel
-import com.bieniucieniu.cookbook.mobile.ui.settings.SettingsViewModel
-import com.bieniucieniu.cookbook.mobile.ui.editor.EditorViewModel
-import com.bieniucieniu.cookbook.mobile.ui.recipes.CookTimersViewModel
-import com.bieniucieniu.cookbook.mobile.ui.recipes.RecipeListViewModel
-import com.bieniucieniu.cookbook.mobile.ui.recipes.RecipeViewModel
-import com.bieniucieniu.cookbook.mobile.ui.recipes.ShareViewModel
+import com.bieniucieniu.cookbook.mobile.feature.editor.editorModule
+import com.bieniucieniu.cookbook.mobile.feature.recipes.recipesModule
+import com.bieniucieniu.cookbook.mobile.feature.settings.settingsModule
+import com.bieniucieniu.cookbook.mobile.ui.common.Messenger
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.koin.core.module.Module
-import org.koin.core.module.dsl.viewModel
-import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.koin.dsl.onClose
 
 private val BaseUrl = named("baseUrl")
-private val AppScope = named("appScope")
+
+/** The app graph's coroutine scope, cancelled when the graph closes (an API origin switch). */
+val AppScope = named("appScope")
 
 /**
- * App graph. The platform module provides `TokenStore`, `AuthLauncher`, `CacheDriverFactory`,
- * `TimerAlerts`, and `PhotoPicker`. The app owns the one [HttpClient]; [CookbookApi] and Coil
+ * Core app graph: data, auth, and the [Messenger]. The platform module provides `TokenStore`,
+ * `AuthLauncher`, `CacheDriverFactory`, `TimerAlerts`, and `PhotoPicker`; feature modules add
+ * their view models and services. The app owns the one [HttpClient]; [CookbookApi] and Coil
  * borrow it. [origin] is the API origin the graph is built for; `App` stops Koin and builds a new
  * graph when it changes, so everything closes on Koin stop.
  */
@@ -52,15 +50,9 @@ fun appModule(origin: ApiOrigin) = module {
     single { Prefs(get(), get(AppScope)) }
     single { RecipeRepository(get(), get(), get(), get(BaseUrl)) }
     single { AuthRepository(get(), get(), get(), get(), get(BaseUrl), get(AppScope)) }
-
-    viewModelOf(::ShellViewModel)
-    viewModelOf(::SettingsViewModel)
-    viewModelOf(::RecipeListViewModel)
-    viewModel { (id: Int) -> RecipeViewModel(id, get(), get()) }
-    viewModel { CookTimersViewModel(get()) }
-    viewModel { (id: Int) -> ShareViewModel(id, get()) }
-    viewModel { (id: Int?) -> EditorViewModel(id, get(), get(), get()) }
+    single { Messenger() }
 }
 
-/** Both modules, for `KoinApplication`. */
-fun cookbookModules(origin: ApiOrigin, platform: Module): List<Module> = listOf(platform, appModule(origin))
+/** The platform module, the core graph, and each feature's module, for `KoinApplication`. */
+fun cookbookModules(origin: ApiOrigin, platform: Module): List<Module> =
+    listOf(platform, appModule(origin), recipesModule, editorModule, settingsModule)

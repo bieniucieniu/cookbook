@@ -1,6 +1,9 @@
-package com.bieniucieniu.cookbook.mobile.ui.editor
+package com.bieniucieniu.cookbook.mobile.feature.editor
 
 import androidx.lifecycle.ViewModel
+import com.bieniucieniu.cookbook.mobile.ui.common.Message
+import com.bieniucieniu.cookbook.mobile.ui.common.Messenger
+import kotlinx.coroutines.Job
 import androidx.lifecycle.viewModelScope
 import com.bieniucieniu.cookbook.mobile.data.Prefs
 import com.bieniucieniu.cookbook.mobile.data.RecipeRepository
@@ -72,15 +75,11 @@ class EditorViewModel(
     private val repository: RecipeRepository,
     private val prefs: Prefs,
     private val photos: PhotoPicker,
+    private val messenger: Messenger,
 ) : ViewModel() {
     private val _draft = MutableStateFlow<RecipeDraft?>(null)
     private val _selection = MutableStateFlow<Selection>(Selection.Summary)
     val selection: StateFlow<Selection> = _selection.asStateFlow()
-
-    private val _restored = MutableStateFlow(false)
-
-    /** True when the draft came from autosave: the screen offers Discard. */
-    val restored: StateFlow<Boolean> = _restored.asStateFlow()
 
     private val _saving = MutableStateFlow(false)
     val saving: StateFlow<Boolean> = _saving.asStateFlow()
@@ -113,8 +112,8 @@ class EditorViewModel(
             val saved = prefs.draft(recipeId)
             val base = recipeId?.let { id -> repository.recipe(id).map { it.data }.filterNotNull().first().let(::detailToDraft) } ?: blankDraft()
             original = base
-            _restored.value = saved != null && saved != base
             _draft.value = saved ?: base
+            if (saved != null && saved != base) offerDiscard()
             // Autosave after edits settle. The first value is the load itself, not an edit.
             _draft.drop(1).filterNotNull().debounce(400).collect { prefs.saveDraft(recipeId, it) }
         }
@@ -149,18 +148,31 @@ class EditorViewModel(
         _selection.value = Selection.Summary
     }
 
+    /** The draft came from autosave: say so, with Discard. Withdrawn when the editor closes. */
+    private fun offerDiscard() {
+        messenger.show(
+            Message(
+                "Unsaved changes from your last visit restored.",
+                action = "Discard",
+                onAction = ::discardRestored,
+                indefinite = true,
+                owner = viewModelScope.coroutineContext[Job],
+            ),
+        )
+    }
+
     /** Drops the autosaved copy and goes back to the saved recipe (or a blank one). */
-    fun discardRestored() {
+    private fun discardRestored() {
         viewModelScope.launch {
             prefs.saveDraft(recipeId, null)
             _draft.value = original ?: blankDraft()
-            _restored.value = false
             _selection.value = Selection.Summary
         }
     }
 
-    fun dismissRestored() {
-        _restored.value = false
+    /** A message for the user, such as why a step cannot go where they asked. */
+    fun tell(text: String) {
+        messenger.show(text)
     }
 
     /** Jumps to where [warning] is fixed. */
@@ -172,47 +184,54 @@ class EditorViewModel(
         }
     }
 
-    sealed interface SaveResult {
-        data class Saved(val id: Int) : SaveResult
-        data class Blocked(val warning: Warning) : SaveResult
-        data class Failed(val message: String) : SaveResult
-    }
-
-    suspend fun save(): SaveResult {
-        val current = state.value ?: return SaveResult.Failed("Still loading")
+    /**
+     * Saves the draft; the saved recipe's id, or null. A blocking warning jumps to its fix, and
+     * it or a failure goes to the [Messenger].
+     */
+    suspend fun save(): Int? {
+        val current = state.value ?: return null
         current.blocking.firstOrNull()?.let {
             goTo(it.target)
-            return SaveResult.Blocked(it)
+            messenger.show(it.text)
+            return null
         }
         _saving.value = true
         return try {
             val saved = if (recipeId == null) repository.create(current.draft) else repository.update(recipeId, current.draft)
             prefs.saveDraft(recipeId, null)
-            _restored.value = false
-            SaveResult.Saved(saved.id)
+            saved.id
         } catch (error: Exception) {
-            SaveResult.Failed("Could not save: ${error.userMessage()}")
+            messenger.show("Could not save: ${error.userMessage()}")
+            null
         } finally {
             _saving.value = false
         }
     }
 
     /** Picks, re-encodes, and uploads one photo; it is attached when the recipe is saved. */
-    suspend fun addPhoto(): String? {
-        _uploading.value = true
-        return try {
-            val jpeg = photos.pickJpeg() ?: return null
-            val created = repository.uploadPhoto(jpeg)
-            edit { it.copy(photos = it.photos + DraftPhoto(created.id)) }
-            null
-        } catch (error: Exception) {
-            "Could not add the photo: ${error.userMessage()}"
-        } finally {
-            _uploading.value = false
+    fun addPhoto() {
+        if (_uploading.value) return
+        viewModelScope.launch {
+            _uploading.value = true
+            try {
+                val jpeg = photos.pickJpeg() ?: return@launch
+                val created = repository.uploadPhoto(jpeg)
+                edit { it.copy(photos = it.photos + DraftPhoto(created.id)) }
+            } catch (error: Exception) {
+                messenger.show("Could not add the photo: ${error.userMessage()}")
+            } finally {
+                _uploading.value = false
+            }
         }
     }
 
     fun photoUrl(id: Int): String = repository.photoUrl(id)
 
-    suspend fun createItem(kind: ItemKind, name: String): CatalogItem = repository.createItem(kind, name)
+    /** Adds an ingredient or tool to the shared catalog; null (and a message) when that fails. */
+    suspend fun createItem(kind: ItemKind, name: String): CatalogItem? = try {
+        repository.createItem(kind, name)
+    } catch (error: Exception) {
+        messenger.show("Could not create it: ${error.userMessage()}")
+        null
+    }
 }

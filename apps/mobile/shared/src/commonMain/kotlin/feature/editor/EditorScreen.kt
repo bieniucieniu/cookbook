@@ -1,4 +1,4 @@
-package com.bieniucieniu.cookbook.mobile.ui.editor
+package com.bieniucieniu.cookbook.mobile.feature.editor
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -28,8 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,7 +35,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,13 +44,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import com.bieniucieniu.cookbook.mobile.LocalShell
-import com.bieniucieniu.cookbook.mobile.LocalSnackbar
 import com.bieniucieniu.cookbook.mobile.domain.ItemKind
 import com.bieniucieniu.cookbook.mobile.domain.PlacementCheck
 import com.bieniucieniu.cookbook.mobile.domain.Relation
@@ -93,23 +89,9 @@ fun EditorScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
-    val restored by viewModel.restored.collectAsStateWithLifecycle()
     val saving by viewModel.saving.collectAsStateWithLifecycle()
-    val snackbar = LocalSnackbar.current
-    val shell = LocalShell.current
     val scope = rememberCoroutineScope()
     val expanded = widthClass().atLeastExpanded
-
-    LaunchedEffect(restored) {
-        if (!restored) return@LaunchedEffect
-        val result = snackbar.showSnackbar(
-            "Unsaved changes from your last visit restored.",
-            actionLabel = "Discard",
-            duration = SnackbarDuration.Indefinite,
-            withDismissAction = true,
-        )
-        if (result == SnackbarResult.ActionPerformed) viewModel.discardRestored() else viewModel.dismissRestored()
-    }
 
     val actions = buildList {
         if (id != null) add(GlassAction("settings", "Recipe settings", "gearshape", Tabler.Settings, onClick = { onSettings(id) }))
@@ -122,13 +104,7 @@ fun EditorScreen(
                 prominent = true,
                 onClick = {
                     if (!saving) {
-                        scope.launch {
-                            when (val result = viewModel.save()) {
-                                is EditorViewModel.SaveResult.Saved -> onSaved(result.id)
-                                is EditorViewModel.SaveResult.Blocked -> shell.show(result.warning.text)
-                                is EditorViewModel.SaveResult.Failed -> shell.show(result.message)
-                            }
-                        }
+                        scope.launch { viewModel.save()?.let(onSaved) }
                     }
                 },
             ),
@@ -195,7 +171,6 @@ internal fun InlineField(value: String, onChange: (String) -> Unit, placeholder:
 @Composable
 private fun SummaryPanel(state: EditorState, viewModel: EditorViewModel, modifier: Modifier) {
     val draft = state.draft
-    val shell = LocalShell.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         InlineField(draft.title, { title -> viewModel.edit { it.copy(title = title) } }, "Recipe name, e.g. Tomato eggs", MaterialTheme.typography.headlineMedium)
         OutlinedTextField(
@@ -247,7 +222,7 @@ private fun SummaryPanel(state: EditorState, viewModel: EditorViewModel, modifie
                                 Text(formatDuration(stepSeconds(node)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        AddButtons(node.key, state, viewModel) { reason -> shell.show(reason) }
+                        AddButtons(node.key, state, viewModel)
                     }
                 }
             }
@@ -275,7 +250,7 @@ private fun SummaryPanel(state: EditorState, viewModel: EditorViewModel, modifie
 
 /** Next / Or / Alongside. A placement that does not fit explains why instead of doing nothing. */
 @Composable
-internal fun AddButtons(anchor: String, state: EditorState, viewModel: EditorViewModel, onRefused: (String) -> Unit) {
+internal fun AddButtons(anchor: String, state: EditorState, viewModel: EditorViewModel) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         listOf(
             Triple(Relation.Next, Tabler.ArrowDown, "Add next"),
@@ -285,18 +260,15 @@ internal fun AddButtons(anchor: String, state: EditorState, viewModel: EditorVie
             val check = state.draft.canPlace(anchor, relation)
             FilledTonalIconButton(
                 onClick = {
-                    if (check is PlacementCheck.No) onRefused(check.reason) else viewModel.addStep(relation, anchor)
+                    if (check is PlacementCheck.No) viewModel.tell(check.reason) else viewModel.addStep(relation, anchor)
                 },
                 modifier = Modifier.size(32.dp),
             ) {
-                Icon(icon, contentDescription = label, Modifier.size(16.dp), tint = if (check is PlacementCheck.No) MaterialTheme.colorScheme.outline else LocalContentColorOr())
+                Icon(icon, contentDescription = label, Modifier.size(16.dp), tint = if (check is PlacementCheck.No) MaterialTheme.colorScheme.outline else LocalContentColor.current)
             }
         }
     }
 }
-
-@Composable
-private fun LocalContentColorOr(): Color = androidx.compose.material3.LocalContentColor.current
 
 @Composable
 private fun TotalRow(line: SummaryLine, state: EditorState, viewModel: EditorViewModel) {
@@ -331,9 +303,7 @@ private fun TotalRow(line: SummaryLine, state: EditorState, viewModel: EditorVie
 private fun DetailsPane(state: EditorState, viewModel: EditorViewModel, modifier: Modifier) {
     val draft = state.draft
     val uploading by viewModel.uploading.collectAsStateWithLifecycle()
-    val shell = LocalShell.current
-    val scope = rememberCoroutineScope()
-    val addPhoto = { scope.launch { viewModel.addPhoto()?.let(shell::show) }; Unit }
+    val addPhoto = viewModel::addPhoto
     Column(modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Text("Details", style = MaterialTheme.typography.headlineSmall)
         Text("Photos", style = MaterialTheme.typography.titleMedium)

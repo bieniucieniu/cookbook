@@ -1,4 +1,4 @@
-package com.bieniucieniu.cookbook.mobile.ui.settings
+package com.bieniucieniu.cookbook.mobile.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,12 +43,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bieniucieniu.cookbook.mobile.LocalShell
 import com.bieniucieniu.cookbook.mobile.auth.Session
 import com.bieniucieniu.cookbook.mobile.data.TextScale
 import com.bieniucieniu.cookbook.mobile.data.ThemeChoice
+import com.bieniucieniu.cookbook.mobile.data.normalizeOrigin
 import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
 import com.bieniucieniu.cookbook.mobile.ui.common.gutter
+import com.bieniucieniu.cookbook.mobile.ui.common.FormPage
+import com.bieniucieniu.cookbook.mobile.ui.common.Section
 import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import org.koin.compose.viewmodel.koinViewModel
@@ -59,53 +61,41 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewMo
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val scale by viewModel.textScale.collectAsStateWithLifecycle()
     Scaffold(topBar = { ScreenBar(title = "Settings", onBack = onBack) }) { padding ->
-        // imePadding: the origin field and its Use button stay above the keyboard.
-        Box(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-            Column(
-                Modifier
-                    .widthIn(max = 640.dp)
-                    .fillMaxWidth()
-                    .padding(padding)
-                    .padding(horizontal = widthClass().gutter, vertical = 16.dp)
-                    .navigationBarsPadding(),
-                verticalArrangement = Arrangement.spacedBy(28.dp),
-            ) {
-                AccountSection()
-                Section("Appearance") {
-                    Choice(
-                        label = "Theme",
-                        options = listOf(
-                            Triple(ThemeChoice.Light, "Light", Tabler.Sun),
-                            Triple(ThemeChoice.Dark, "Dark", Tabler.Moon),
-                            Triple(ThemeChoice.System, "System", Tabler.DeviceDesktop),
-                        ),
-                        selected = theme,
-                        onSelect = viewModel::setTheme,
-                    )
-                    Choice(
-                        label = "Text size",
-                        options = TextScale.entries.map { Triple(it, it.label, null) },
-                        selected = scale,
-                        onSelect = viewModel::setTextScale,
-                    )
-                }
-                if (viewModel.apiEditable) ApiSection(viewModel)
+        FormPage(padding) {
+            AccountSection(viewModel)
+            Section("Appearance") {
+                Choice(
+                    label = "Theme",
+                    options = listOf(
+                        Triple(ThemeChoice.Light, "Light", Tabler.Sun),
+                        Triple(ThemeChoice.Dark, "Dark", Tabler.Moon),
+                        Triple(ThemeChoice.System, "System", Tabler.DeviceDesktop),
+                    ),
+                    selected = theme,
+                    onSelect = viewModel::setTheme,
+                )
+                Choice(
+                    label = "Text size",
+                    options = TextScale.entries.map { Triple(it, it.label, null) },
+                    selected = scale,
+                    onSelect = viewModel::setTextScale,
+                )
             }
+            if (viewModel.apiEditable) ApiSection(viewModel)
         }
     }
 }
 
 @Composable
-private fun AccountSection() {
-    val shell = LocalShell.current
-    val session by shell.session.collectAsStateWithLifecycle()
-    val loggingIn by shell.loggingIn.collectAsStateWithLifecycle()
+private fun AccountSection(viewModel: SettingsViewModel) {
+    val session by viewModel.session.collectAsStateWithLifecycle()
+    val loggingIn by viewModel.loggingIn.collectAsStateWithLifecycle()
     when (val s = session) {
         is Session.SignedIn -> Section("Account") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Tabler.UserCircle, contentDescription = null)
                 Text(s.me.email, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                OutlinedButton(onClick = shell::logout) {
+                OutlinedButton(onClick = viewModel::logout) {
                     Icon(Tabler.Logout, contentDescription = null, Modifier.padding(end = 8.dp))
                     Text("Log out")
                 }
@@ -117,7 +107,7 @@ private fun AccountSection() {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(onClick = shell::login, enabled = !loggingIn) {
+            Button(onClick = viewModel::login, enabled = !loggingIn) {
                 Icon(Tabler.UserCircle, contentDescription = null, Modifier.padding(end = 8.dp))
                 Text(if (loggingIn) "Logging in…" else "Log in")
             }
@@ -126,13 +116,6 @@ private fun AccountSection() {
     }
 }
 
-@Composable
-private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-        content()
-    }
-}
 
 @Composable
 private fun <T> Choice(label: String, options: List<Triple<T, String, ImageVector?>>, selected: T, onSelect: (T) -> Unit) {
@@ -160,14 +143,14 @@ private fun <T> Choice(label: String, options: List<Triple<T, String, ImageVecto
 /** Debug builds only: point the app at another API without rebuilding it. */
 @Composable
 private fun ApiSection(viewModel: SettingsViewModel) {
-    val session by LocalShell.current.session.collectAsStateWithLifecycle()
+    val session by viewModel.session.collectAsStateWithLifecycle()
     val switching by viewModel.switching.collectAsStateWithLifecycle()
     var input by rememberSaveable { mutableStateOf(viewModel.apiOrigin) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     // Pending switch waiting for confirmation: the origin, or "" for the build default.
     var confirm by rememberSaveable { mutableStateOf<String?>(null) }
     val overridden = viewModel.apiOrigin != viewModel.buildDefault
-    val canUse = !switching && input.trim().trimEnd('/') != viewModel.apiOrigin
+    val canUse = !switching && normalizeOrigin(input) != viewModel.apiOrigin
 
     fun request(target: String?) {
         error = null

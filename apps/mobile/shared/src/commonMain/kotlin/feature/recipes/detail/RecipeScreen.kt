@@ -1,4 +1,4 @@
-package com.bieniucieniu.cookbook.mobile.ui.recipes
+package com.bieniucieniu.cookbook.mobile.feature.recipes.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,8 +41,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import com.bieniucieniu.cookbook.mobile.LocalShell
 import com.bieniucieniu.cookbook.mobile.data.Prefs
+import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipeView
+import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipeViewModel
+import com.bieniucieniu.cookbook.mobile.feature.recipes.StepContext
+import com.bieniucieniu.cookbook.mobile.feature.recipes.LaneView
+import com.bieniucieniu.cookbook.mobile.feature.recipes.StepView
+import com.bieniucieniu.cookbook.mobile.feature.recipes.ViewToggle
+import com.bieniucieniu.cookbook.mobile.feature.recipes.WhatYouNeed
+import com.bieniucieniu.cookbook.mobile.feature.recipes.recipeViewModel
 import com.bieniucieniu.cookbook.mobile.data.RecipeRepository
 import com.bieniucieniu.cookbook.mobile.domain.formatSpan
 import com.bieniucieniu.cookbook.mobile.ui.common.IconLabel
@@ -61,8 +68,6 @@ import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import com.bieniucieniu.cookbook.mobile.ui.theme.emphasized
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
-import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 /**
  * `/recipes/:id` on the web, list view: hero photo, title, times, description, the List / Cook
@@ -75,7 +80,7 @@ fun RecipeScreen(
     onCook: (String?) -> Unit,
     onEdit: () -> Unit,
     onSettings: () -> Unit,
-    viewModel: RecipeViewModel = koinViewModel(key = "recipe-$id") { parametersOf(id) },
+    viewModel: RecipeViewModel = recipeViewModel(id),
 ) {
     val state by viewModel.recipe.collectAsStateWithLifecycle()
     val catalog by viewModel.catalog.collectAsStateWithLifecycle()
@@ -83,6 +88,7 @@ fun RecipeScreen(
     val checked by viewModel.checked.collectAsStateWithLifecycle()
     val canEdit by viewModel.canEdit.collectAsStateWithLifecycle()
     val prefs = koinInject<Prefs>()
+    val repository = koinInject<RecipeRepository>()
     val sideBySide by prefs.sideBySide.collectAsStateWithLifecycle()
     val view = state.data
     val width = widthClass()
@@ -110,12 +116,12 @@ fun RecipeScreen(
                         .padding(horizontal = width.gutter).padding(bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    RecipeHeader(view, koinInject<RecipeRepository>()::photoUrl)
+                    RecipeHeader(view, repository::photoUrl)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        ViewToggle(cooking = false, onList = {}, onCook = { onCook(view.firstStep) })
+                        ViewToggle(cooking = false, onList = null, onCook = { onCook(view.firstStep) })
                         Stepper(cooks ?: view.draft.cooks, viewModel::setCooks, 1..24, "cooks")
                     }
                     Button(onClick = { onCook(view.firstStep) }, shape = MaterialTheme.shapes.medium) {
@@ -187,12 +193,14 @@ private fun Steps(
                 )
             }
         }
+        // Overview steps are read-only: no check marks, no span timers.
+        val overview = StepContext(view, context.catalog, context.cooks, context.checked, onToggle = null, onSpan = null)
         view.lanes.forEachIndexed { index, lane ->
             if (index > 0) HorizontalDivider()
             LaneView(lane, view, sideBySide) { node, stepModifier ->
                 StepView(
                     node,
-                    context.copyWithoutChecks(),
+                    overview,
                     large = false,
                     modifier = stepModifier,
                     action = {
@@ -212,4 +220,3 @@ private fun Steps(
 }
 
 /** In the list view only the aside is checkable; steps show plain rows. */
-private fun StepContext.copyWithoutChecks() = StepContext(view, catalog, cooks, checked, onToggle = null, onSpan = null)

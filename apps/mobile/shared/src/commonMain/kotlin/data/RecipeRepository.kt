@@ -21,6 +21,8 @@ import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
@@ -59,8 +61,10 @@ class RecipeRepository(
 
     suspend fun update(id: Int, draft: RecipeDraft): RecipeDetail {
         val updated = api.recipes.updateRecipe(id.toString(), draftToWrite(draft)).bodyOrThrow()
-        stores.refresh(stores.recipe, id)
-        stores.refresh(stores.recipes, Unit)
+        coroutineScope {
+            launch { stores.refresh(stores.recipe, id) }
+            launch { stores.refresh(stores.recipes, Unit) }
+        }
         return updated
     }
 
@@ -133,9 +137,10 @@ class RecipeRepository(
         return response.body()
     }
 
-    suspend fun refreshAll() {
-        stores.refresh(stores.recipes, Unit)
-        stores.refresh(stores.ingredients, Unit)
-        stores.refresh(stores.tools, Unit)
+    suspend fun refreshAll() = coroutineScope {
+        launch { stores.refresh(stores.recipes, Unit) }
+        launch { stores.refresh(stores.ingredients, Unit) }
+        launch { stores.refresh(stores.tools, Unit) }
+        Unit
     }
 }

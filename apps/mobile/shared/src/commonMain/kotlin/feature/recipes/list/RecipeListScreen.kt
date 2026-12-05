@@ -1,4 +1,4 @@
-package com.bieniucieniu.cookbook.mobile.ui.recipes
+package com.bieniucieniu.cookbook.mobile.feature.recipes.list
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,8 +34,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bieniucieniu.cookbook.api.client.models.RecipeListItem
-import com.bieniucieniu.cookbook.mobile.LocalShell
-import com.bieniucieniu.cookbook.mobile.auth.Session
 import com.bieniucieniu.cookbook.mobile.domain.formatSpan
 import com.bieniucieniu.cookbook.mobile.ui.common.IconLabel
 import com.bieniucieniu.cookbook.mobile.ui.common.PageLoading
@@ -45,13 +43,14 @@ import com.bieniucieniu.cookbook.mobile.ui.common.gutter
 import com.bieniucieniu.cookbook.mobile.ui.common.userMessage
 import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassAction
+import com.bieniucieniu.cookbook.mobile.ui.glass.LocalInPane
 import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * `/` on the web: a grid of recipe rows, 1 to 5 columns by width. In a two-pane layout it is the
- * list pane, always one column, with [selectedId] highlighted.
+ * `/` on the web: a grid of recipe rows, two columns on medium widths. Beside a recipe (the list
+ * pane) it is one column, with [selectedId] highlighted.
  */
 @Composable
 fun RecipeListScreen(
@@ -62,15 +61,10 @@ fun RecipeListScreen(
     viewModel: RecipeListViewModel = koinViewModel(),
 ) {
     val state by viewModel.recipes.collectAsStateWithLifecycle()
-    val session by LocalShell.current.session.collectAsStateWithLifecycle()
-    val signedIn = session is Session.SignedIn
+    val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val width = widthClass()
-    // In a pane (expanded layouts) the list is narrow: one column.
-    val columns = when {
-        width >= WidthClass.Expanded -> 1
-        width == WidthClass.Medium -> 2
-        else -> 1
-    }
+    // Beside a recipe the list pane is narrow: one column.
+    val columns = if (width == WidthClass.Medium && !LocalInPane.current) 2 else 1
     Scaffold(
         topBar = {
             val settings = GlassAction(id = "settings", label = "Settings", systemImage = "gearshape", icon = Tabler.Settings, onClick = onSettings)

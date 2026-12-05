@@ -1,6 +1,9 @@
-package com.bieniucieniu.cookbook.mobile.ui.recipes
+package com.bieniucieniu.cookbook.mobile.feature.recipes
 
+import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewModelScope
 import com.bieniucieniu.cookbook.api.client.models.CommentResponse
 import com.bieniucieniu.cookbook.api.client.models.RecipeDetail
@@ -16,15 +19,21 @@ import com.bieniucieniu.cookbook.mobile.domain.detailToDraft
 import com.bieniucieniu.cookbook.mobile.domain.lanes
 import com.bieniucieniu.cookbook.mobile.domain.stepNumbers
 import com.bieniucieniu.cookbook.mobile.domain.summarize
+import com.bieniucieniu.cookbook.mobile.ui.common.Messenger
 import com.bieniucieniu.cookbook.mobile.ui.common.userMessage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /** A recipe, shaped for the list view and cook mode. Mirrors the web's `RecipeViewContext`. */
 data class RecipeView(
@@ -55,23 +64,28 @@ data class RecipeView(
     }
 }
 
+/**
+ * One recipe on screen, with this visit's cooks count and check marks. The recipes home holds
+ * one per recipe id, shared by the detail pane and cook mode ([recipeViewModel]).
+ */
 class RecipeViewModel(
     private val id: Int,
     private val repository: RecipeRepository,
     auth: AuthRepository,
+    private val messenger: Messenger,
 ) : ViewModel() {
     val recipe: StateFlow<Resource<RecipeView>> = repository.recipe(id)
         .map { resource -> Resource(resource.data?.let(RecipeView::of), resource.loading, resource.error) }
+        // Decoding and graph layout are CPU work; keep them off the main thread.
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Resource())
 
     val catalog: StateFlow<Catalog> = repository.catalog().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Catalog())
 
-    /** Signed-in user id, for the owner and comment-author checks. */
+    /** Signed-in user id, for the owner and comment-author checks; null when signed out. */
     val userId: StateFlow<Int?> = auth.session
         .map { (it as? Session.SignedIn)?.me?.id }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    val signedIn: StateFlow<Boolean> = userId.map { it != null }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** The cooks stepper. Scales ingredient amounts on screen only. Null = the recipe's own count. */
     private val _cooks = MutableStateFlow<Int?>(null)
@@ -95,23 +109,35 @@ class RecipeViewModel(
         _checked.update { if (itemKey in it) it - itemKey else it + itemKey }
     }
 
-    /** Runs [block]; returns an error message or null. */
-    private suspend fun attempt(action: String, block: suspend () -> Unit): String? {
+    /** Posts a comment; true when it went through (the screen then clears its field). */
+    suspend fun comment(step: String, body: String): Boolean =
+        body.isNotBlank() && attempt("post the comment") { repository.comment(id, step, body) }
+
+    fun deleteComment(commentId: Int) {
+        viewModelScope.launch { attempt("delete the comment") { repository.deleteComment(id, commentId) } }
+    }
+
+    /** Runs [block], reporting a failure through the [Messenger]; true on success. */
+    private suspend fun attempt(action: String, block: suspend () -> Unit): Boolean {
         _busy.value = true
         return try {
             block()
-            null
+            true
         } catch (error: Exception) {
-            "Could not $action: ${error.userMessage()}"
+            messenger.show("Could not $action: ${error.userMessage()}")
+            false
         } finally {
             _busy.value = false
         }
     }
-
-    suspend fun delete(): String? = attempt("delete the recipe") { repository.delete(id) }
-
-    suspend fun comment(step: String, body: String): String? =
-        if (body.isBlank()) null else attempt("post the comment") { repository.comment(id, step, body) }
-
-    suspend fun deleteComment(commentId: Int): String? = attempt("delete the comment") { repository.deleteComment(id, commentId) }
 }
+
+/**
+ * The [RecipeViewModel] for recipe [id] in [owner]'s store. Screens under the recipes home pass
+ * its entry, so the detail pane and cook mode share one instance.
+ */
+@Composable
+fun recipeViewModel(
+    id: Int,
+    owner: ViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current) { "No ViewModelStoreOwner" },
+): RecipeViewModel = koinViewModel(viewModelStoreOwner = owner, key = "recipe-$id") { parametersOf(id) }

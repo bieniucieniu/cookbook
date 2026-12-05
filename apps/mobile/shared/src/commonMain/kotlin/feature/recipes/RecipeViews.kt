@@ -1,4 +1,4 @@
-package com.bieniucieniu.cookbook.mobile.ui.recipes
+package com.bieniucieniu.cookbook.mobile.feature.recipes
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -311,9 +311,9 @@ private fun SummaryRow(line: SummaryLine, context: StepContext) {
 
 /** The "List / Cook" connected toggle. */
 @Composable
-fun ViewToggle(cooking: Boolean, onList: () -> Unit, onCook: () -> Unit, modifier: Modifier = Modifier) {
+fun ViewToggle(cooking: Boolean, onList: (() -> Unit)?, onCook: (() -> Unit)?, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = !cooking, onClick = onList, label = { Text("List") }, leadingIcon = { Icon(Tabler.LayoutList, null, Modifier.size(18.dp)) })
-        FilterChip(selected = cooking, onClick = onCook, label = { Text("Cook") }, leadingIcon = { Icon(Tabler.ChefHat, null, Modifier.size(18.dp)) })
+        FilterChip(selected = !cooking, onClick = { onList?.invoke() }, label = { Text("List") }, leadingIcon = { Icon(Tabler.LayoutList, null, Modifier.size(18.dp)) })
+        FilterChip(selected = cooking, onClick = { onCook?.invoke() }, label = { Text("Cook") }, leadingIcon = { Icon(Tabler.ChefHat, null, Modifier.size(18.dp)) })
     }
 }
