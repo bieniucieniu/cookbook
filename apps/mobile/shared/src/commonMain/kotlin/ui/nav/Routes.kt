@@ -17,6 +17,10 @@ data object RecipeList
 @Serializable
 data class Recipe(val id: Int)
 
+/** Collaborators and delete for a recipe the user owns. The web keeps these in the recipe's share sheet and menu. */
+@Serializable
+data class RecipeSettings(val id: Int)
+
 /** `/recipes/:id/:step` on the web. [step] is where cook mode opens (null: the first step); parts then move in its nested [CookPart] navigation. */
 @Serializable
 data class Cook(val id: Int, val step: String? = null)

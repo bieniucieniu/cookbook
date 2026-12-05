@@ -7,8 +7,8 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		A10000000000000000000006 /* Cookbook.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Cookbook.xcconfig; sourceTree = "<group>"; };
 		A10000000000000000000001 /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000006 /* Cookbook.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Cookbook.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -52,20 +52,20 @@
 			);
 			sourceTree = "<group>";
 		};
-		A10000000000000000000007 /* Config */ = {
-			isa = PBXGroup;
-			children = (
-				A10000000000000000000006 /* Cookbook.xcconfig */,
-			);
-			path = Config;
-			sourceTree = "<group>";
-		};
 		A10000000000000000000005 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000001 /* iosApp.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000007 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000006 /* Cookbook.xcconfig */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */

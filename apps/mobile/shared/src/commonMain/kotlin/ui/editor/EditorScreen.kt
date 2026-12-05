@@ -75,7 +75,6 @@ import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassAction
 import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
-import com.bieniucieniu.cookbook.mobile.ui.recipes.ShareSheet
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -89,6 +88,7 @@ fun EditorScreen(
     id: Int?,
     onClose: () -> Unit,
     onSaved: (Int) -> Unit,
+    onSettings: (Int) -> Unit,
     viewModel: EditorViewModel = koinViewModel(key = "editor-${id ?: "new"}") { parametersOf(id) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -98,7 +98,6 @@ fun EditorScreen(
     val snackbar = LocalSnackbar.current
     val shell = LocalShell.current
     val scope = rememberCoroutineScope()
-    var sharing by remember { mutableStateOf(false) }
     val expanded = widthClass().atLeastExpanded
 
     LaunchedEffect(restored) {
@@ -113,7 +112,7 @@ fun EditorScreen(
     }
 
     val actions = buildList {
-        if (id != null) add(GlassAction("share", "Share", "person.2", Tabler.Users, onClick = { sharing = true }))
+        if (id != null) add(GlassAction("settings", "Recipe settings", "gearshape", Tabler.Settings, onClick = { onSettings(id) }))
         add(
             GlassAction(
                 "save",
@@ -175,7 +174,6 @@ fun EditorScreen(
             }
         }
     }
-    if (sharing && id != null) ShareSheet(id, onDismiss = { sharing = false })
 }
 
 /** A text field that reads as part of the page, not a form box (the web's inline inputs). */

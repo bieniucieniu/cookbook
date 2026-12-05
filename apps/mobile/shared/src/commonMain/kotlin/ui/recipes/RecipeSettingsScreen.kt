@@ -1,44 +1,54 @@
 package com.bieniucieniu.cookbook.mobile.ui.recipes
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.material3.Surface
-import androidx.compose.foundation.layout.widthIn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.bieniucieniu.cookbook.api.client.models.RecipeGrant
+import com.bieniucieniu.cookbook.mobile.LocalShell
 import com.bieniucieniu.cookbook.mobile.data.RecipeRepository
-import com.bieniucieniu.cookbook.mobile.ui.common.atLeastExpanded
+import com.bieniucieniu.cookbook.mobile.ui.common.gutter
 import com.bieniucieniu.cookbook.mobile.ui.common.userMessage
 import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
+import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -88,31 +98,89 @@ class ShareViewModel(private val id: Int, private val repository: RecipeReposito
     }
 }
 
-/** The web's `ShareSheet`: a bottom sheet on phones, a dialog-sized side panel on wide screens. */
+/**
+ * Settings for one recipe the user owns: who it is shared with (the web's `ShareSheet`) and
+ * deleting it.
+ */
 @Composable
-fun ShareSheet(id: Int, onDismiss: () -> Unit, viewModel: ShareViewModel = koinViewModel(key = "share-$id") { parametersOf(id) }) {
-    LaunchedEffect(id) { viewModel.load() }
-    if (widthClass().atLeastExpanded) {
-        Dialog(onDismissRequest = onDismiss) {
-            Surface(shape = MaterialTheme.shapes.extraLarge, modifier = Modifier.widthIn(max = 480.dp)) {
-                ShareContent(viewModel, Modifier.padding(24.dp))
+fun RecipeSettingsScreen(
+    id: Int,
+    onBack: () -> Unit,
+    onDeleted: () -> Unit,
+    share: ShareViewModel = koinViewModel(key = "share-$id") { parametersOf(id) },
+    recipe: RecipeViewModel = koinViewModel(key = "recipe-$id") { parametersOf(id) },
+) {
+    LaunchedEffect(id) { share.load() }
+    val state by recipe.recipe.collectAsStateWithLifecycle()
+    val title = state.data?.detail?.title
+    val shell = LocalShell.current
+    val scope = rememberCoroutineScope()
+    var confirmDelete by remember { mutableStateOf(false) }
+    Scaffold(topBar = { ScreenBar(title = "Recipe settings", onBack = onBack) }) { padding ->
+        Box(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier
+                    .widthIn(max = 640.dp)
+                    .fillMaxWidth()
+                    .padding(padding)
+                    .padding(horizontal = widthClass().gutter, vertical = 16.dp)
+                    .navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(28.dp),
+            ) {
+                title?.let { Text(it, style = MaterialTheme.typography.headlineSmall) }
+                Section("Collaborators") { ShareContent(share) }
+                Section("Danger zone") {
+                    Text(
+                        "Deleting removes the recipe for everyone it is shared with. This cannot be undone.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(
+                        onClick = { confirmDelete = true },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) {
+                        Icon(Tabler.Trash, contentDescription = null, Modifier.padding(end = 8.dp))
+                        Text("Delete recipe")
+                    }
+                }
             }
         }
-    } else {
-        ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            ShareContent(viewModel, Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding())
-        }
+    }
+
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(if (title != null) "Delete “$title”?" else "Delete recipe?") },
+            text = { Text("This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    scope.launch {
+                        val error = recipe.delete()
+                        if (error == null) onDeleted() else shell.show(error)
+                    }
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep") } },
+        )
     }
 }
 
 @Composable
-private fun ShareContent(viewModel: ShareViewModel, modifier: Modifier) {
+private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        content()
+    }
+}
+
+@Composable
+private fun ShareContent(viewModel: ShareViewModel) {
     val grants by viewModel.grants.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     var email by remember { mutableStateOf("") }
     var write by remember { mutableStateOf(false) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Share", style = MaterialTheme.typography.headlineSmall)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("People with access", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val list = grants.orEmpty()
         if (list.isEmpty()) Text("Only you.", color = MaterialTheme.colorScheme.onSurfaceVariant)

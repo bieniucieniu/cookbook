@@ -74,7 +74,7 @@ fun RecipeScreen(
     onBack: (() -> Unit)?,
     onCook: (String?) -> Unit,
     onEdit: () -> Unit,
-    onDeleted: () -> Unit,
+    onSettings: () -> Unit,
     viewModel: RecipeViewModel = koinViewModel(key = "recipe-$id") { parametersOf(id) },
 ) {
     val state by viewModel.recipe.collectAsStateWithLifecycle()
@@ -84,23 +84,13 @@ fun RecipeScreen(
     val canEdit by viewModel.canEdit.collectAsStateWithLifecycle()
     val prefs = koinInject<Prefs>()
     val sideBySide by prefs.sideBySide.collectAsStateWithLifecycle()
-    val shell = LocalShell.current
-    val scope = rememberCoroutineScope()
-    var confirmDelete by remember { mutableStateOf(false) }
-    var sharing by remember { mutableStateOf(false) }
     val view = state.data
     val width = widthClass()
 
     val actions = buildList {
         if (canEdit && view != null) {
-            add(GlassAction("share", "Share", "person.2", Tabler.Users, onClick = { sharing = true }))
+            add(GlassAction("settings", "Recipe settings", "gearshape", Tabler.Settings, onClick = onSettings))
             add(GlassAction("edit", "Edit", "pencil", Tabler.Pencil, onClick = onEdit))
-            add(
-                GlassAction(
-                    "more", "More", "ellipsis", Tabler.Dots,
-                    menu = listOf(GlassMenuItem("Delete recipe", { confirmDelete = true }, icon = Tabler.Trash, systemImage = "trash", destructive = true)),
-                ),
-            )
         }
     }
     Scaffold(topBar = { ScreenBar(title = view?.detail?.title ?: "Recipe", onBack = onBack, actions = actions) }) { padding ->
@@ -149,24 +139,6 @@ fun RecipeScreen(
         }
     }
 
-    if (confirmDelete && view != null) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete “${view.detail.title}”?") },
-            text = { Text("This cannot be undone.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    scope.launch {
-                        val error = viewModel.delete()
-                        if (error == null) onDeleted() else shell.show(error)
-                    }
-                }) { Text("Delete") }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Keep") } },
-        )
-    }
-    if (sharing) ShareSheet(id, onDismiss = { sharing = false })
 }
 
 @Composable

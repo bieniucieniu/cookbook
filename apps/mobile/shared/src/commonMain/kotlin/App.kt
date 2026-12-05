@@ -55,11 +55,13 @@ import com.bieniucieniu.cookbook.mobile.ui.nav.Cook
 import com.bieniucieniu.cookbook.mobile.ui.nav.Editor
 import com.bieniucieniu.cookbook.mobile.ui.nav.Recipe
 import com.bieniucieniu.cookbook.mobile.ui.nav.RecipeList
+import com.bieniucieniu.cookbook.mobile.ui.nav.RecipeSettings
 import com.bieniucieniu.cookbook.mobile.ui.nav.Settings
 import com.bieniucieniu.cookbook.mobile.ui.recipes.CookScreen
 import com.bieniucieniu.cookbook.mobile.ui.recipes.CookTimersViewModel
 import com.bieniucieniu.cookbook.mobile.ui.recipes.RecipeListScreen
 import com.bieniucieniu.cookbook.mobile.ui.recipes.RecipeScreen
+import com.bieniucieniu.cookbook.mobile.ui.recipes.RecipeSettingsScreen
 import com.bieniucieniu.cookbook.mobile.ui.settings.SettingsScreen
 import com.bieniucieniu.cookbook.mobile.ui.theme.CookbookTheme
 import org.koin.compose.KoinApplication
@@ -172,7 +174,7 @@ private fun CookbookNavHost(nav: NavHostController) {
                                     onBack = if (showBack) ({ nav.popBackStack() }) else null,
                                     onCook = { step -> nav.navigate(Cook(id, step)) },
                                     onEdit = { nav.navigate(Editor(id)) },
-                                    onDeleted = { nav.popBackStack<RecipeList>(inclusive = false) },
+                                    onSettings = { nav.navigate(RecipeSettings(id)) },
                                 )
                             }
                             if (expanded) {
@@ -190,6 +192,15 @@ private fun CookbookNavHost(nav: NavHostController) {
                             } else {
                                 detail(true)
                             }
+                        }
+                    }
+                    composable<RecipeSettings> { entry ->
+                        GlassHost(entry.id) {
+                            RecipeSettingsScreen(
+                                id = entry.toRoute<RecipeSettings>().id,
+                                onBack = { nav.popBackStack() },
+                                onDeleted = { nav.popBackStack<RecipeList>(inclusive = false) },
+                            )
                         }
                     }
                     composable<Cook> { entry ->
@@ -216,6 +227,7 @@ private fun CookbookNavHost(nav: NavHostController) {
                                 onSaved = { saved ->
                                     nav.navigate(Recipe(saved)) { popUpTo<RecipeList>() }
                                 },
+                                onSettings = { recipe -> nav.navigate(RecipeSettings(recipe)) },
                             )
                         }
                     }

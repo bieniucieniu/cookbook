@@ -49,10 +49,10 @@ struct GlassNavigationBar: View {
                     .accessibilityLabel("Back")
                     .foregroundStyle(.primary)
                     .glassCapsule(id: "back", namespace: glassNamespace)
-
-                    Spacer(minLength: 0)
                 }
 
+                // One spacer: actions always sit on the trailing edge.
+                Spacer(minLength: 0)
 
                 if !plain.isEmpty {
                     HStack(spacing: 4) {
@@ -68,8 +68,6 @@ struct GlassNavigationBar: View {
                     .padding(.horizontal, 4)
                     .fixedSize()
                     .glassCapsule(id: "actions", namespace: glassNamespace)
-
-                    Spacer(minLength: 0)
                 }
 
                 ForEach(prominent) { item in
