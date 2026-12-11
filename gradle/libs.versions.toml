@@ -1,6 +1,7 @@
 [versions]
 kotlin = "2.5.0"
-ktor = "3.6.2"
+# 3.6.2 pulls kotlinx-io 0.9.3, where sqlx4k 1.13 reads only the first 8 KiB of a migration (wrong checksum). Bump with sqlx4k.
+ktor = "3.6.1"
 koin = "4.2.2"
 # Must match the sqlx4k version sqlx4k-sqldelight was built against (see its .module), or queries fail at runtime with IrLinkageError.
 sqlx4k = "1.13.0"
