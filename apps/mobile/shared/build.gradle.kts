@@ -13,7 +13,11 @@ version = "1.0.0"
 kotlin {
     android {
         namespace = "com.bieniucieniu.cookbook.mobile.shared"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
         withHostTest {}
         androidResources { enable = true }

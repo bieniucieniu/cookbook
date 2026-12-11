@@ -19,7 +19,11 @@ val apiUrl: String = providers.gradleProperty("cookbook.apiUrl").orNull
 
 android {
     namespace = "com.bieniucieniu.cookbook.mobile"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "com.bieniucieniu.cookbook.mobile"
