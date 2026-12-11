@@ -2,7 +2,8 @@
 kotlin = "2.5.0"
 ktor = "3.6.2"
 koin = "4.2.2"
-sqlx4k = "1.19.0"
+# Must match the sqlx4k version sqlx4k-sqldelight was built against (see its .module), or queries fail at runtime with IrLinkageError.
+sqlx4k = "1.13.0"
 sqlx4kSqldelight = "0.74.0"
 sqlDelight = "2.4.1"
 kotlincrypto = "0.8.0"
