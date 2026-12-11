@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bieniucieniu.cookbook.mobile.domain.Visibility
 import com.bieniucieniu.cookbook.mobile.ui.common.gutter
 import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
 import com.bieniucieniu.cookbook.mobile.ui.common.FormPage
@@ -50,8 +52,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * Settings for one recipe the user owns: who it is shared with (the web's `ShareSheet`) and
- * deleting it.
+ * Settings for one recipe the user owns: who can see it, who it is shared with (the web's
+ * `ShareSheet`) and deleting it.
  */
 @Composable
 fun RecipeSettingsScreen(
@@ -66,6 +68,7 @@ fun RecipeSettingsScreen(
     Scaffold(topBar = { ScreenBar(title = "Recipe settings", onBack = onBack) }) { padding ->
         FormPage(padding) {
             title?.let { Text(it, style = MaterialTheme.typography.headlineSmall) }
+            Section("Visibility") { VisibilityContent(viewModel) }
             Section("Collaborators") { ShareContent(viewModel) }
             Section("Danger zone") {
                 Text(
@@ -100,6 +103,36 @@ fun RecipeSettingsScreen(
     }
 }
 
+@Composable
+private fun VisibilityContent(viewModel: RecipeSettingsViewModel) {
+    val visibility by viewModel.visibility.collectAsStateWithLifecycle()
+    val saving by viewModel.savingVisibility.collectAsStateWithLifecycle()
+    Text(
+        when (visibility) {
+            Visibility.Private -> "Only you and the people you share it with can see this recipe."
+            Visibility.Public -> "Anyone can find and view this recipe."
+            null -> "Loading…"
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = visibility == Visibility.Public,
+            onClick = { viewModel.setVisibility(Visibility.Public) },
+            enabled = visibility != null && !saving,
+            label = { Text("Everyone") },
+            leadingIcon = { Icon(Tabler.World, null, Modifier.size(18.dp)) },
+        )
+        FilterChip(
+            selected = visibility == Visibility.Private,
+            onClick = { viewModel.setVisibility(Visibility.Private) },
+            enabled = visibility != null && !saving,
+            label = { Text("Only me") },
+            leadingIcon = { Icon(Tabler.Lock, null, Modifier.size(18.dp)) },
+        )
+    }
+}
 
 @Composable
 private fun ShareContent(viewModel: RecipeSettingsViewModel) {
