@@ -7,7 +7,8 @@ import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
 import io.micronaut.serde.annotation.Serdeable
-import jakarta.inject.Singleton
+import io.micronaut.context.annotation.Context
+import io.micronaut.context.annotation.Parallel
 import java.net.URI
 
 @Serdeable
@@ -22,7 +23,8 @@ internal data class SignedIn(val user: LocalUser, val workosSessionId: String?)
 
 internal data class IssuedSession(val token: String, val expiresAt: Long)
 
-@Singleton
+@Context
+@Parallel
 class AuthService(
     private val config: AuthConfig,
     private val repository: AuthRepository,

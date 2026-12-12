@@ -14,7 +14,8 @@ import io.micronaut.data.r2dbc.annotation.R2dbcRepository
 import io.micronaut.data.repository.GenericRepository
 import io.micronaut.http.HttpStatus
 import io.micronaut.transaction.annotation.Transactional
-import jakarta.inject.Singleton
+import io.micronaut.context.annotation.Context
+import io.micronaut.context.annotation.Parallel
 
 @Introspected
 data class NamedRow(val id: Long, val slug: String, val name: String)
@@ -166,7 +167,8 @@ interface CatalogQueries : GenericRepository<NamedRow, Long> {
     suspend fun insertToolAlt(toolId: Long, altToolId: Long, note: String): Long
 }
 
-@Singleton
+@Context
+@Parallel
 open class CatalogRepository(private val queries: CatalogQueries) {
     suspend fun listAllergens(): List<Allergen> =
         queries.selectAllergens().map { Allergen(id = it.id, slug = it.slug, name = it.name) }

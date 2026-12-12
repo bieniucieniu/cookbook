@@ -12,7 +12,9 @@ import aws.smithy.kotlin.runtime.content.ByteStream
 import aws.smithy.kotlin.runtime.content.toByteArray
 import aws.smithy.kotlin.runtime.net.url.Url
 import io.micronaut.context.annotation.Bean
+import io.micronaut.context.annotation.Context
 import io.micronaut.context.annotation.Factory
+import io.micronaut.context.annotation.Parallel
 import jakarta.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -33,7 +35,8 @@ interface PhotoStorage {
 @Factory
 class S3ClientFactory {
     /** Path-style requests against SeaweedFS. Checksums only when an operation requires them; SeaweedFS rejects some. */
-    @Singleton
+    @Context
+    @Parallel
     @Bean(preDestroy = "close")
     fun s3Client(config: S3Config): S3Client = S3Client {
         region = "us-east-1"

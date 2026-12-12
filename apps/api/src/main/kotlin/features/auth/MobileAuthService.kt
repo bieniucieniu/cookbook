@@ -6,7 +6,8 @@ import io.micronaut.http.HttpHeaders
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpStatus
 import io.micronaut.serde.annotation.Serdeable
-import jakarta.inject.Singleton
+import io.micronaut.context.annotation.Context
+import io.micronaut.context.annotation.Parallel
 import java.net.URLEncoder
 
 /** Where the mobile callback sends the one-time code. Both apps register this scheme. */
@@ -41,7 +42,8 @@ fun handoffProblem(handoff: MobileHandoff?, codeVerifier: String, now: Long): St
  * Native app login. The app runs AuthKit in the system browser with its own PKCE challenge. The server keeps
  * its own WorkOS PKCE as on the web, then hands the app a one-time code bound to the app's challenge.
  */
-@Singleton
+@Context
+@Parallel
 class MobileAuthService(
     private val config: AuthConfig,
     private val repository: AuthRepository,
