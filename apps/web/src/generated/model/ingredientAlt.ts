@@ -7,6 +7,6 @@
 
 export interface IngredientAlt {
   altIngredientId: number;
-  ratio?: number;
-  note?: string;
+  ratio: number;
+  note: string;
 }

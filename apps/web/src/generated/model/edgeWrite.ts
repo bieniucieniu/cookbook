@@ -8,5 +8,5 @@
 export interface EdgeWrite {
   from: string;
   to: string;
-  label?: string;
+  label: string;
 }

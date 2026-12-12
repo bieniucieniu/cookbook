@@ -124,7 +124,7 @@ export default function RecipeEditor(props: {
       "save",
       async () => {
         if (recipeId === undefined) return String((await Recipes.createRecipe(data)).id);
-        await Recipes.updateRecipe(recipeId, data);
+        await Recipes.updateRecipe(Number(recipeId), data);
         return recipeId;
       },
       { persistent: true }

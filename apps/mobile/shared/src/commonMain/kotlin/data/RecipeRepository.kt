@@ -4,6 +4,7 @@ import com.bieniucieniu.cookbook.api.CookbookApi
 import com.bieniucieniu.cookbook.api.client.models.CommentWrite
 import com.bieniucieniu.cookbook.api.client.models.GrantWrite
 import com.bieniucieniu.cookbook.api.client.models.NamedWrite
+import com.bieniucieniu.cookbook.api.client.models.RecipePermission
 import com.bieniucieniu.cookbook.api.client.models.PhotoCreated
 import com.bieniucieniu.cookbook.api.client.models.RecipeDetail
 import com.bieniucieniu.cookbook.api.client.models.RecipeGrant
@@ -38,7 +39,7 @@ class RecipeRepository(
 ) {
     fun recipes(refresh: Boolean = false): Flow<Resource<List<RecipeListItem>>> = stores.stream(stores.recipes, Unit, refresh)
 
-    fun recipe(id: Int, refresh: Boolean = false): Flow<Resource<RecipeDetail>> = stores.stream(stores.recipe, id, refresh)
+    fun recipe(id: Long, refresh: Boolean = false): Flow<Resource<RecipeDetail>> = stores.stream(stores.recipe, id, refresh)
 
     /** Ingredient and tool names, sorted. Empty until the first load. */
     fun catalog(): Flow<Catalog> = combine(
@@ -51,7 +52,7 @@ class RecipeRepository(
         )
     }
 
-    fun photoUrl(id: Int): String = "${baseUrl.trimEnd('/')}/api/v1/photos/$id"
+    fun photoUrl(id: Long): String = "${baseUrl.trimEnd('/')}/api/v1/photos/$id"
 
     suspend fun create(draft: RecipeDraft): RecipeDetail {
         val created = api.recipes.createRecipe(draftToWrite(draft)).bodyOrThrow()
@@ -59,8 +60,8 @@ class RecipeRepository(
         return created
     }
 
-    suspend fun update(id: Int, draft: RecipeDraft): RecipeDetail {
-        val updated = api.recipes.updateRecipe(id.toString(), draftToWrite(draft)).bodyOrThrow()
+    suspend fun update(id: Long, draft: RecipeDraft): RecipeDetail {
+        val updated = api.recipes.updateRecipe(id, draftToWrite(draft)).bodyOrThrow()
         coroutineScope {
             launch { stores.refresh(stores.recipe, id) }
             launch { stores.refresh(stores.recipes, Unit) }
@@ -68,36 +69,36 @@ class RecipeRepository(
         return updated
     }
 
-    suspend fun delete(id: Int) {
-        api.recipes.deleteRecipe(id.toString()).ensureSuccess()
+    suspend fun delete(id: Long) {
+        api.recipes.deleteRecipe(id).ensureSuccess()
         stores.recipe.clear(id)
         stores.refresh(stores.recipes, Unit)
     }
 
-    suspend fun comment(id: Int, stepKey: String, body: String) {
-        api.recipes.createRecipeComment(id.toString(), CommentWrite(stepKey, body.trim())).bodyOrThrow()
+    suspend fun comment(id: Long, stepKey: String, body: String) {
+        api.recipes.createRecipeComment(id, CommentWrite(stepKey, body.trim())).bodyOrThrow()
         stores.refresh(stores.recipe, id)
     }
 
-    suspend fun deleteComment(id: Int, commentId: Int) {
-        api.recipes.deleteRecipeComment(id.toString(), commentId.toString()).ensureSuccess()
+    suspend fun deleteComment(id: Long, commentId: Long) {
+        api.recipes.deleteRecipeComment(id, commentId).ensureSuccess()
         stores.refresh(stores.recipe, id)
     }
 
     /** Null when the caller may not manage access (only the owner can list grants). */
-    suspend fun grants(id: Int): List<RecipeGrant>? {
-        val response = api.recipes.listRecipeGrants(id.toString())
+    suspend fun grants(id: Long): List<RecipeGrant>? {
+        val response = api.recipes.listRecipeGrants(id)
         return if (response.success) response.body() else null
     }
 
-    suspend fun grant(id: Int, email: String, write: Boolean): List<RecipeGrant> =
+    suspend fun grant(id: Long, email: String, write: Boolean): List<RecipeGrant> =
         api.recipes.upsertRecipeGrant(
-            id.toString(),
-            GrantWrite(email.trim(), if (write) GrantWrite.Permission.WRITE else GrantWrite.Permission.READ),
+            id,
+            GrantWrite(email.trim(), if (write) RecipePermission.Write else RecipePermission.Read),
         ).bodyOrThrow()
 
-    suspend fun revoke(id: Int, userId: Int) {
-        api.recipes.deleteRecipeGrant(id.toString(), userId.toString()).ensureSuccess()
+    suspend fun revoke(id: Long, userId: Long) {
+        api.recipes.deleteRecipeGrant(id, userId).ensureSuccess()
     }
 
     /** Creates a catalog entry with the same slug rule as the web. */

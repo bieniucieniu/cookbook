@@ -7,8 +7,8 @@
 import type { ToolAlt } from './toolAlt.ts';
 
 export interface Tool {
-  id?: number;
+  id: number;
   slug: string;
   name: string;
-  alts?: ToolAlt[];
+  alts: ToolAlt[];
 }

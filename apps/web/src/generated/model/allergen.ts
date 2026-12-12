@@ -6,7 +6,7 @@
  */
 
 export interface Allergen {
-  id?: number;
+  id: number;
   slug: string;
   name: string;
 }

@@ -7,5 +7,5 @@
 
 export interface PhotoRef {
   id: number;
-  alt?: string;
+  alt: string;
 }

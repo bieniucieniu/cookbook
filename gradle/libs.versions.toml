@@ -1,14 +1,16 @@
 [versions]
 kotlin = "2.5.0"
-# 3.6.2 pulls kotlinx-io 0.9.3, where sqlx4k 1.13 reads only the first 8 KiB of a migration (wrong checksum). Bump with sqlx4k.
 ktor = "3.6.1"
 koin = "4.2.2"
-# Must match the sqlx4k version sqlx4k-sqldelight was built against (see its .module), or queries fail at runtime with IrLinkageError.
-sqlx4k = "1.13.0"
-sqlx4kSqldelight = "0.74.0"
 sqlDelight = "2.4.1"
 kotlincrypto = "0.8.0"
-cryptography = "0.6.0"
+# Micronaut platform BOM; manages every io.micronaut.* library below without a version.
+micronaut = "5.2.10"
+micronautPlugins = "5.1.0"
+ksp = "2.3.15"
+shadow = "9.6.1"
+workos = "8.0.0"
+awsSdkKotlin = "1.9.57"
 kotlinxDatetime = "0.8.0"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.13.0"
@@ -31,38 +33,21 @@ androidxBrowser = "1.10.0"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
-ktor-serverCore = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
-ktor-serverStatusPages = { module = "io.ktor:ktor-server-status-pages", version.ref = "ktor" }
-ktor-serverCio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
-ktor-serverTestHost = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
-ktor-serverContentNegotiation = { module = "io.ktor:ktor-server-content-negotiation", version.ref = "ktor" }
-ktor-serverRoutingOpenApi = { module = "io.ktor:ktor-server-routing-openapi", version.ref = "ktor" }
 ktor-serializationKotlinxJson = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 ktor-clientCore = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
-ktor-clientCurl = { module = "io.ktor:ktor-client-curl", version.ref = "ktor" }
 ktor-clientContentNegotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
 ktor-clientAndroid = { module = "io.ktor:ktor-client-android", version.ref = "ktor" }
 ktor-clientDarwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 ktor-clientLogging = { module = "io.ktor:ktor-client-logging", version.ref = "ktor" }
 ktor-clientMock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
 kotlincrypto-sha2 = { module = "org.kotlincrypto.hash:sha2", version.ref = "kotlincrypto" }
-kotlincrypto-hmacSha2 = { module = "org.kotlincrypto.macs:hmac-sha2", version.ref = "kotlincrypto" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
-cryptography-core = { module = "dev.whyoleg.cryptography:cryptography-core", version.ref = "cryptography" }
-cryptography-random = { module = "dev.whyoleg.cryptography:cryptography-random", version.ref = "cryptography" }
-cryptography-bigint = { module = "dev.whyoleg.cryptography:cryptography-bigint", version.ref = "cryptography" }
-cryptography-serialization-asn1 = { module = "dev.whyoleg.cryptography:cryptography-serialization-asn1", version.ref = "cryptography" }
-cryptography-serialization-asn1-modules = { module = "dev.whyoleg.cryptography:cryptography-serialization-asn1-modules", version.ref = "cryptography" }
-cryptography-provider-openssl3-prebuilt = { module = "dev.whyoleg.cryptography:cryptography-provider-openssl3-prebuilt", version.ref = "cryptography" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
 koin-composeViewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
-koin-ktor = { module = "io.insert-koin:koin-ktor", version.ref = "koin" }
-sqlx4k-postgres = { module = "io.github.smyrgeorge:sqlx4k-postgres", version.ref = "sqlx4k" }
-sqlx4k-sqldelight = { module = "io.github.smyrgeorge:sqlx4k-sqldelight", version.ref = "sqlx4kSqldelight" }
-sqlx4k-sqldelight-dialect-postgres = { module = "io.github.smyrgeorge:sqlx4k-sqldelight-dialect-postgres", version.ref = "sqlx4kSqldelight" }
 kotlinx-coroutinesCore = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutinesTest = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
+kotlinx-coroutinesReactor = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-reactor", version.ref = "kotlinxCoroutines" }
 kotlinx-serializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
@@ -87,6 +72,32 @@ coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" 
 coil-networkKtor3 = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }
 markdown-rendererM3 = { module = "com.mikepenz:multiplatform-markdown-renderer-m3", version.ref = "markdownRenderer" }
 
+# API server (JVM). Versions of io.micronaut.* come from the platform BOM.
+micronaut-httpServerNetty = { module = "io.micronaut:micronaut-http-server-netty" }
+micronaut-httpClient = { module = "io.micronaut:micronaut-http-client" }
+micronaut-serdeJackson = { module = "io.micronaut.serde:micronaut-serde-jackson" }
+micronaut-serdeProcessor = { module = "io.micronaut.serde:micronaut-serde-processor" }
+micronaut-kotlinRuntime = { module = "io.micronaut.kotlin:micronaut-kotlin-runtime" }
+micronaut-reactor = { module = "io.micronaut.reactor:micronaut-reactor" }
+micronaut-dataR2dbc = { module = "io.micronaut.data:micronaut-data-r2dbc" }
+micronaut-dataProcessor = { module = "io.micronaut.data:micronaut-data-processor" }
+micronaut-r2dbcCore = { module = "io.micronaut.r2dbc:micronaut-r2dbc-core" }
+micronaut-flyway = { module = "io.micronaut.flyway:micronaut-flyway" }
+micronaut-jdbcHikari = { module = "io.micronaut.sql:micronaut-jdbc-hikari" }
+micronaut-security = { module = "io.micronaut.security:micronaut-security" }
+micronaut-openapi = { module = "io.micronaut.openapi:micronaut-openapi" }
+micronaut-openapiAnnotations = { module = "io.micronaut.openapi:micronaut-openapi-annotations" }
+micronaut-injectKotlin = { module = "io.micronaut:micronaut-inject-kotlin" }
+micronaut-testJunit5 = { module = "io.micronaut.test:micronaut-test-junit5" }
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
+r2dbc-postgresql = { module = "org.postgresql:r2dbc-postgresql" }
+postgresql = { module = "org.postgresql:postgresql" }
+flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
+logback-classic = { module = "ch.qos.logback:logback-classic" }
+junit-jupiterEngine = { module = "org.junit.jupiter:junit-jupiter-engine" }
+workos = { module = "com.workos:workos", version.ref = "workos" }
+aws-s3 = { module = "aws.sdk.kotlin:s3", version.ref = "awsSdkKotlin" }
+
 [plugins]
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
@@ -96,3 +107,8 @@ androidKmpLibrary = { id = "com.android.kotlin.multiplatform.library", version.r
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 openapiGenerator = { id = "org.openapi.generator", version.ref = "openapiGenerator" }
+kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlinAllopen = { id = "org.jetbrains.kotlin.plugin.allopen", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+micronautApplication = { id = "io.micronaut.application", version.ref = "micronautPlugins" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }

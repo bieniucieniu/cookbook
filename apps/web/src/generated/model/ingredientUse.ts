@@ -11,5 +11,5 @@ export interface IngredientUse {
   qty?: number | null;
   /** @nullable */
   unit?: string | null;
-  optional?: boolean;
+  optional: boolean;
 }

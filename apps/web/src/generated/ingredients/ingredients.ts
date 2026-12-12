@@ -38,6 +38,12 @@ import { customInstance } from '../../mutator.ts';
  *   revalidate([Ingredients.listPets.key, Ingredients.showPetById.keyFor("pet-123", 1)]);
  */
 export const Ingredients = {
+  listIngredients: query(async () => {
+    return customInstance<Ingredient[]>({
+      url: `/api/v1/ingredients`,
+      method: 'GET'
+    });
+  }, "listIngredients"),
   createIngredient: action(async (namedWrite: NamedWrite,) => {
     return customInstance<Ingredient>({
       url: `/api/v1/ingredients`,
@@ -46,13 +52,13 @@ export const Ingredients = {
       data: namedWrite
     });
   }, "createIngredient"),
-  listIngredients: query(async () => {
-    return customInstance<Ingredient[]>({
-      url: `/api/v1/ingredients`,
+  getIngredient: query(async (id: number,) => {
+    return customInstance<Ingredient>({
+      url: `/api/v1/ingredients/${id}`,
       method: 'GET'
     });
-  }, "listIngredients"),
-  updateIngredient: action(async (id: string,
+  }, "getIngredient"),
+  updateIngredient: action(async (id: number,
     namedWrite: NamedWrite,) => {
     return customInstance<Ingredient>({
       url: `/api/v1/ingredients/${id}`,
@@ -61,19 +67,13 @@ export const Ingredients = {
       data: namedWrite
     });
   }, "updateIngredient"),
-  deleteIngredient: action(async (id: string,) => {
+  deleteIngredient: action(async (id: number,) => {
     return customInstance<void>({
       url: `/api/v1/ingredients/${id}`,
       method: 'DELETE'
     });
   }, "deleteIngredient"),
-  getIngredient: query(async (id: string,) => {
-    return customInstance<Ingredient>({
-      url: `/api/v1/ingredients/${id}`,
-      method: 'GET'
-    });
-  }, "getIngredient"),
-  replaceIngredientAllergens: action(async (id: string,
+  replaceIngredientAllergens: action(async (id: number,
     allergenSet: AllergenSet,) => {
     return customInstance<Ingredient>({
       url: `/api/v1/ingredients/${id}/allergens`,
@@ -82,7 +82,7 @@ export const Ingredients = {
       data: allergenSet
     });
   }, "replaceIngredientAllergens"),
-  replaceIngredientAlts: action(async (id: string,
+  replaceIngredientAlts: action(async (id: number,
     ingredientAltSet: IngredientAltSet,) => {
     return customInstance<Ingredient>({
       url: `/api/v1/ingredients/${id}/alts`,

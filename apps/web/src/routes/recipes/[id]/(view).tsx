@@ -59,7 +59,7 @@ const viewButtons = [
 
 export const route = {
   preload: ({ params }) => {
-    void Recipes.getRecipe(params.id ?? "");
+    void Recipes.getRecipe(Number(params.id));
     preloadCatalog();
   },
 } satisfies RouteDefinition;
@@ -85,7 +85,7 @@ function RecipeShell(props: { id: string; children?: JSX.Element }) {
   const navigate = useNavigate();
   const session = useSession();
   const catalog = useCatalog();
-  const detail = createMemo(() => Recipes.getRecipe(props.id));
+  const detail = createMemo(() => Recipes.getRecipe(Number(props.id)));
   const draft = createMemo(() => detailToDraft(detail()));
   const user = () => signedIn(session());
   const cooking = useMatch(() => "/recipes/:id/:step");
@@ -101,7 +101,7 @@ function RecipeShell(props: { id: string; children?: JSX.Element }) {
 
   const onDelete = async () => {
     const deleted = await submit("delete the recipe", async () => {
-      await Recipes.deleteRecipe(props.id);
+      await Recipes.deleteRecipe(Number(props.id));
       return true;
     });
     setConfirmDelete(false);

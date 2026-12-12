@@ -34,7 +34,7 @@ export function ShareSheet(props: { recipeId: string }) {
 function Sheet(props: { recipeId: string }) {
   const rows = createMemo(async () => {
     try {
-      return await Recipes.listRecipeGrants(props.recipeId);
+      return await Recipes.listRecipeGrants(Number(props.recipeId));
     } catch {
       return undefined;
     }
@@ -47,7 +47,10 @@ function Sheet(props: { recipeId: string }) {
   const onGrant = async (event: SubmitEvent) => {
     event.preventDefault();
     const shared = await submit("share", () =>
-      Recipes.upsertRecipeGrant(props.recipeId, { email: email().trim(), permission: permission() })
+      Recipes.upsertRecipeGrant(Number(props.recipeId), {
+        email: email().trim(),
+        permission: permission(),
+      })
     );
     if (shared) setEmail("");
   };
@@ -88,7 +91,7 @@ function Sheet(props: { recipeId: string }) {
                         aria-label={`Remove ${grant.email}`}
                         onClick={() => {
                           void remove(`remove ${grant.email}`, () =>
-                            Recipes.deleteRecipeGrant(props.recipeId, String(grant.userId))
+                            Recipes.deleteRecipeGrant(Number(props.recipeId), grant.userId)
                           );
                         }}
                       >

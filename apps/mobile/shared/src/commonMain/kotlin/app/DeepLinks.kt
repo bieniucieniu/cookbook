@@ -10,13 +10,13 @@ import kotlinx.coroutines.flow.receiveAsFlow
 /** A place in the app a link can open, named after the web's routes. */
 sealed interface DeepLink {
     /** `/` and `/recipes/:id`. */
-    data class Recipes(val id: Int?) : DeepLink
+    data class Recipes(val id: Long?) : DeepLink
 
     /** `/recipes/:id/:step`. */
-    data class Cook(val id: Int, val step: String?) : DeepLink
+    data class Cook(val id: Long, val step: String?) : DeepLink
 
     /** `/recipes/new` ([id] null) and `/recipes/:id/edit`. */
-    data class Edit(val id: Int?) : DeepLink
+    data class Edit(val id: Long?) : DeepLink
 }
 
 /**
@@ -37,7 +37,7 @@ fun parseDeepLink(uri: String): DeepLink? {
     val rest = segments.drop(1)
     if (rest.isEmpty()) return DeepLink.Recipes(null)
     if (rest == listOf("new")) return DeepLink.Edit(null)
-    val id = rest[0].toIntOrNull() ?: return null
+    val id = rest[0].toLongOrNull() ?: return null
     return when {
         rest.size == 1 -> DeepLink.Recipes(id)
         rest.size == 2 && rest[1] == "edit" -> DeepLink.Edit(id)

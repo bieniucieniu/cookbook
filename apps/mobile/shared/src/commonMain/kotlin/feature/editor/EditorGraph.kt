@@ -18,5 +18,5 @@ fun NavGraphBuilder.editorGraph(navigator: AppNavigator) {
 }
 
 val editorModule = module {
-    viewModel { (id: Int?) -> EditorViewModel(id, get(), get(), get(), get()) }
+    viewModel { (id: Long?) -> EditorViewModel(id, get(), get(), get(), get()) }
 }

@@ -1,6 +1,6 @@
 # Recipes
 
-The schema lives in `apps/api/db/migrations` (`0001_init.sql` plus numbered follow-ups). A schema change adds the next numbered migration; never edit one that is already applied, since production runs them and sqlx4k rejects a changed checksum. `recipes.cooks` defaults to 1. The migration and the SQLDelight `.sq` files match. Indexes live only in the migration.
+The schema lives in `apps/api/src/main/resources/db/migration` (`V1__init.sql` plus numbered follow-ups). A schema change adds the next `V<n>__name.sql`; never edit one that is already applied, since production runs them and Flyway rejects a changed checksum. `recipes.cooks` defaults to 1. Queries are native SQL in the `@R2dbcRepository` interfaces (`*Queries.kt`); keep their column lists in step with the migrations. Indexes live only in the migration.
 
 `elapsed_*` can be lower than `hands_on_*` when `cooks` > 1, so `recipe_time` checks each pair on its own (`max >= min`, both `>= 0`).
 

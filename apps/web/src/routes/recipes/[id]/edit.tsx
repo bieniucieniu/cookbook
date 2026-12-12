@@ -8,7 +8,7 @@ import { createMemo, Show } from "solid-js";
 
 export const route = {
   preload: ({ params }) => {
-    void Recipes.getRecipe(params.id ?? "");
+    void Recipes.getRecipe(Number(params.id));
     preloadEditor();
   },
 } satisfies RouteDefinition;
@@ -26,7 +26,7 @@ export default function EditRecipePage() {
 
 function Editor(props: { id: string }) {
   const [step, selectStep] = useEditorStep();
-  const draft = createMemo(async () => detailToDraft(await Recipes.getRecipe(props.id)));
+  const draft = createMemo(async () => detailToDraft(await Recipes.getRecipe(Number(props.id))));
   // Not keyed: the editor takes the draft once, as its starting point, and stays mounted when the
   // recipe revalidates (every write does).
   return (

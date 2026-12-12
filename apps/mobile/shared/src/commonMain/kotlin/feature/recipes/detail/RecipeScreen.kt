@@ -75,7 +75,7 @@ import org.koin.compose.koinInject
  */
 @Composable
 fun RecipeScreen(
-    id: Int,
+    id: Long,
     onBack: (() -> Unit)?,
     onCook: (String?) -> Unit,
     onEdit: () -> Unit,
@@ -148,7 +148,7 @@ fun RecipeScreen(
 }
 
 @Composable
-private fun RecipeHeader(view: RecipeView, photoUrl: (Int) -> String) {
+private fun RecipeHeader(view: RecipeView, photoUrl: (Long) -> String) {
     val detail = view.detail
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         detail.photos?.firstOrNull()?.let { photo ->

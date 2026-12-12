@@ -7,16 +7,17 @@ plugins {
     alias(libs.plugins.composeMultiplatform) apply false
     alias(libs.plugins.composeCompiler) apply false
     alias(libs.plugins.openapiGenerator) apply false
+    alias(libs.plugins.kotlinJvm) apply false
+    alias(libs.plugins.kotlinAllopen) apply false
+    alias(libs.plugins.ksp) apply false
+    alias(libs.plugins.micronautApplication) apply false
+    alias(libs.plugins.shadow) apply false
 }
 
 tasks.register("test") {
     group = "verification"
-    description = "Run native tests in all modules (api-client on the iOS simulator when mobile modules are included)"
-    dependsOn(
-        ":packages:workos:nativeTest",
-        ":packages:s3:nativeTest",
-        ":apps:api:nativeTest",
-    )
+    description = "Run the API tests (and api-client / mobile on the iOS simulator when mobile modules are included)"
+    dependsOn(":apps:api:test")
     // Present only when an Android SDK is configured (see settings.gradle.kts).
     if (findProject(":packages:api-client") != null) {
         dependsOn(":packages:api-client:iosSimulatorArm64Test")

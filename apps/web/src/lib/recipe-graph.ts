@@ -1,6 +1,6 @@
-import type { NodeWriteBranchMode, NodeWriteJoinMode } from "@/generated/model";
+import type { GateMode } from "@/generated/model";
 
-export type GraphNode = { key: string; ord: number; branchMode: NodeWriteBranchMode };
+export type GraphNode = { key: string; ord: number; branchMode: GateMode };
 export type GraphEdge = { from: string; to: string };
 
 export type GraphIssue = {
@@ -94,7 +94,7 @@ export type RowMode = "and" | "xor";
  */
 export function rowMode(
   row: { key: string }[],
-  nodes: { key: string; branchMode: NodeWriteBranchMode }[],
+  nodes: { key: string; branchMode: GateMode }[],
   edges: GraphEdge[]
 ): RowMode {
   const parent = edges.find((edge) => edge.to === row[0]?.key)?.from;
@@ -141,16 +141,16 @@ function splitFor(
 export function deriveModes(
   nodes: GraphNode[],
   edges: GraphEdge[]
-): Map<string, { branchMode: NodeWriteBranchMode; joinMode: NodeWriteJoinMode }> {
+): Map<string, { branchMode: GateMode; joinMode: GateMode }> {
   const keys = nodes.map((node) => node.key);
   const { next, prev } = adjacency(keys, edges);
   const { rank } = ranks(keys, edges);
   const chosen = new Map(nodes.map((node) => [node.key, node.branchMode]));
-  const modes = new Map<string, { branchMode: NodeWriteBranchMode; joinMode: NodeWriteJoinMode }>();
+  const modes = new Map<string, { branchMode: GateMode; joinMode: GateMode }>();
   for (const key of keys) {
     const out = next.get(key)?.length ?? 0;
     const picked = chosen.get(key);
-    const branchMode: NodeWriteBranchMode = out > 1 ? (picked === "xor" ? "xor" : "and") : "none";
+    const branchMode: GateMode = out > 1 ? (picked === "xor" ? "xor" : "and") : "none";
     modes.set(key, { branchMode, joinMode: "none" });
   }
   for (const key of keys) {
@@ -238,7 +238,7 @@ export const relationLabel: Record<Relation, string> = {
   parallel: "Alongside",
 };
 
-export const relationMode: Record<Exclude<Relation, "next">, NodeWriteBranchMode> = {
+export const relationMode: Record<Exclude<Relation, "next">, GateMode> = {
   alt: "xor",
   parallel: "and",
 };
@@ -320,9 +320,9 @@ export function attachEdges(
   anchor: string | undefined,
   nodes: GraphNode[],
   edges: GraphEdge[]
-): { edges: GraphEdge[]; modes: Map<string, NodeWriteBranchMode> } {
+): { edges: GraphEdge[]; modes: Map<string, GateMode> } {
   const keys = nodes.map((node) => node.key);
-  const modes = new Map<string, NodeWriteBranchMode>();
+  const modes = new Map<string, GateMode>();
   const result = edges.filter((edge) => edge.from !== key && edge.to !== key);
   const add = (from: string, to: string) => {
     if (from !== to && !result.some((edge) => edge.from === from && edge.to === to)) {

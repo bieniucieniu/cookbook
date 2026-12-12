@@ -37,6 +37,12 @@ import { customInstance } from '../../mutator.ts';
  *   revalidate([Tools.listPets.key, Tools.showPetById.keyFor("pet-123", 1)]);
  */
 export const Tools = {
+  listTools: query(async () => {
+    return customInstance<Tool[]>({
+      url: `/api/v1/tools`,
+      method: 'GET'
+    });
+  }, "listTools"),
   createTool: action(async (namedWrite: NamedWrite,) => {
     return customInstance<Tool>({
       url: `/api/v1/tools`,
@@ -45,13 +51,13 @@ export const Tools = {
       data: namedWrite
     });
   }, "createTool"),
-  listTools: query(async () => {
-    return customInstance<Tool[]>({
-      url: `/api/v1/tools`,
+  getTool: query(async (id: number,) => {
+    return customInstance<Tool>({
+      url: `/api/v1/tools/${id}`,
       method: 'GET'
     });
-  }, "listTools"),
-  updateTool: action(async (id: string,
+  }, "getTool"),
+  updateTool: action(async (id: number,
     namedWrite: NamedWrite,) => {
     return customInstance<Tool>({
       url: `/api/v1/tools/${id}`,
@@ -60,19 +66,13 @@ export const Tools = {
       data: namedWrite
     });
   }, "updateTool"),
-  deleteTool: action(async (id: string,) => {
+  deleteTool: action(async (id: number,) => {
     return customInstance<void>({
       url: `/api/v1/tools/${id}`,
       method: 'DELETE'
     });
   }, "deleteTool"),
-  getTool: query(async (id: string,) => {
-    return customInstance<Tool>({
-      url: `/api/v1/tools/${id}`,
-      method: 'GET'
-    });
-  }, "getTool"),
-  replaceToolAlts: action(async (id: string,
+  replaceToolAlts: action(async (id: number,
     toolAltSet: ToolAltSet,) => {
     return customInstance<Tool>({
       url: `/api/v1/tools/${id}/alts`,

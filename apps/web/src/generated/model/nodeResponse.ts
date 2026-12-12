@@ -4,10 +4,9 @@
  * Cookbook API
  * OpenAPI spec version: 1.0.0
  */
+import type { GateMode } from './gateMode.ts';
 import type { NodeIngredientResponse } from './nodeIngredientResponse.ts';
-import type { NodeResponseBranchMode } from './nodeResponseBranchMode.ts';
 import type { NodeResponseIngredientMap } from './nodeResponseIngredientMap.ts';
-import type { NodeResponseJoinMode } from './nodeResponseJoinMode.ts';
 import type { NodeToolResponse } from './nodeToolResponse.ts';
 import type { SpanResponse } from './spanResponse.ts';
 
@@ -16,8 +15,8 @@ export interface NodeResponse {
   key: string;
   title: string;
   body: string;
-  branchMode: NodeResponseBranchMode;
-  joinMode: NodeResponseJoinMode;
+  branchMode: GateMode;
+  joinMode: GateMode;
   repeatMin: number;
   repeatMax: number;
   ord: number;

@@ -1,6 +1,6 @@
 package com.bieniucieniu.cookbook.api
 
-import com.bieniucieniu.cookbook.api.client.models.RecipeListItem
+import com.bieniucieniu.cookbook.api.client.models.RecipeVisibility
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -38,7 +38,7 @@ class CookbookApiTest {
         val recipes = response.body()
         assertEquals(1, recipes.size)
         assertEquals("Pancakes", recipes.single().title)
-        assertEquals(RecipeListItem.Visibility.PUBLIC, recipes.single().visibility)
+        assertEquals(RecipeVisibility.Public, recipes.single().visibility)
         client.close()
     }
 }

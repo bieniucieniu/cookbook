@@ -81,10 +81,10 @@ import org.koin.core.parameter.parametersOf
  */
 @Composable
 fun EditorScreen(
-    id: Int?,
+    id: Long?,
     onClose: () -> Unit,
-    onSaved: (Int) -> Unit,
-    onSettings: (Int) -> Unit,
+    onSaved: (Long) -> Unit,
+    onSettings: (Long) -> Unit,
     viewModel: EditorViewModel = koinViewModel(key = "editor-${id ?: "new"}") { parametersOf(id) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()

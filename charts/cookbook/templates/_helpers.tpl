@@ -74,7 +74,6 @@ app.kubernetes.io/component: {{ .component }}
 {{- define "cookbook.api.env" -}}
 {{- $url := include "cookbook.publicUrl" . }}
 {{- $env := deepCopy .Values.api.env }}
-{{- $_ := set $env "DATABASE_MIGRATIONS" (default "/app/db/migrations" $env.DATABASE_MIGRATIONS) }}
 {{- if $url }}
 {{- $_ := set $env "WORKOS_REDIRECT_URI" (default (printf "%s/api/v1/auth/callback" $url) $env.WORKOS_REDIRECT_URI) }}
 {{- $_ := set $env "WORKOS_MOBILE_REDIRECT_URI" (default (printf "%s/api/v1/auth/mobile/callback" $url) $env.WORKOS_MOBILE_REDIRECT_URI) }}

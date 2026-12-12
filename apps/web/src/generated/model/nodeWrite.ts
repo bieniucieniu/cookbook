@@ -4,22 +4,21 @@
  * Cookbook API
  * OpenAPI spec version: 1.0.0
  */
+import type { GateMode } from './gateMode.ts';
 import type { NodeIngredientWrite } from './nodeIngredientWrite.ts';
 import type { NodeToolWrite } from './nodeToolWrite.ts';
-import type { NodeWriteBranchMode } from './nodeWriteBranchMode.ts';
-import type { NodeWriteJoinMode } from './nodeWriteJoinMode.ts';
 import type { SpanWrite } from './spanWrite.ts';
 
 export interface NodeWrite {
   key: string;
   title: string;
-  body?: string;
-  branchMode?: NodeWriteBranchMode;
-  joinMode?: NodeWriteJoinMode;
-  repeatMin?: number;
-  repeatMax?: number;
-  ord?: number;
-  spans?: SpanWrite[];
-  ingredients?: NodeIngredientWrite[];
-  tools?: NodeToolWrite[];
+  body: string;
+  branchMode: GateMode;
+  joinMode: GateMode;
+  repeatMin: number;
+  repeatMax: number;
+  ord: number;
+  spans: SpanWrite[];
+  ingredients: NodeIngredientWrite[];
+  tools: NodeToolWrite[];
 }

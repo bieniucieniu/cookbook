@@ -45,8 +45,8 @@ formData.append(`file`, photoUpload.file);
       data: formData
     });
   }, "uploadPhoto"),
-  getPhoto: query(async (id: string,) => {
-    return customInstance<void>({
+  getPhoto: query(async (id: number,) => {
+    return customInstance<Blob>({
       url: `/api/v1/photos/${id}`,
       method: 'GET'
     });

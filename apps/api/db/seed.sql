@@ -1,5 +1,5 @@
 -- Dev seed. Run `seed` (devenv script) against the running dev Postgres; safe to rerun.
--- SQL mirror of features/seed/Seed.kt without the photo (that one needs S3; use `gradle :apps:api:seed`).
+-- The only seed: the API has no seed command. Recipes have no photos (upload one through the app).
 -- Recipe facts and time are what RecipeService computes on save for this graph (docs/recipes.md).
 
 begin;

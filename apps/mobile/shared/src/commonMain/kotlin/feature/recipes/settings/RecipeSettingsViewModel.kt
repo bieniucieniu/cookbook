@@ -23,7 +23,7 @@ data class ShareState(val grants: List<RecipeGrant>? = null, val loading: Boolea
 
 /** Recipe settings: the title, visibility, who it is shared with, and delete. */
 class RecipeSettingsViewModel(
-    private val id: Int,
+    private val id: Long,
     private val repository: RecipeRepository,
     private val messenger: Messenger,
 ) : ViewModel() {
@@ -67,7 +67,7 @@ class RecipeSettingsViewModel(
         }
     }
 
-    fun revoke(userId: Int) {
+    fun revoke(userId: Long) {
         viewModelScope.launch {
             try {
                 repository.revoke(id, userId)

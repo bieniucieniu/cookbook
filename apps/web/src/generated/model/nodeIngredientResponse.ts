@@ -13,6 +13,6 @@ export interface NodeIngredientResponse {
   qty?: number | null;
   /** @nullable */
   unit?: string | null;
-  optional?: boolean;
-  alts?: IngredientSwapResponse[];
+  optional: boolean;
+  alts: IngredientSwapResponse[];
 }

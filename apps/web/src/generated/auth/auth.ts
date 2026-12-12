@@ -13,7 +13,10 @@ import {
 } from '../../mutator.ts';
 
 import type {
-  MeResponse
+  MeResponse,
+  MobileLoginParams,
+  MobileTokenRequest,
+  MobileTokenResponse
 } from '../model';
 
 import { customInstance } from '../../mutator.ts';
@@ -36,6 +39,15 @@ import { customInstance } from '../../mutator.ts';
  */
 export const Auth = {
 /**
+ * Exchange the AuthKit code and start a local session.
+ */
+  authCallback: query(async () => {
+    return customInstance<unknown>({
+      url: `/api/v1/auth/callback`,
+      method: 'GET'
+    });
+  }, "authCallback"),
+/**
  * Redirect to WorkOS AuthKit.
  */
   login: query(async () => {
@@ -45,21 +57,6 @@ export const Auth = {
     });
   }, "login"),
 /**
- * Exchange the AuthKit code and start a local session.
- */
-  authCallback: query(async () => {
-    return customInstance<unknown>({
-      url: `/api/v1/auth/callback`,
-      method: 'GET'
-    });
-  }, "authCallback"),
-  currentUser: query(async () => {
-    return customInstance<MeResponse>({
-      url: `/api/v1/auth/me`,
-      method: 'GET'
-    });
-  }, "currentUser"),
-/**
  * Delete the local session and redirect.
  */
   logout: action(async () => {
@@ -68,4 +65,49 @@ export const Auth = {
       method: 'POST'
     });
   }, "logout"),
+  currentUser: query(async () => {
+    return customInstance<MeResponse>({
+      url: `/api/v1/auth/me`,
+      method: 'GET'
+    });
+  }, "currentUser"),
+/**
+ * Exchange the AuthKit code and redirect to cookbook://auth with a one-time code.
+ */
+  mobileAuthCallback: query(async () => {
+    return customInstance<unknown>({
+      url: `/api/v1/auth/mobile/callback`,
+      method: 'GET'
+    });
+  }, "mobileAuthCallback"),
+/**
+ * Start a native app login in the system browser. Query `code_challenge` is the app's S256 PKCE challenge (base64url SHA-256 of its code verifier). Redirects to WorkOS AuthKit.
+ */
+  mobileLogin: query(async (params?: MobileLoginParams,) => {
+    return customInstance<unknown>({
+      url: `/api/v1/auth/mobile/login`,
+      method: 'GET',
+      params
+    });
+  }, "mobileLogin"),
+/**
+ * Delete the bearer session.
+ */
+  mobileLogout: action(async () => {
+    return customInstance<void>({
+      url: `/api/v1/auth/mobile/logout`,
+      method: 'POST'
+    });
+  }, "mobileLogout"),
+/**
+ * Trade the one-time code and the app's code verifier for a bearer session token.
+ */
+  mobileToken: action(async (mobileTokenRequest: MobileTokenRequest,) => {
+    return customInstance<MobileTokenResponse>({
+      url: `/api/v1/auth/mobile/token`,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      data: mobileTokenRequest
+    });
+  }, "mobileToken"),
 };

@@ -50,9 +50,10 @@ api:
   #  S3_SECRET_KEY: ""
   extraEnv: []
   resources:
+    # JVM (Micronaut): the heap is 75% of the limit (MaxRAMPercentage in the image).
     requests:
       cpu: 100m
-      memory: 128Mi
+      memory: 256Mi
     limits:
       memory: 512Mi
   podAnnotations: {}

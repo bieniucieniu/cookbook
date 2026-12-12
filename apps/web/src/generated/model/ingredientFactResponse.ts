@@ -4,9 +4,9 @@
  * Cookbook API
  * OpenAPI spec version: 1.0.0
  */
-import type { IngredientFactResponsePresence } from './ingredientFactResponsePresence.ts';
+import type { Presence } from './presence.ts';
 
 export interface IngredientFactResponse {
   ingredientId: number;
-  presence: IngredientFactResponsePresence;
+  presence: Presence;
 }

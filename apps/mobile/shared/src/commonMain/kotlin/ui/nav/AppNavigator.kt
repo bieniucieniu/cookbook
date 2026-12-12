@@ -11,20 +11,20 @@ interface AppNavigator {
     fun back()
 
     /** The recipes home, with [id] open in the detail pane (null: just the list). Clears what was above it. */
-    fun recipes(id: Int? = null)
+    fun recipes(id: Long? = null)
 
     /** Cook mode for [id], at [step] (null: the first step). */
-    fun cook(id: Int, step: String? = null)
+    fun cook(id: Long, step: String? = null)
 
     /** Back from cook mode to the recipe it was opened from. */
-    fun leaveCook(id: Int)
+    fun leaveCook(id: Long)
 
     fun newRecipe()
 
-    fun editRecipe(id: Int)
+    fun editRecipe(id: Long)
 
     /** Collaborators and delete for a recipe the user owns. */
-    fun recipeSettings(id: Int)
+    fun recipeSettings(id: Long)
 
     /** App settings: account, theme, text size. */
     fun settings()

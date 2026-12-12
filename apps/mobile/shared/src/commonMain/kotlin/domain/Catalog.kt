@@ -1,7 +1,7 @@
 package com.bieniucieniu.cookbook.mobile.domain
 
 /** Port of the pure parts of `apps/web/src/lib/catalog.ts`. */
-data class CatalogItem(val id: Int, val slug: String, val name: String)
+data class CatalogItem(val id: Long, val slug: String, val name: String)
 
 /** The ingredient and tool dictionaries, for turning ids into names. */
 data class Catalog(val ingredients: List<CatalogItem> = emptyList(), val tools: List<CatalogItem> = emptyList()) {
@@ -10,7 +10,7 @@ data class Catalog(val ingredients: List<CatalogItem> = emptyList(), val tools: 
 
     fun items(kind: ItemKind): List<CatalogItem> = if (kind == ItemKind.Ingredient) ingredients else tools
 
-    fun name(kind: ItemKind, id: Int): String =
+    fun name(kind: ItemKind, id: Long): String =
         (if (kind == ItemKind.Ingredient) ingredientNames else toolNames)[id] ?: "#$id"
 }
 

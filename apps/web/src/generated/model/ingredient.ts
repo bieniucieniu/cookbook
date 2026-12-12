@@ -7,9 +7,9 @@
 import type { IngredientAlt } from './ingredientAlt.ts';
 
 export interface Ingredient {
-  id?: number;
+  id: number;
   slug: string;
   name: string;
-  allergenIds?: number[];
-  alts?: IngredientAlt[];
+  allergenIds: number[];
+  alts: IngredientAlt[];
 }

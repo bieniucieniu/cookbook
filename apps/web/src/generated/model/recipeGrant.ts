@@ -4,10 +4,10 @@
  * Cookbook API
  * OpenAPI spec version: 1.0.0
  */
-import type { RecipeGrantPermission } from './recipeGrantPermission.ts';
+import type { RecipePermission } from './recipePermission.ts';
 
 export interface RecipeGrant {
   userId: number;
   email: string;
-  permission: RecipeGrantPermission;
+  permission: RecipePermission;
 }

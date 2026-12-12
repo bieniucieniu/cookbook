@@ -82,7 +82,7 @@ import kotlinx.datetime.toLocalDateTime
  */
 @Composable
 fun CookScreen(
-    id: Int,
+    id: Long,
     step: String?,
     onBack: () -> Unit,
     onList: () -> Unit,
@@ -274,7 +274,7 @@ private fun StepComments(step: String, comments: List<CommentResponse>, viewMode
 }
 
 /** Epoch seconds as a short date and time in the device's time zone. */
-private fun formatDate(epochSeconds: Int): String {
+private fun formatDate(epochSeconds: Long): String {
     val local = Instant.fromEpochSeconds(epochSeconds.toLong()).toLocalDateTime(TimeZone.currentSystemDefault())
     fun two(n: Int) = n.toString().padStart(2, '0')
     return "${local.year}-${two(local.month.number)}-${two(local.day)} ${two(local.hour)}:${two(local.minute)}"

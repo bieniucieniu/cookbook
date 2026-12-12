@@ -11,7 +11,7 @@ import {
   type TablerIcon,
 } from "@/components/icons";
 import { IconButton } from "@/components/m3/icon-button";
-import type { SpanWriteKind } from "@/generated/model";
+import type { SpanKind } from "@/generated/model";
 import type { RowMode } from "@/lib/recipe-graph";
 import { formatAmount, formatDuration } from "@/lib/units";
 import { cn } from "@/lib/utils";
@@ -148,12 +148,12 @@ export function ItemChip(props: ChipProps) {
   );
 }
 
-export const spanIcon: Record<SpanWriteKind, TablerIcon> = {
+export const spanIcon: Record<SpanKind, TablerIcon> = {
   active: IconHandStop,
   wait: IconHourglass,
 };
 
-export const spanLabel: Record<SpanWriteKind, string> = {
+export const spanLabel: Record<SpanKind, string> = {
   active: "Hands on",
   wait: "Wait",
 };
@@ -161,7 +161,7 @@ export const spanLabel: Record<SpanWriteKind, string> = {
 /** Active and wait differ by icon and border style, not by colour alone. `play` marks a timer start. */
 export function SpanBadge(
   props: JSX.ButtonHTMLAttributes<HTMLButtonElement> & {
-    kind: SpanWriteKind;
+    kind: SpanKind;
     seconds: number;
     static?: boolean;
     /** Trailing play icon, for a badge that starts a timer. */

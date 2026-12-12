@@ -88,11 +88,11 @@ import kotlinx.coroutines.launch
 
 /** What a bottom sheet is editing. Stands in for the web's popovers. */
 private sealed interface Sheet {
-    data class Ingredient(val id: Int) : Sheet
-    data class IngredientAlt(val id: Int, val alt: Int) : Sheet
-    data class Tool(val id: Int) : Sheet
+    data class Ingredient(val id: Long) : Sheet
+    data class IngredientAlt(val id: Long, val alt: Long) : Sheet
+    data class Tool(val id: Long) : Sheet
     data class Span(val index: Int) : Sheet
-    data class Pick(val kind: ItemKind, val swapFor: Int? = null) : Sheet
+    data class Pick(val kind: ItemKind, val swapFor: Long? = null) : Sheet
 }
 
 /** The web's `StepEditor`: one step's title, placement, items, time, and note. */

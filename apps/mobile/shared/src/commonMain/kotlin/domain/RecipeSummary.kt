@@ -5,12 +5,12 @@ enum class ItemKind { Ingredient, Tool }
 
 data class SummaryAmount(val qty: Double?, val unit: String?)
 
-data class SummarySwap(val id: Int, val ratio: Double, val note: String, val stepKeys: List<String>)
+data class SummarySwap(val id: Long, val ratio: Double, val note: String, val stepKeys: List<String>)
 
 /** One recipe-level line. Mirrors `RecipeDetail.summary` on the API (docs/recipes.md). */
 data class SummaryLine(
     val kind: ItemKind,
-    val id: Int,
+    val id: Long,
     val amounts: List<SummaryAmount>,
     val optional: Boolean,
     /** Optional in some steps and required in others. Save is blocked. */
@@ -25,11 +25,11 @@ data class SummaryLine(
 
 data class RecipeSummary(val ingredients: List<SummaryLine>, val tools: List<SummaryLine>)
 
-private data class SwapUse(val id: Int, val ratio: Double, val note: String)
+private data class SwapUse(val id: Long, val ratio: Double, val note: String)
 
 private data class Use(
     val stepKey: String,
-    val id: Int,
+    val id: Long,
     val qty: Double?,
     val unit: String?,
     val optional: Boolean,
@@ -38,7 +38,7 @@ private data class Use(
 
 private fun line(kind: ItemKind, uses: List<Use>, armSteps: Set<String>): SummaryLine {
     val amounts = LinkedHashMap<String, SummaryAmount>()
-    val alts = LinkedHashMap<Int, SummarySwap>()
+    val alts = LinkedHashMap<Long, SummarySwap>()
     for (use in uses) {
         val unit = use.unit?.trim()?.takeIf { it.isNotEmpty() }
         val slot = unit.orEmpty()

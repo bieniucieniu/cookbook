@@ -68,7 +68,7 @@ export function StepComments(props: {
                     disabled={removing()}
                     onClick={() => {
                       void remove("delete the comment", () =>
-                        Recipes.deleteRecipeComment(props.recipeId, String(comment.id))
+                        Recipes.deleteRecipeComment(Number(props.recipeId), comment.id)
                       );
                     }}
                   >
@@ -87,7 +87,10 @@ export function StepComments(props: {
               const text = body().trim();
               if (!text) return;
               void post("post the comment", () =>
-                Recipes.createRecipeComment(props.recipeId, { stepKey: props.stepKey, body: text })
+                Recipes.createRecipeComment(Number(props.recipeId), {
+                  stepKey: props.stepKey,
+                  body: text,
+                })
               ).then((posted) => {
                 if (posted) setBody("");
               });
