@@ -7,5 +7,5 @@
 
 export interface ToolSwapWrite {
   altToolId: number;
-  note?: string;
+  note: string;
 }

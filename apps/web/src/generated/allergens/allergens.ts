@@ -36,6 +36,12 @@ import { customInstance } from '../../mutator.ts';
  *   revalidate([Allergens.listPets.key, Allergens.showPetById.keyFor("pet-123", 1)]);
  */
 export const Allergens = {
+  listAllergens: query(async () => {
+    return customInstance<Allergen[]>({
+      url: `/api/v1/allergens`,
+      method: 'GET'
+    });
+  }, "listAllergens"),
   createAllergen: action(async (namedWrite: NamedWrite,) => {
     return customInstance<Allergen>({
       url: `/api/v1/allergens`,
@@ -44,13 +50,13 @@ export const Allergens = {
       data: namedWrite
     });
   }, "createAllergen"),
-  listAllergens: query(async () => {
-    return customInstance<Allergen[]>({
-      url: `/api/v1/allergens`,
+  getAllergen: query(async (id: number,) => {
+    return customInstance<Allergen>({
+      url: `/api/v1/allergens/${id}`,
       method: 'GET'
     });
-  }, "listAllergens"),
-  updateAllergen: action(async (id: string,
+  }, "getAllergen"),
+  updateAllergen: action(async (id: number,
     namedWrite: NamedWrite,) => {
     return customInstance<Allergen>({
       url: `/api/v1/allergens/${id}`,
@@ -59,16 +65,10 @@ export const Allergens = {
       data: namedWrite
     });
   }, "updateAllergen"),
-  deleteAllergen: action(async (id: string,) => {
+  deleteAllergen: action(async (id: number,) => {
     return customInstance<void>({
       url: `/api/v1/allergens/${id}`,
       method: 'DELETE'
     });
   }, "deleteAllergen"),
-  getAllergen: query(async (id: string,) => {
-    return customInstance<Allergen>({
-      url: `/api/v1/allergens/${id}`,
-      method: 'GET'
-    });
-  }, "getAllergen"),
 };

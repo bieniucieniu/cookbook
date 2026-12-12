@@ -4,9 +4,9 @@
  * Cookbook API
  * OpenAPI spec version: 1.0.0
  */
-import type { GrantWritePermission } from './grantWritePermission.ts';
+import type { RecipePermission } from './recipePermission.ts';
 
 export interface GrantWrite {
   email: string;
-  permission: GrantWritePermission;
+  permission: RecipePermission;
 }

@@ -4,10 +4,10 @@
  * Cookbook API
  * OpenAPI spec version: 1.0.0
  */
-import type { SpanWriteKind } from './spanWriteKind.ts';
+import type { SpanKind } from './spanKind.ts';
 
 export interface SpanWrite {
   ord: number;
-  kind: SpanWriteKind;
+  kind: SpanKind;
   seconds: number;
 }

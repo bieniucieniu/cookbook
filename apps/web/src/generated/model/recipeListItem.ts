@@ -4,7 +4,7 @@
  * Cookbook API
  * OpenAPI spec version: 1.0.0
  */
-import type { RecipeListItemVisibility } from './recipeListItemVisibility.ts';
+import type { RecipeVisibility } from './recipeVisibility.ts';
 
 export interface RecipeListItem {
   id: number;
@@ -12,7 +12,7 @@ export interface RecipeListItem {
   cooks: number;
   /** @nullable */
   ownerId?: number | null;
-  visibility: RecipeListItemVisibility;
+  visibility: RecipeVisibility;
   handsOnMinSeconds: number;
   handsOnMaxSeconds: number;
   elapsedMinSeconds: number;

@@ -37,7 +37,7 @@ class Prefs(private val cache: Cache, private val scope: CoroutineScope) {
     fun setSideBySide(on: Boolean) = scope.launch { cache.setPref(SIDE_BY_SIDE, on.toString()) }
 
     /** Editor autosave, keyed `draft:<id|new>` like the web's localStorage key. */
-    suspend fun draft(recipeId: Int?): RecipeDraft? = cache.pref(draftKey(recipeId)).first()?.let {
+    suspend fun draft(recipeId: Long?): RecipeDraft? = cache.pref(draftKey(recipeId)).first()?.let {
         try {
             CookbookJson.decodeFromString(RecipeDraft.serializer(), it)
         } catch (_: Exception) {
@@ -45,10 +45,10 @@ class Prefs(private val cache: Cache, private val scope: CoroutineScope) {
         }
     }
 
-    suspend fun saveDraft(recipeId: Int?, draft: RecipeDraft?) =
+    suspend fun saveDraft(recipeId: Long?, draft: RecipeDraft?) =
         cache.setPref(draftKey(recipeId), draft?.let { CookbookJson.encodeToString(RecipeDraft.serializer(), it) })
 
-    private fun draftKey(recipeId: Int?) = "draft:${recipeId ?: "new"}"
+    private fun draftKey(recipeId: Long?) = "draft:${recipeId ?: "new"}"
 
     private companion object {
         const val THEME = "theme"

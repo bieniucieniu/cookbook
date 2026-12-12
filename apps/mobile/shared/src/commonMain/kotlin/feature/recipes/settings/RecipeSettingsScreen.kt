@@ -57,7 +57,7 @@ import org.koin.core.parameter.parametersOf
  */
 @Composable
 fun RecipeSettingsScreen(
-    id: Int,
+    id: Long,
     onBack: () -> Unit,
     onDeleted: () -> Unit,
     viewModel: RecipeSettingsViewModel = koinViewModel(key = "recipe-settings-$id") { parametersOf(id) },

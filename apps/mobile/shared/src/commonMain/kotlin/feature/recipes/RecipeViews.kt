@@ -52,7 +52,7 @@ import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import com.bieniucieniu.cookbook.mobile.ui.theme.emphasized
 
 /** Check-mark keys: one per ingredient or tool, recipe-wide for the aside, per step in cook mode. */
-fun itemKey(kind: ItemKind, id: Int, step: String? = null) = "${kind.name}:$id${step?.let { ":$it" } ?: ""}"
+fun itemKey(kind: ItemKind, id: Long, step: String? = null) = "${kind.name}:$id${step?.let { ":$it" } ?: ""}"
 
 /** Everything a step view needs from its recipe. */
 class StepContext(

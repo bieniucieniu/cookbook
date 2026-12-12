@@ -10,6 +10,10 @@ import com.bieniucieniu.cookbook.api.client.models.RecipeDetail
 import com.bieniucieniu.cookbook.api.client.models.RecipeWrite
 import com.bieniucieniu.cookbook.api.client.models.SpanWrite
 import com.bieniucieniu.cookbook.api.client.models.ToolSwapWrite
+import com.bieniucieniu.cookbook.api.client.models.GateMode as ApiGateMode
+import com.bieniucieniu.cookbook.api.client.models.RecipeVisibility as ApiVisibility
+import com.bieniucieniu.cookbook.api.client.models.SpanKind as ApiSpanKind
+import com.bieniucieniu.cookbook.api.client.models.ToolHold as ApiToolHold
 import kotlinx.serialization.Serializable
 
 /** Port of `apps/web/src/lib/recipe-draft.ts`, as immutable values. Serializable for autosave. */
@@ -25,11 +29,11 @@ enum class Visibility { Public, Private }
 data class DraftSpan(val kind: SpanKind, val seconds: Int)
 
 @Serializable
-data class DraftIngredientAlt(val altIngredientId: Int, val ratio: Double = 1.0, val note: String = "")
+data class DraftIngredientAlt(val altIngredientId: Long, val ratio: Double = 1.0, val note: String = "")
 
 @Serializable
 data class DraftIngredient(
-    val ingredientId: Int,
+    val ingredientId: Long,
     val qty: Double? = null,
     val unit: String? = null,
     val optional: Boolean = false,
@@ -37,11 +41,11 @@ data class DraftIngredient(
 )
 
 @Serializable
-data class DraftToolAlt(val altToolId: Int, val note: String = "")
+data class DraftToolAlt(val altToolId: Long, val note: String = "")
 
 @Serializable
 data class DraftTool(
-    val toolId: Int,
+    val toolId: Long,
     val optional: Boolean = false,
     val hold: ToolHold = ToolHold.Active,
     val alts: List<DraftToolAlt> = emptyList(),
@@ -66,7 +70,7 @@ data class DraftNode(
 data class DraftEdge(override val from: String, override val to: String, val label: String = "") : GraphEdge
 
 @Serializable
-data class DraftPhoto(val id: Int, val alt: String = "")
+data class DraftPhoto(val id: Long, val alt: String = "")
 
 @Serializable
 data class RecipeDraft(
@@ -147,15 +151,15 @@ fun detailToDraft(recipe: RecipeDetail): RecipeDraft {
 }
 
 private fun BranchMode.nodeBranch() = when (this) {
-    BranchMode.None -> NodeWrite.BranchMode.NONE
-    BranchMode.And -> NodeWrite.BranchMode.AND
-    BranchMode.Xor -> NodeWrite.BranchMode.XOR
+    BranchMode.None -> ApiGateMode.None
+    BranchMode.And -> ApiGateMode.And
+    BranchMode.Xor -> ApiGateMode.Xor
 }
 
 private fun BranchMode.nodeJoin() = when (this) {
-    BranchMode.None -> NodeWrite.JoinMode.NONE
-    BranchMode.And -> NodeWrite.JoinMode.AND
-    BranchMode.Xor -> NodeWrite.JoinMode.XOR
+    BranchMode.None -> ApiGateMode.None
+    BranchMode.And -> ApiGateMode.And
+    BranchMode.Xor -> ApiGateMode.Xor
 }
 
 fun draftToWrite(draft: RecipeDraft): RecipeWrite {
@@ -166,7 +170,7 @@ fun draftToWrite(draft: RecipeDraft): RecipeWrite {
         description = draft.description,
         notes = draft.notes,
         cooks = draft.cooks,
-        visibility = if (draft.visibility == Visibility.Private) RecipeWrite.Visibility.PRIVATE else RecipeWrite.Visibility.PUBLIC,
+        visibility = if (draft.visibility == Visibility.Private) ApiVisibility.Private else ApiVisibility.Public,
         nodes = draft.nodes.mapIndexed { index, node ->
             val mode = modes[node.key]
             NodeWrite(
@@ -179,7 +183,7 @@ fun draftToWrite(draft: RecipeDraft): RecipeWrite {
                 repeatMax = node.repeatMax,
                 ord = index,
                 spans = node.spans.mapIndexed { ord, span ->
-                    SpanWrite(ord, if (span.kind == SpanKind.Wait) SpanWrite.Kind.WAIT else SpanWrite.Kind.ACTIVE, span.seconds)
+                    SpanWrite(ord, if (span.kind == SpanKind.Wait) ApiSpanKind.Wait else ApiSpanKind.Active, span.seconds)
                 },
                 ingredients = node.ingredients.map { item ->
                     NodeIngredientWrite(
@@ -194,7 +198,7 @@ fun draftToWrite(draft: RecipeDraft): RecipeWrite {
                     NodeToolWrite(
                         toolId = item.toolId,
                         optional = item.optional,
-                        hold = if (item.hold == ToolHold.Span) NodeToolWrite.Hold.SPAN else NodeToolWrite.Hold.ACTIVE,
+                        hold = if (item.hold == ToolHold.Span) ApiToolHold.Span else ApiToolHold.Active,
                         alts = item.alts.map { ToolSwapWrite(it.altToolId, it.note) },
                     )
                 },

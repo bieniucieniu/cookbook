@@ -4,9 +4,9 @@
  * Cookbook API
  * OpenAPI spec version: 1.0.0
  */
-import type { ToolFactResponsePresence } from './toolFactResponsePresence.ts';
+import type { Presence } from './presence.ts';
 
 export interface ToolFactResponse {
   toolId: number;
-  presence: ToolFactResponsePresence;
+  presence: Presence;
 }

@@ -15,7 +15,9 @@ import {
 import type {
   CommentResponse,
   CommentWrite,
+  GetRecipeParams,
   GrantWrite,
+  ListRecipesParams,
   RecipeDetail,
   RecipeGrant,
   RecipeListItem,
@@ -41,6 +43,16 @@ import { customInstance } from '../../mutator.ts';
  *   revalidate([Recipes.listPets.key, Recipes.showPetById.keyFor("pet-123", 1)]);
  */
 export const Recipes = {
+/**
+ * List recipes. Repeat excludeIngredientId, excludeAllergenId, haveIngredientId, haveToolId, and dislikeIngredientId to filter.
+ */
+  listRecipes: query(async (params?: ListRecipesParams,) => {
+    return customInstance<RecipeListItem[]>({
+      url: `/api/v1/recipes`,
+      method: 'GET',
+      params
+    });
+  }, "listRecipes"),
   createRecipe: action(async (recipeWrite: RecipeWrite,) => {
     return customInstance<RecipeDetail>({
       url: `/api/v1/recipes`,
@@ -50,15 +62,17 @@ export const Recipes = {
     });
   }, "createRecipe"),
 /**
- * List recipes. Repeat excludeIngredientId, excludeAllergenId, haveIngredientId, haveToolId, and dislikeIngredientId to filter.
+ * Recipe graph. The same exclusion query params as listRecipes fill avoidNodeIds.
  */
-  listRecipes: query(async () => {
-    return customInstance<RecipeListItem[]>({
-      url: `/api/v1/recipes`,
-      method: 'GET'
+  getRecipe: query(async (id: number,
+    params?: GetRecipeParams,) => {
+    return customInstance<RecipeDetail>({
+      url: `/api/v1/recipes/${id}`,
+      method: 'GET',
+      params
     });
-  }, "listRecipes"),
-  updateRecipe: action(async (id: string,
+  }, "getRecipe"),
+  updateRecipe: action(async (id: number,
     recipeWrite: RecipeWrite,) => {
     return customInstance<RecipeDetail>({
       url: `/api/v1/recipes/${id}`,
@@ -67,44 +81,13 @@ export const Recipes = {
       data: recipeWrite
     });
   }, "updateRecipe"),
-  deleteRecipe: action(async (id: string,) => {
+  deleteRecipe: action(async (id: number,) => {
     return customInstance<void>({
       url: `/api/v1/recipes/${id}`,
       method: 'DELETE'
     });
   }, "deleteRecipe"),
-/**
- * Recipe graph. The same exclusion query params as listRecipes fill avoidNodeIds.
- */
-  getRecipe: query(async (id: string,) => {
-    return customInstance<RecipeDetail>({
-      url: `/api/v1/recipes/${id}`,
-      method: 'GET'
-    });
-  }, "getRecipe"),
-  upsertRecipeGrant: action(async (id: string,
-    grantWrite: GrantWrite,) => {
-    return customInstance<RecipeGrant[]>({
-      url: `/api/v1/recipes/${id}/grants`,
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      data: grantWrite
-    });
-  }, "upsertRecipeGrant"),
-  listRecipeGrants: query(async (id: string,) => {
-    return customInstance<RecipeGrant[]>({
-      url: `/api/v1/recipes/${id}/grants`,
-      method: 'GET'
-    });
-  }, "listRecipeGrants"),
-  deleteRecipeGrant: action(async (id: string,
-    userId: string,) => {
-    return customInstance<void>({
-      url: `/api/v1/recipes/${id}/grants/${userId}`,
-      method: 'DELETE'
-    });
-  }, "deleteRecipeGrant"),
-  createRecipeComment: action(async (id: string,
+  createRecipeComment: action(async (id: number,
     commentWrite: CommentWrite,) => {
     return customInstance<CommentResponse>({
       url: `/api/v1/recipes/${id}/comments`,
@@ -113,11 +96,33 @@ export const Recipes = {
       data: commentWrite
     });
   }, "createRecipeComment"),
-  deleteRecipeComment: action(async (id: string,
-    commentId: string,) => {
+  deleteRecipeComment: action(async (id: number,
+    commentId: number,) => {
     return customInstance<void>({
       url: `/api/v1/recipes/${id}/comments/${commentId}`,
       method: 'DELETE'
     });
   }, "deleteRecipeComment"),
+  listRecipeGrants: query(async (id: number,) => {
+    return customInstance<RecipeGrant[]>({
+      url: `/api/v1/recipes/${id}/grants`,
+      method: 'GET'
+    });
+  }, "listRecipeGrants"),
+  upsertRecipeGrant: action(async (id: number,
+    grantWrite: GrantWrite,) => {
+    return customInstance<RecipeGrant[]>({
+      url: `/api/v1/recipes/${id}/grants`,
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      data: grantWrite
+    });
+  }, "upsertRecipeGrant"),
+  deleteRecipeGrant: action(async (id: number,
+    userId: number,) => {
+    return customInstance<void>({
+      url: `/api/v1/recipes/${id}/grants/${userId}`,
+      method: 'DELETE'
+    });
+  }, "deleteRecipeGrant"),
 };

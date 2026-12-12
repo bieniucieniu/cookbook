@@ -87,17 +87,8 @@ in
         name = "cookbook";
         user = "cookbook";
         pass = "cookbook";
-        # Runs once, as the superuser, when .devenv/state/postgres is created.
-        # SET ROLE so the schema is owned by `cookbook`. The API's migrate() reapplies
-        # every migration on start; every statement in them is `if not exists`.
-        # Seed data is not loaded here; run `seed`.
-        initialSQL = ''
-          \set ON_ERROR_STOP on
-          set role cookbook;
-
-        ''
-        + builtins.readFile ./apps/api/db/migrations/0001_init.sql
-        + builtins.readFile ./apps/api/db/migrations/0002_mobile_auth.sql;
+        # No initialSQL: the API's Flyway migrations create the schema on start (AUTO_MIGRATE).
+        # Seed data is not loaded here; run `seed` after the API has started once.
       }
     ];
   };
@@ -150,13 +141,11 @@ in
           ];
           exec = /* bash */ ''
             set -eu
-            unset DEVELOPER_DIR
-            unset SDKROOT
             # devenv moves Postgres to a free port (PGPORT) when 5432 is taken; the API's
             # default URL is fixed to 5432, so pass the real one unless DATABASE_URL is set.
             export DATABASE_URL="''${DATABASE_URL:-postgresql://127.0.0.1:''${PGPORT:-5432}/cookbook}"
             cd "${root}"
-            exec gradle :apps:api:runDebugExecutableNative
+            exec gradle :apps:api:run -Pcookbook.mobile=false
           '';
           ready = {
             http.get = {

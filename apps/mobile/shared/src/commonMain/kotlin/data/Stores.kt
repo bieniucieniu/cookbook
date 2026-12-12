@@ -107,9 +107,9 @@ class Stores(private val api: CookbookApi, private val cache: Cache) {
             api.recipes.listRecipes().bodyOrThrow()
         }
 
-    val recipe: Store<Int, Cached<RecipeDetail>> =
+    val recipe: Store<Long, Cached<RecipeDetail>> =
         store("recipe", RecipeDetail.serializer(), 5.minutes, { it.toString() }) { id ->
-            api.recipes.getRecipe(id.toString()).bodyOrThrow()
+            api.recipes.getRecipe(id).bodyOrThrow()
         }
 
     val ingredients: Store<Unit, Cached<List<Ingredient>>> =

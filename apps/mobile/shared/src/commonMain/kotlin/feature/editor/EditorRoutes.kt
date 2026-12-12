@@ -4,4 +4,4 @@ import kotlinx.serialization.Serializable
 
 /** `/recipes/new` ([id] null) and `/recipes/:id/edit` on the web, with Save. */
 @Serializable
-data class Editor(val id: Int? = null)
+data class Editor(val id: Long? = null)

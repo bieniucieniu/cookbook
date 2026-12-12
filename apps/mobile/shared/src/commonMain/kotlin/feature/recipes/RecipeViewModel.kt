@@ -69,7 +69,7 @@ data class RecipeView(
  * one per recipe id, shared by the detail pane and cook mode ([recipeViewModel]).
  */
 class RecipeViewModel(
-    private val id: Int,
+    private val id: Long,
     private val repository: RecipeRepository,
     auth: AuthRepository,
     private val messenger: Messenger,
@@ -83,7 +83,7 @@ class RecipeViewModel(
     val catalog: StateFlow<Catalog> = repository.catalog().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Catalog())
 
     /** Signed-in user id, for the owner and comment-author checks; null when signed out. */
-    val userId: StateFlow<Int?> = auth.session
+    val userId: StateFlow<Long?> = auth.session
         .map { (it as? Session.SignedIn)?.me?.id }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -113,7 +113,7 @@ class RecipeViewModel(
     suspend fun comment(step: String, body: String): Boolean =
         body.isNotBlank() && attempt("post the comment") { repository.comment(id, step, body) }
 
-    fun deleteComment(commentId: Int) {
+    fun deleteComment(commentId: Long) {
         viewModelScope.launch { attempt("delete the comment") { repository.deleteComment(id, commentId) } }
     }
 
@@ -138,6 +138,6 @@ class RecipeViewModel(
  */
 @Composable
 fun recipeViewModel(
-    id: Int,
+    id: Long,
     owner: ViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current) { "No ViewModelStoreOwner" },
 ): RecipeViewModel = koinViewModel(viewModelStoreOwner = owner, key = "recipe-$id") { parametersOf(id) }

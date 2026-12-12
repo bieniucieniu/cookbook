@@ -71,7 +71,7 @@ sealed interface Selection {
  */
 @OptIn(FlowPreview::class)
 class EditorViewModel(
-    val recipeId: Int?,
+    val recipeId: Long?,
     private val repository: RecipeRepository,
     private val prefs: Prefs,
     private val photos: PhotoPicker,
@@ -188,7 +188,7 @@ class EditorViewModel(
      * Saves the draft; the saved recipe's id, or null. A blocking warning jumps to its fix, and
      * it or a failure goes to the [Messenger].
      */
-    suspend fun save(): Int? {
+    suspend fun save(): Long? {
         val current = state.value ?: return null
         current.blocking.firstOrNull()?.let {
             goTo(it.target)
@@ -225,7 +225,7 @@ class EditorViewModel(
         }
     }
 
-    fun photoUrl(id: Int): String = repository.photoUrl(id)
+    fun photoUrl(id: Long): String = repository.photoUrl(id)
 
     /** Adds an ingredient or tool to the shared catalog; null (and a message) when that fails. */
     suspend fun createItem(kind: ItemKind, name: String): CatalogItem? = try {

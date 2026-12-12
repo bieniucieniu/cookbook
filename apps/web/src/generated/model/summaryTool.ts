@@ -4,14 +4,14 @@
  * Cookbook API
  * OpenAPI spec version: 1.0.0
  */
-import type { SummaryToolPresence } from './summaryToolPresence.ts';
+import type { Presence } from './presence.ts';
 import type { SummaryToolSwap } from './summaryToolSwap.ts';
 
 export interface SummaryTool {
   toolId: number;
   slug: string;
   optional: boolean;
-  presence: SummaryToolPresence;
+  presence: Presence;
   stepKeys: string[];
   alts: SummaryToolSwap[];
 }

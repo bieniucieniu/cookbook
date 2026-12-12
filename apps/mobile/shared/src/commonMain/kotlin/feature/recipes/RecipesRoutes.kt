@@ -15,12 +15,12 @@ data object RecipesGraph
  * destination, not the back stack.
  */
 @Serializable
-data class RecipesHome(val id: Int? = null)
+data class RecipesHome(val id: Long? = null)
 
 /** `/recipes/:id/:step` on the web: cook mode, pushed over the recipe. [step] null: the first step. */
 @Serializable
-data class Cook(val id: Int, val step: String? = null)
+data class Cook(val id: Long, val step: String? = null)
 
 /** Collaborators and delete for a recipe the user owns, a pushed screen. The web keeps these in the share sheet and menu. */
 @Serializable
-data class RecipeSettings(val id: Int)
+data class RecipeSettings(val id: Long)

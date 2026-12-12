@@ -5,6 +5,9 @@
  * OpenAPI spec version: 1.0.0
  */
 
+/**
+ * One summed amount. Uses with no quantity add nothing; \`qty\` stays null when no use had one.
+ */
 export interface SummaryAmount {
   /** @nullable */
   qty?: number | null;

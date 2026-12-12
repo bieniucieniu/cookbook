@@ -7,15 +7,15 @@
 import type { EdgeWrite } from './edgeWrite.ts';
 import type { NodeWrite } from './nodeWrite.ts';
 import type { PhotoRef } from './photoRef.ts';
-import type { RecipeWriteVisibility } from './recipeWriteVisibility.ts';
+import type { RecipeVisibility } from './recipeVisibility.ts';
 
 export interface RecipeWrite {
   title: string;
-  description?: string;
-  notes?: string;
-  cooks?: number;
-  visibility?: RecipeWriteVisibility;
+  description: string;
+  notes: string;
+  cooks: number;
+  visibility: RecipeVisibility;
   nodes: NodeWrite[];
-  edges?: EdgeWrite[];
-  photos?: PhotoRef[];
+  edges: EdgeWrite[];
+  photos: PhotoRef[];
 }

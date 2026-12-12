@@ -39,10 +39,10 @@ export function sampleDraft(): RecipeDraft {
       {
         ...node(1, "sauce", "Simmer sauce"),
         ingredients: [
-          { ingredientId: 2, qty: 400, unit: "g", optional: false },
-          { ingredientId: 3, qty: 2, unit: "clove", optional: false },
+          { ingredientId: 2, qty: 400, unit: "g", optional: false, alts: [] },
+          { ingredientId: 3, qty: 2, unit: "clove", optional: false, alts: [] },
         ],
-        tools: [{ toolId: 1, optional: false, hold: "span" as const }],
+        tools: [{ toolId: 1, optional: false, hold: "span" as const, alts: [] }],
         spans: [
           { ord: 0, kind: "active" as const, seconds: 300 },
           { ord: 1, kind: "wait" as const, seconds: 1200 },
@@ -50,18 +50,18 @@ export function sampleDraft(): RecipeDraft {
       },
       {
         ...node(2, "toast", "Toast bread"),
-        ingredients: [{ ingredientId: 4, qty: 2, unit: "pcs", optional: false }],
+        ingredients: [{ ingredientId: 4, qty: 2, unit: "pcs", optional: false, alts: [] }],
         spans: [{ ord: 0, kind: "active" as const, seconds: 480 }],
       },
       {
         ...node(3, "eggs", "Add eggs"),
         branchMode: "xor" as const,
-        ingredients: [{ ingredientId: 1, qty: 4, unit: "pcs", optional: false }],
+        ingredients: [{ ingredientId: 1, qty: 4, unit: "pcs", optional: false, alts: [] }],
       },
       node(4, "pan", "Finish in pan"),
       {
         ...node(5, "broil", "Broil"),
-        tools: [{ toolId: 2, optional: false, hold: "span" as const }],
+        tools: [{ toolId: 2, optional: false, hold: "span" as const, alts: [] }],
       },
       node(6, "serve", "Serve"),
     ],

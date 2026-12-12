@@ -12,6 +12,6 @@ export interface NodeIngredientWrite {
   qty?: number | null;
   /** @nullable */
   unit?: string | null;
-  optional?: boolean;
-  alts?: IngredientSwapWrite[];
+  optional: boolean;
+  alts: IngredientSwapWrite[];
 }

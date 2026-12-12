@@ -77,7 +77,7 @@ fun RecipeDraft.removeStep(key: String): RecipeDraft {
 
 fun RecipeDraft.setStep(key: String, update: (DraftNode) -> DraftNode): RecipeDraft = updateNode(key, update)
 
-fun RecipeDraft.addIngredient(key: String, ingredientId: Int): RecipeDraft {
+fun RecipeDraft.addIngredient(key: String, ingredientId: Long): RecipeDraft {
     val node = nodes.firstOrNull { it.key == key } ?: return this
     if (node.ingredients.any { it.ingredientId == ingredientId }) return this
     // A new use follows how the rest of the recipe uses it, so optional never mixes.
@@ -85,20 +85,20 @@ fun RecipeDraft.addIngredient(key: String, ingredientId: Int): RecipeDraft {
     return updateNode(key) { it.copy(ingredients = it.ingredients + DraftIngredient(ingredientId, optional = optional)) }
 }
 
-fun RecipeDraft.patchIngredient(key: String, ingredientId: Int, patch: (DraftIngredient) -> DraftIngredient): RecipeDraft =
+fun RecipeDraft.patchIngredient(key: String, ingredientId: Long, patch: (DraftIngredient) -> DraftIngredient): RecipeDraft =
     updateNode(key) { node -> node.copy(ingredients = node.ingredients.map { if (it.ingredientId == ingredientId) patch(it) else it }) }
 
 /** Sets optional on every step that uses the ingredient. */
-fun RecipeDraft.setIngredientOptional(ingredientId: Int, optional: Boolean): RecipeDraft = copy(
+fun RecipeDraft.setIngredientOptional(ingredientId: Long, optional: Boolean): RecipeDraft = copy(
     nodes = nodes.map { node ->
         node.copy(ingredients = node.ingredients.map { if (it.ingredientId == ingredientId) it.copy(optional = optional) else it })
     },
 )
 
-fun RecipeDraft.removeIngredient(key: String, ingredientId: Int): RecipeDraft =
+fun RecipeDraft.removeIngredient(key: String, ingredientId: Long): RecipeDraft =
     updateNode(key) { node -> node.copy(ingredients = node.ingredients.filter { it.ingredientId != ingredientId }) }
 
-fun RecipeDraft.addIngredientAlt(key: String, ingredientId: Int, altIngredientId: Int): RecipeDraft {
+fun RecipeDraft.addIngredientAlt(key: String, ingredientId: Long, altIngredientId: Long): RecipeDraft {
     if (altIngredientId == ingredientId) return this
     return patchIngredient(key, ingredientId) { item ->
         if (item.alts.any { it.altIngredientId == altIngredientId }) item
@@ -108,41 +108,41 @@ fun RecipeDraft.addIngredientAlt(key: String, ingredientId: Int, altIngredientId
 
 fun RecipeDraft.patchIngredientAlt(
     key: String,
-    ingredientId: Int,
-    altIngredientId: Int,
+    ingredientId: Long,
+    altIngredientId: Long,
     patch: (DraftIngredientAlt) -> DraftIngredientAlt,
 ): RecipeDraft = patchIngredient(key, ingredientId) { item ->
     item.copy(alts = item.alts.map { if (it.altIngredientId == altIngredientId) patch(it) else it })
 }
 
-fun RecipeDraft.removeIngredientAlt(key: String, ingredientId: Int, altIngredientId: Int): RecipeDraft =
+fun RecipeDraft.removeIngredientAlt(key: String, ingredientId: Long, altIngredientId: Long): RecipeDraft =
     patchIngredient(key, ingredientId) { item -> item.copy(alts = item.alts.filter { it.altIngredientId != altIngredientId }) }
 
-fun RecipeDraft.addTool(key: String, toolId: Int): RecipeDraft {
+fun RecipeDraft.addTool(key: String, toolId: Long): RecipeDraft {
     val node = nodes.firstOrNull { it.key == key } ?: return this
     if (node.tools.any { it.toolId == toolId }) return this
     val optional = nodes.any { other -> other.tools.any { it.toolId == toolId && it.optional } }
     return updateNode(key) { it.copy(tools = it.tools + DraftTool(toolId, optional = optional)) }
 }
 
-fun RecipeDraft.patchTool(key: String, toolId: Int, patch: (DraftTool) -> DraftTool): RecipeDraft =
+fun RecipeDraft.patchTool(key: String, toolId: Long, patch: (DraftTool) -> DraftTool): RecipeDraft =
     updateNode(key) { node -> node.copy(tools = node.tools.map { if (it.toolId == toolId) patch(it) else it }) }
 
-fun RecipeDraft.setToolOptional(toolId: Int, optional: Boolean): RecipeDraft = copy(
+fun RecipeDraft.setToolOptional(toolId: Long, optional: Boolean): RecipeDraft = copy(
     nodes = nodes.map { node -> node.copy(tools = node.tools.map { if (it.toolId == toolId) it.copy(optional = optional) else it }) },
 )
 
-fun RecipeDraft.removeTool(key: String, toolId: Int): RecipeDraft =
+fun RecipeDraft.removeTool(key: String, toolId: Long): RecipeDraft =
     updateNode(key) { node -> node.copy(tools = node.tools.filter { it.toolId != toolId }) }
 
-fun RecipeDraft.addToolAlt(key: String, toolId: Int, altToolId: Int): RecipeDraft {
+fun RecipeDraft.addToolAlt(key: String, toolId: Long, altToolId: Long): RecipeDraft {
     if (altToolId == toolId) return this
     return patchTool(key, toolId) { item ->
         if (item.alts.any { it.altToolId == altToolId }) item else item.copy(alts = item.alts + DraftToolAlt(altToolId))
     }
 }
 
-fun RecipeDraft.removeToolAlt(key: String, toolId: Int, altToolId: Int): RecipeDraft =
+fun RecipeDraft.removeToolAlt(key: String, toolId: Long, altToolId: Long): RecipeDraft =
     patchTool(key, toolId) { item -> item.copy(alts = item.alts.filter { it.altToolId != altToolId }) }
 
 fun RecipeDraft.addSpan(key: String, span: DraftSpan): RecipeDraft = updateNode(key) { it.copy(spans = it.spans + span) }

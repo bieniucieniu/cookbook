@@ -7,6 +7,9 @@
 import type { SummaryIngredient } from './summaryIngredient.ts';
 import type { SummaryTool } from './summaryTool.ts';
 
+/**
+ * The recipe-level lists. Only a sum of the steps; nothing here is stored on its own.
+ */
 export interface RecipeSummary {
   ingredients: SummaryIngredient[];
   tools: SummaryTool[];

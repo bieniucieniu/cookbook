@@ -50,11 +50,11 @@ private val PaneBack = BackNavigationBehavior.PopUntilScaffoldValueChange
  * The hosted top bar follows the visible pane; side by side each pane draws its own.
  */
 @Composable
-fun RecipesHomeScreen(entry: NavBackStackEntry, initialId: Int?, navigator: AppNavigator) {
-    val panes = rememberListDetailPaneScaffoldNavigator<Int>(
+fun RecipesHomeScreen(entry: NavBackStackEntry, initialId: Long?, navigator: AppNavigator) {
+    val panes = rememberListDetailPaneScaffoldNavigator<Long>(
         // Spacer 0: the panes meet at a divider, as on the web.
         scaffoldDirective = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo()).copy(horizontalPartitionSpacerSize = 0.dp),
-        initialDestinationHistory = buildList<ThreePaneScaffoldDestinationItem<Int>> {
+        initialDestinationHistory = buildList<ThreePaneScaffoldDestinationItem<Long>> {
             add(ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.List))
             if (initialId != null) add(ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.Detail, initialId))
         },

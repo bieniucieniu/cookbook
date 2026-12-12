@@ -4,8 +4,8 @@
  * Cookbook API
  * OpenAPI spec version: 1.0.0
  */
+import type { Presence } from './presence.ts';
 import type { SummaryAmount } from './summaryAmount.ts';
-import type { SummaryIngredientPresence } from './summaryIngredientPresence.ts';
 import type { SummaryIngredientSwap } from './summaryIngredientSwap.ts';
 
 export interface SummaryIngredient {
@@ -13,7 +13,7 @@ export interface SummaryIngredient {
   slug: string;
   amounts: SummaryAmount[];
   optional: boolean;
-  presence: SummaryIngredientPresence;
+  presence: Presence;
   stepKeys: string[];
   alts: SummaryIngredientSwap[];
 }

@@ -44,6 +44,6 @@ val recipesModule = module {
     /** App-wide: timers keep running, and alert, outside cook mode. */
     single { CookTimers(get(), get(), get(AppScope)) } onClose { it?.cancelAll() }
     viewModelOf(::RecipeListViewModel)
-    viewModel { (id: Int) -> RecipeViewModel(id, get(), get(), get()) }
-    viewModel { (id: Int) -> RecipeSettingsViewModel(id, get(), get()) }
+    viewModel { (id: Long) -> RecipeViewModel(id, get(), get(), get()) }
+    viewModel { (id: Long) -> RecipeSettingsViewModel(id, get(), get()) }
 }

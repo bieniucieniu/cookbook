@@ -54,8 +54,8 @@ import org.koin.compose.viewmodel.koinViewModel
  */
 @Composable
 fun RecipeListScreen(
-    selectedId: Int?,
-    onOpen: (Int) -> Unit,
+    selectedId: Long?,
+    onOpen: (Long) -> Unit,
     onNew: () -> Unit,
     onSettings: () -> Unit,
     viewModel: RecipeListViewModel = koinViewModel(),
@@ -100,9 +100,9 @@ private fun RecipeGrid(
     columns: Int,
     padding: PaddingValues,
     width: WidthClass,
-    selectedId: Int?,
+    selectedId: Long?,
     signedIn: Boolean,
-    onOpen: (Int) -> Unit,
+    onOpen: (Long) -> Unit,
 ) {
     val direction = LocalLayoutDirection.current
     // Top padding is content padding, so rows scroll under the (glass) top bar.
@@ -141,7 +141,7 @@ private fun RecipeGrid(
 @Composable
 private fun RecipeRow(recipe: RecipeListItem, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val (tile, onTile) = when (recipe.id % 3) {
+    val (tile, onTile) = when ((recipe.id % 3).toInt()) {
         0 -> colors.primaryContainer to colors.onPrimaryContainer
         1 -> colors.secondaryContainer to colors.onSecondaryContainer
         else -> colors.tertiaryContainer to colors.onTertiaryContainer

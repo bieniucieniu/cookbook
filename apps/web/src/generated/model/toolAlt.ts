@@ -7,5 +7,5 @@
 
 export interface ToolAlt {
   altToolId: number;
-  note?: string;
+  note: string;
 }

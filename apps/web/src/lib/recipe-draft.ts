@@ -1,11 +1,10 @@
 import type {
   NodeIngredientWrite,
   NodeToolWrite,
-  NodeWriteBranchMode,
-  NodeWriteJoinMode,
+  GateMode,
   RecipeDetail,
   RecipeWrite,
-  RecipeWriteVisibility,
+  RecipeVisibility,
   SpanWrite,
 } from "@/generated/model";
 import { deriveModes } from "@/lib/recipe-graph";
@@ -14,8 +13,8 @@ export type DraftNode = {
   key: string;
   title: string;
   body: string;
-  branchMode: NodeWriteBranchMode;
-  joinMode: NodeWriteJoinMode;
+  branchMode: GateMode;
+  joinMode: GateMode;
   repeatMin: number;
   repeatMax: number;
   ord: number;
@@ -40,7 +39,7 @@ export type RecipeDraft = {
   description: string;
   notes: string;
   cooks: number;
-  visibility: RecipeWriteVisibility;
+  visibility: RecipeVisibility;
   nodes: DraftNode[];
   edges: DraftEdge[];
   photos: DraftPhoto[];

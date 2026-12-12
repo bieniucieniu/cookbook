@@ -6,5 +6,5 @@
  */
 
 export interface PhotoUpload {
-  file: string;
+  file: Blob | File;
 }

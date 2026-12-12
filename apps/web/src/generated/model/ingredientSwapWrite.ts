@@ -5,8 +5,11 @@
  * OpenAPI spec version: 1.0.0
  */
 
+/**
+ * Another ingredient this step accepts instead. \`ratio\` is swap quantity / original quantity.
+ */
 export interface IngredientSwapWrite {
   altIngredientId: number;
-  ratio?: number;
-  note?: string;
+  ratio: number;
+  note: string;
 }

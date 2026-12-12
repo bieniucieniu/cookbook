@@ -10,8 +10,8 @@ import type { IngredientFactResponse } from './ingredientFactResponse.ts';
 import type { NodeResponse } from './nodeResponse.ts';
 import type { ParallelPair } from './parallelPair.ts';
 import type { PhotoRef } from './photoRef.ts';
-import type { RecipeDetailVisibility } from './recipeDetailVisibility.ts';
 import type { RecipeSummary } from './recipeSummary.ts';
+import type { RecipeVisibility } from './recipeVisibility.ts';
 import type { ToolFactResponse } from './toolFactResponse.ts';
 
 export interface RecipeDetail {
@@ -22,7 +22,7 @@ export interface RecipeDetail {
   cooks: number;
   /** @nullable */
   ownerId?: number | null;
-  visibility: RecipeDetailVisibility;
+  visibility: RecipeVisibility;
   handsOnMinSeconds: number;
   handsOnMaxSeconds: number;
   elapsedMinSeconds: number;
@@ -33,7 +33,7 @@ export interface RecipeDetail {
   ingredientFacts: IngredientFactResponse[];
   toolFacts: ToolFactResponse[];
   parallelPairs: ParallelPair[];
-  avoidNodeIds?: number[];
-  photos?: PhotoRef[];
-  comments?: CommentResponse[];
+  avoidNodeIds: number[];
+  photos: PhotoRef[];
+  comments: CommentResponse[];
 }
