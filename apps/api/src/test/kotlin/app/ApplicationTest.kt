@@ -9,6 +9,7 @@ import io.micronaut.http.client.annotation.Client
 import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.micronaut.test.support.TestPropertyProvider
+import io.r2dbc.spi.ConnectionFactory
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -23,6 +24,9 @@ class ApplicationTest : TestPropertyProvider {
     @field:Client("/")
     lateinit var client: HttpClient
 
+    @Inject
+    lateinit var connections: ConnectionFactory
+
     private fun exchange(request: HttpRequest<*>): HttpResponse<String> = try {
         client.toBlocking().exchange(request, String::class.java)
     } catch (error: HttpClientResponseException) {
@@ -33,6 +37,12 @@ class ApplicationTest : TestPropertyProvider {
     private fun get(path: String) = exchange(HttpRequest.GET<Any>(path))
 
     private fun HttpResponse<String>.text(): String = getBody(String::class.java).orElse("")
+
+    @Test
+    fun r2dbcConnectionsArePooled() {
+        // r2dbc-pool is runtime-only, so compare by name.
+        assertEquals("io.r2dbc.pool.ConnectionPool", connections::class.qualifiedName)
+    }
 
     @Test
     fun root() {

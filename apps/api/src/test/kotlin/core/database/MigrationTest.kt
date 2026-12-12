@@ -10,7 +10,7 @@ import kotlin.test.assertFailsWith
 /** Flyway owns the schema: it builds an empty database and refuses one it did not create. */
 class MigrationTest {
     private fun connect(properties: Map<String, String>) =
-        DriverManager.getConnection(properties.getValue("datasources.default.url"), TestDatabase.username, TestDatabase.password)
+        DriverManager.getConnection(properties.getValue("flyway.datasources.default.url"), TestDatabase.username, TestDatabase.password)
 
     @Test
     fun emptyDatabaseRunsEveryMigration() {

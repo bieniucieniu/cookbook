@@ -83,7 +83,6 @@ micronaut-dataR2dbc = { module = "io.micronaut.data:micronaut-data-r2dbc" }
 micronaut-dataProcessor = { module = "io.micronaut.data:micronaut-data-processor" }
 micronaut-r2dbcCore = { module = "io.micronaut.r2dbc:micronaut-r2dbc-core" }
 micronaut-flyway = { module = "io.micronaut.flyway:micronaut-flyway" }
-micronaut-jdbcHikari = { module = "io.micronaut.sql:micronaut-jdbc-hikari" }
 micronaut-security = { module = "io.micronaut.security:micronaut-security" }
 micronaut-openapi = { module = "io.micronaut.openapi:micronaut-openapi" }
 micronaut-openapiAnnotations = { module = "io.micronaut.openapi:micronaut-openapi-annotations" }
@@ -91,6 +90,7 @@ micronaut-injectKotlin = { module = "io.micronaut:micronaut-inject-kotlin" }
 micronaut-testJunit5 = { module = "io.micronaut.test:micronaut-test-junit5" }
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 r2dbc-postgresql = { module = "org.postgresql:r2dbc-postgresql" }
+r2dbc-pool = { module = "io.r2dbc:r2dbc-pool" }
 postgresql = { module = "org.postgresql:postgresql" }
 flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
 logback-classic = { module = "ch.qos.logback:logback-classic" }

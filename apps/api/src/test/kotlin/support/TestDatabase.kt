@@ -12,12 +12,12 @@ object TestDatabase {
     val url: String get() = "postgresql://${container.host}:${container.firstMappedPort}/${container.databaseName}"
 
     fun properties(): Map<String, String> = mapOf(
-        "r2dbc.datasources.default.url" to "r2dbc:$url",
+        "r2dbc.datasources.default.url" to "r2dbc:pool:$url",
         "r2dbc.datasources.default.username" to container.username,
         "r2dbc.datasources.default.password" to container.password,
-        "datasources.default.url" to "jdbc:$url",
-        "datasources.default.username" to container.username,
-        "datasources.default.password" to container.password,
+        "flyway.datasources.default.url" to "jdbc:$url",
+        "flyway.datasources.default.user" to container.username,
+        "flyway.datasources.default.password" to container.password,
     )
 
     /** A fresh empty database on the same server, for tests that need their own schema. */
@@ -25,12 +25,12 @@ object TestDatabase {
         container.createConnection("").use { it.createStatement().execute("CREATE DATABASE $name") }
         val url = "postgresql://${container.host}:${container.firstMappedPort}/$name"
         return mapOf(
-            "r2dbc.datasources.default.url" to "r2dbc:$url",
+            "r2dbc.datasources.default.url" to "r2dbc:pool:$url",
             "r2dbc.datasources.default.username" to container.username,
             "r2dbc.datasources.default.password" to container.password,
-            "datasources.default.url" to "jdbc:$url",
-            "datasources.default.username" to container.username,
-            "datasources.default.password" to container.password,
+            "flyway.datasources.default.url" to "jdbc:$url",
+            "flyway.datasources.default.user" to container.username,
+            "flyway.datasources.default.password" to container.password,
         )
     }
 
