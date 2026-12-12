@@ -6,8 +6,9 @@ import com.workos.usermanagement.AuthKitAuthorizationUrlOptions
 import com.workos.usermanagement.AuthKitLogoutUrlOptions
 import com.workos.usermanagement.getAuthorizationUrlWithPKCE
 import com.workos.usermanagement.getLogoutUrl
+import io.micronaut.context.annotation.Context
 import io.micronaut.context.annotation.Factory
-import jakarta.inject.Singleton
+import io.micronaut.context.annotation.Parallel
 
 data class RemoteUser(val id: String, val email: String, val firstName: String?, val lastName: String?)
 
@@ -78,7 +79,8 @@ class SdkWorkOsAuth(private val workos: WorkOS) : WorkOsAuth {
 
 @Factory
 class WorkOsFactory {
-    @Singleton
+    @Context
+    @Parallel
     fun optionalWorkOS(config: AuthConfig): OptionalWorkOS {
         if (!config.configured) return OptionalWorkOS(null)
         val workos = WorkOS(

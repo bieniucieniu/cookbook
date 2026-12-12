@@ -11,11 +11,13 @@ import com.bieniucieniu.cookbook.features.recipes.denial
 import com.bieniucieniu.cookbook.features.recipes.domain.PhotoCreated
 import com.bieniucieniu.cookbook.features.recipes.photoObjectKey
 import io.micronaut.http.HttpStatus
-import jakarta.inject.Singleton
+import io.micronaut.context.annotation.Context
+import io.micronaut.context.annotation.Parallel
 
 class PhotoBytes(val bytes: ByteArray, val contentType: String)
 
-@Singleton
+@Context
+@Parallel
 class PhotoService(
     private val recipes: RecipeRepository,
     private val storage: PhotoStorage,

@@ -50,9 +50,11 @@ import com.bieniucieniu.cookbook.features.recipes.graph.search
 import com.bieniucieniu.cookbook.features.photos.PhotoStorage
 import com.bieniucieniu.cookbook.features.photos.StorageException
 import io.micronaut.http.HttpStatus
-import jakarta.inject.Singleton
+import io.micronaut.context.annotation.Context
+import io.micronaut.context.annotation.Parallel
 
-@Singleton
+@Context
+@Parallel
 class RecipeService(
     private val recipes: RecipeRepository,
     private val catalog: CatalogRepository,

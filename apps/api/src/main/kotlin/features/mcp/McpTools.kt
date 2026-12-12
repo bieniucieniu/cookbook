@@ -16,6 +16,8 @@ import com.bieniucieniu.cookbook.features.recipes.graph.SearchQuery
 import io.micronaut.http.HttpStatus
 import io.micronaut.json.JsonMapper
 import io.micronaut.json.tree.JsonNode
+import io.micronaut.context.annotation.Context
+import io.micronaut.context.annotation.Parallel
 import jakarta.inject.Singleton
 import java.io.IOException
 
@@ -55,7 +57,8 @@ class RecipeMcp(private val recipes: RecipeService) : McpRecipes {
         recipes.comment(actor, id, write)
 }
 
-@Singleton
+@Context
+@Parallel
 class McpTools(
     private val catalog: McpCatalog,
     private val recipes: McpRecipes,
