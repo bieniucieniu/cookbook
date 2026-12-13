@@ -1,14 +1,15 @@
 package com.bieniucieniu.cookbook.features.auth
 
-import com.workos.WorkOS
-import com.workos.common.exceptions.WorkOSException
-import com.workos.usermanagement.AuthKitAuthorizationUrlOptions
-import com.workos.usermanagement.AuthKitLogoutUrlOptions
-import com.workos.usermanagement.getAuthorizationUrlWithPKCE
-import com.workos.usermanagement.getLogoutUrl
+import com.bieniucieniu.cookbook.workos.AuthorizationUrlOptions
+import com.bieniucieniu.cookbook.workos.LogoutUrlOptions
+import com.bieniucieniu.cookbook.workos.User
+import com.bieniucieniu.cookbook.workos.WorkOS
+import com.bieniucieniu.cookbook.workos.WorkOSException
 import io.micronaut.context.annotation.Context
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Parallel
+import io.micronaut.http.client.HttpClient
+import io.micronaut.json.JsonMapper
 
 data class RemoteUser(val id: String, val email: String, val firstName: String?, val lastName: String?)
 
@@ -19,7 +20,7 @@ data class PkceAuthorizationUrl(val url: String, val codeVerifier: String)
 /** A WorkOS API error. [status] is the HTTP status, or 0 when the request never got an answer. */
 class WorkOsException(val status: Int, message: String?) : RuntimeException(message)
 
-/** The slice of the official WorkOS SDK the API uses, so services and tests depend on this and not on the SDK. */
+/** The slice of the WorkOS client (`packages/workos`) the API uses, so services and tests depend on this and not on the SDK. */
 interface WorkOsAuth {
     /** AuthKit login URL with a server-side PKCE pair. Keep [PkceAuthorizationUrl.codeVerifier] for the callback. */
     fun authorizationUrlWithPkce(redirectUri: String, state: String): PkceAuthorizationUrl
@@ -36,10 +37,10 @@ interface WorkOsAuth {
 /** The WorkOS client when WORKOS_CLIENT_ID and WORKOS_API_KEY are set, otherwise null (auth routes answer 503). */
 open class OptionalWorkOS(open val client: WorkOsAuth?)
 
-class SdkWorkOsAuth(private val workos: WorkOS) : WorkOsAuth {
+class LibWorkOsAuth(private val workos: WorkOS) : WorkOsAuth {
     override fun authorizationUrlWithPkce(redirectUri: String, state: String): PkceAuthorizationUrl {
         val issued = workos.userManagement.getAuthorizationUrlWithPKCE(
-            AuthKitAuthorizationUrlOptions(redirectUri = redirectUri, state = state, provider = "authkit"),
+            AuthorizationUrlOptions(redirectUri = redirectUri, state = state, provider = "authkit"),
         )
         return PkceAuthorizationUrl(issued.url, issued.codeVerifier)
     }
@@ -50,7 +51,7 @@ class SdkWorkOsAuth(private val workos: WorkOS) : WorkOsAuth {
         ipAddress: String?,
         userAgent: String?,
     ): Authenticated = sdk {
-        val response = workos.userManagement.authenticateWithCodeSuspend(
+        val response = workos.userManagement.authenticateWithCode(
             code = code,
             codeVerifier = codeVerifier,
             ipAddress = ipAddress,
@@ -60,15 +61,15 @@ class SdkWorkOsAuth(private val workos: WorkOS) : WorkOsAuth {
     }
 
     override fun logoutUrl(sessionId: String, returnTo: String): String =
-        workos.userManagement.getLogoutUrl(AuthKitLogoutUrlOptions(sessionId = sessionId, returnTo = returnTo))
+        workos.userManagement.getLogoutUrl(LogoutUrlOptions(sessionId = sessionId, returnTo = returnTo))
 
     override suspend fun revokeSession(sessionId: String) {
-        sdk { workos.userManagement.revokeSessionSuspend(sessionId) }
+        sdk { workos.userManagement.revokeSession(sessionId) }
     }
 
-    override suspend fun user(id: String): RemoteUser = sdk { workos.userManagement.getSuspend(id).toRemote() }
+    override suspend fun user(id: String): RemoteUser = sdk { workos.userManagement.get(id).toRemote() }
 
-    private fun com.workos.models.User.toRemote() = RemoteUser(id, email, firstName, lastName)
+    private fun User.toRemote() = RemoteUser(id, email, firstName, lastName)
 
     private inline fun <T> sdk(block: () -> T): T = try {
         block()
@@ -81,13 +82,15 @@ class SdkWorkOsAuth(private val workos: WorkOS) : WorkOsAuth {
 class WorkOsFactory {
     @Context
     @Parallel
-    fun optionalWorkOS(config: AuthConfig): OptionalWorkOS {
+    fun optionalWorkOS(config: AuthConfig, httpClient: HttpClient, json: JsonMapper): OptionalWorkOS {
         if (!config.configured) return OptionalWorkOS(null)
         val workos = WorkOS(
             apiKey = config.apiKey!!,
             clientId = config.clientId,
+            httpClient = httpClient,
+            json = json,
             apiBaseUrl = config.apiBaseUrl.trimEnd('/'),
         )
-        return OptionalWorkOS(SdkWorkOsAuth(workos))
+        return OptionalWorkOS(LibWorkOsAuth(workos))
     }
 }

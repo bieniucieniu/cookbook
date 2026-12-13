@@ -1,5 +1,3 @@
-import java.util.zip.ZipFile
-
 plugins {
     alias(libs.plugins.kotlinJvm)
     alias(libs.plugins.kotlinAllopen)
@@ -62,7 +60,7 @@ dependencies {
     implementation(libs.micronaut.flyway)
     implementation(libs.micronaut.security)
     compileOnly(libs.micronaut.openapiAnnotations)
-    implementation(libs.workos)
+    implementation(project(":packages:workos"))
     implementation(libs.aws.s3)
 
     runtimeOnly(libs.r2dbc.postgresql)
@@ -98,51 +96,9 @@ tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJ
 
 // GraalVM native image: `gradle :apps:api:nativeCompile` (needs a GraalVM JDK 25 as JAVA_HOME or GRAALVM_HOME),
 // binary at build/native/nativeCompile/api. docker/api/Dockerfile.native builds it in a container.
-//
-// The WorkOS SDK reads its responses with Jackson + jackson-module-kotlin, i.e. through kotlin-reflect, which
-// native image cannot see. workosNativeMetadata opens every class in the SDK jar to reflection, so an SDK update
-// needs no hand-kept list.
-val workosNativeMetadata = tasks.register("workosNativeMetadata") {
-    val sdkJars = configurations.runtimeClasspath.map { classpath -> classpath.filter { it.name.startsWith("workos-") } }
-    inputs.files(sdkJars)
-    val outputDir = layout.buildDirectory.dir("generated/native-metadata/workos")
-    outputs.dir(outputDir)
-    doLast {
-        val types = sdkJars.get().files.flatMap { jar ->
-            ZipFile(jar).use { zip ->
-                zip.entries().asSequence()
-                    .map { it.name }
-                    .filter { it.startsWith("com/workos/") && it.endsWith(".class") && !it.endsWith("module-info.class") }
-                    .map { it.removeSuffix(".class").replace('/', '.') }
-                    .toList()
-            }
-        }.sorted()
-        val reflection = types.joinToString(",\n") { type ->
-            """    {"type": "$type", "allDeclaredFields": true, "allDeclaredMethods": true, "allDeclaredConstructors": true}"""
-        }
-        val file = outputDir.get().file("reachability-metadata.json").asFile
-        file.parentFile.mkdirs()
-        file.writeText(
-            """
-            |{
-            |  "reflection": [
-            |    {"type": "kotlin.Metadata", "allDeclaredMethods": true},
-            |$reflection
-            |  ],
-            |  "resources": [
-            |    {"glob": "META-INF/*.kotlin_module"},
-            |    {"glob": "kotlin/**/*.kotlin_builtins"}
-            |  ]
-            |}
-            |""".trimMargin(),
-        )
-    }
-}
-
 graalvmNative {
     binaries.named("main") {
         imageName.set("api")
-        configurationFileDirectories.from(workosNativeMetadata)
         buildArgs.addAll(
             // Portable machine code: the arm64 image also runs on the Raspberry Pi (ARMv8.0).
             "-march=compatibility",

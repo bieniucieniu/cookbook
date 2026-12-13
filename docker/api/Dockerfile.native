@@ -18,6 +18,7 @@ WORKDIR /src
 COPY settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY gradle/libs.versions.toml gradle/libs.versions.toml
 COPY apps/api apps/api
+COPY packages/workos packages/workos
 
 # Compile first, so the Kotlin daemon is gone before native-image takes most of the memory.
 RUN gradle :apps:api:classes --no-daemon -Pcookbook.mobile=false

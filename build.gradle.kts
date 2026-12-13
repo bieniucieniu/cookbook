@@ -11,13 +11,15 @@ plugins {
     alias(libs.plugins.kotlinAllopen) apply false
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.micronautApplication) apply false
+    alias(libs.plugins.micronautLibrary) apply false
     alias(libs.plugins.shadow) apply false
 }
 
 tasks.register("test") {
     group = "verification"
-    description = "Run the API tests (and api-client / mobile on the iOS simulator when mobile modules are included)"
+    description = "Run the API and WorkOS client tests (and api-client / mobile on the iOS simulator when mobile modules are included)"
     dependsOn(":apps:api:test")
+    dependsOn(":packages:workos:test")
     // Present only when an Android SDK is configured (see settings.gradle.kts).
     if (findProject(":packages:api-client") != null) {
         dependsOn(":packages:api-client:iosSimulatorArm64Test")

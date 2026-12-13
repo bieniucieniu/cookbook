@@ -19,6 +19,7 @@ WORKDIR /src
 COPY settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY gradle/libs.versions.toml gradle/libs.versions.toml
 COPY apps/api apps/api
+COPY packages/workos packages/workos
 
 RUN gradle :apps:api:shadowJar --no-daemon -Pcookbook.mobile=false \
     && test -f apps/api/build/libs/api.jar

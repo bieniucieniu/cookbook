@@ -6,6 +6,7 @@ on:
     tags: ["v*"]
     paths:
       - "apps/api/**"
+      - "packages/workos/**"
       - "gradle/**"
       - "build.gradle.kts"
       - "settings.gradle.kts"
@@ -15,6 +16,7 @@ on:
   pull_request:
     paths:
       - "apps/api/**"
+      - "packages/workos/**"
       - "gradle/**"
       - "build.gradle.kts"
       - "settings.gradle.kts"

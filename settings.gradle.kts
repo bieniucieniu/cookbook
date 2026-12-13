@@ -28,6 +28,7 @@ dependencyResolutionManagement {
 }
 
 include(":apps:api")
+include(":packages:workos")
 
 // Mobile modules need an Android SDK (installed via IDEA / Android Studio, found through
 // ANDROID_HOME or sdk.dir in local.properties). Without one they are left out so the
