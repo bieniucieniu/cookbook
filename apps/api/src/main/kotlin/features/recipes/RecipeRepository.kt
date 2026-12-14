@@ -55,13 +55,15 @@ open class RecipeRepository(private val queries: RecipeQueries) {
 
     suspend fun toolFacts(recipeId: Long): List<ToolFactRow> = queries.selectToolFactsForRecipe(recipeId)
 
-    suspend fun allIngredientFacts(): List<IngredientFactRow> = queries.selectAllIngredientFacts()
+    /** Facts and alternatives of the recipes [userId] may list (null = anonymous: public only). */
+    suspend fun visibleIngredientFacts(userId: Long?): List<IngredientFactRow> = queries.selectVisibleIngredientFacts(userId)
 
-    suspend fun allToolFacts(): List<ToolFactRow> = queries.selectAllToolFacts()
+    suspend fun visibleToolFacts(userId: Long?): List<ToolFactRow> = queries.selectVisibleToolFacts(userId)
 
-    suspend fun allIngredientAlts(): List<RecipeIngredientAltRow> = queries.selectAllNodeIngredientAlts()
+    suspend fun visibleIngredientAlts(userId: Long?): List<RecipeIngredientAltRow> =
+        queries.selectVisibleNodeIngredientAlts(userId)
 
-    suspend fun allToolAlts(): List<RecipeToolAltRow> = queries.selectAllNodeToolAlts()
+    suspend fun visibleToolAlts(userId: Long?): List<RecipeToolAltRow> = queries.selectVisibleNodeToolAlts(userId)
 
     suspend fun idByTitle(title: String): Long? = queries.recipeIdByTitle(title)?.id
 

@@ -52,6 +52,8 @@ import com.bieniucieniu.cookbook.features.photos.StorageException
 import io.micronaut.http.HttpStatus
 import io.micronaut.context.annotation.Context
 import io.micronaut.context.annotation.Parallel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 @Context
 @Parallel
@@ -61,14 +63,20 @@ class RecipeService(
     private val users: AuthRepository,
     private val storage: PhotoStorage,
 ) {
-    suspend fun list(actorId: Long?, query: SearchQuery): List<RecipeListItem> {
-        val allergens = allergensFor(query)
-        val visible = recipes.visibleSummaries(actorId)
-        val ids = visible.map { it.id }.toSet()
-        val ingredientFacts = recipes.allIngredientFacts().filter { it.recipeId in ids }.groupBy { it.recipeId }
-        val toolFacts = recipes.allToolFacts().filter { it.recipeId in ids }.groupBy { it.recipeId }
-        val ingredientAlts = recipes.allIngredientAlts().filter { it.recipeId in ids }.groupBy { it.recipeId }
-        val toolAlts = recipes.allToolAlts().filter { it.recipeId in ids }.groupBy { it.recipeId }
+    /** The reads are independent (each filters visibility in SQL), so they run in parallel on pooled connections. */
+    suspend fun list(actorId: Long?, query: SearchQuery): List<RecipeListItem> = coroutineScope {
+        val allergensAsync = async { allergensFor(query) }
+        val visibleAsync = async { recipes.visibleSummaries(actorId) }
+        val ingredientFactsAsync = async { recipes.visibleIngredientFacts(actorId).groupBy { it.recipeId } }
+        val toolFactsAsync = async { recipes.visibleToolFacts(actorId).groupBy { it.recipeId } }
+        val ingredientAltsAsync = async { recipes.visibleIngredientAlts(actorId).groupBy { it.recipeId } }
+        val toolAltsAsync = async { recipes.visibleToolAlts(actorId).groupBy { it.recipeId } }
+        val allergens = allergensAsync.await()
+        val visible = visibleAsync.await()
+        val ingredientFacts = ingredientFactsAsync.await()
+        val toolFacts = toolFactsAsync.await()
+        val ingredientAlts = ingredientAltsAsync.await()
+        val toolAlts = toolAltsAsync.await()
         val meta = visible.associateBy { it.id }
         val rows = visible.map { row ->
             SearchRecipe(
@@ -94,7 +102,7 @@ class RecipeService(
                 allergensByIngredient = allergens,
             )
         }
-        return search(rows, query).map { hit ->
+        search(rows, query).map { hit ->
             val recipe = hit.recipe
             val summary = meta.getValue(recipe.id)
             RecipeListItem(
@@ -113,20 +121,40 @@ class RecipeService(
         }
     }
 
-    suspend fun get(actorId: Long?, id: Long, query: SearchQuery): RecipeDetail {
-        val recipe = recipes.recipe(id) ?: throw ApiException(HttpStatus.NOT_FOUND, listOf("recipe not found"))
-        require(actorId, recipe, RecipeAction.Read)
-        val photos = recipes.photos(id).map { PhotoRef(it.id, it.alt) }
-        val comments = recipes.comments(id).map { it.toResponse() }
-        val nodes = recipes.nodes(id)
-        val ingredientRows = recipes.nodeIngredients(id)
-        val toolRows = recipes.nodeTools(id)
-        val spanRows = recipes.spans(id)
-        val edgeRows = recipes.edges(id)
-        val ingredientAlts = recipes.ingredientAlts(id)
-        val toolAlts = recipes.toolAlts(id)
+    /**
+     * Two parallel steps: the recipe and the actor's grant (for the read check), then every graph read at once.
+     * Nothing past the check is loaded for a recipe the actor cannot read.
+     */
+    suspend fun get(actorId: Long?, id: Long, query: SearchQuery): RecipeDetail = coroutineScope {
+        val recipeAsync = async { recipes.recipe(id) }
+        val grantAsync = async { actorId?.let { recipes.grantFor(id, it) } }
+        val recipe = recipeAsync.await() ?: throw ApiException(HttpStatus.NOT_FOUND, listOf("recipe not found"))
+        val acl = RecipeAcl(recipe.ownerId, visibility(recipe.visibility), grantAsync.await())
+        decide(actorId, acl, RecipeAction.Read)?.let { throw ApiException(it, listOf("recipe not found")) }
+
+        val photosAsync = async { recipes.photos(id).map { PhotoRef(it.id, it.alt) } }
+        val commentsAsync = async { recipes.comments(id).map { it.toResponse() } }
+        val nodesAsync = async { recipes.nodes(id) }
+        val ingredientRowsAsync = async { recipes.nodeIngredients(id) }
+        val toolRowsAsync = async { recipes.nodeTools(id) }
+        val spanRowsAsync = async { recipes.spans(id) }
+        val edgeRowsAsync = async { recipes.edges(id) }
+        val ingredientAltsAsync = async { recipes.ingredientAlts(id) }
+        val toolAltsAsync = async { recipes.toolAlts(id) }
+        val ingredientFactsAsync = async { recipes.ingredientFacts(id) }
+        val toolFactsAsync = async { recipes.toolFacts(id) }
+        val allergensAsync = async { allergensFor(query) }
+        val photos = photosAsync.await()
+        val comments = commentsAsync.await()
+        val nodes = nodesAsync.await()
+        val ingredientRows = ingredientRowsAsync.await()
+        val toolRows = toolRowsAsync.await()
+        val spanRows = spanRowsAsync.await()
+        val edgeRows = edgeRowsAsync.await()
+        val ingredientAlts = ingredientAltsAsync.await()
+        val toolAlts = toolAltsAsync.await()
         if (nodes.isEmpty()) {
-            return recipe.toDetail(photos, comments, summary = RecipeSummary(emptyList(), emptyList(), 0))
+            return@coroutineScope recipe.toDetail(photos, comments, summary = RecipeSummary(emptyList(), emptyList(), 0))
         }
         val ingredientsByNode = ingredientRows.groupBy { it.nodeId }
         val toolsByNode = toolRows.groupBy { it.nodeId }
@@ -148,7 +176,7 @@ class RecipeService(
             toolFacts = analysis.toolFacts,
             ingredientAlts = ingredientAlts.map { SearchAlt(it.ingredientId, it.altIngredientId) },
             toolAlts = toolAlts.map { SearchToolAlt(it.toolId, it.altToolId) },
-            allergensByIngredient = allergensFor(query),
+            allergensByIngredient = allergensAsync.await(),
         )
         val avoid = avoidNodes(analysis.alternatives, searchRecipe, query).map { it.toLong() }.sorted()
         val ingredientSwaps = ingredientAlts.groupBy { it.nodeId to it.ingredientId }
@@ -197,11 +225,11 @@ class RecipeService(
                 },
             )
         }
-        val ingredientFacts = recipes.ingredientFacts(id).map {
+        val ingredientFacts = ingredientFactsAsync.await().map {
             IngredientFactResponse(it.ingredientId, presence(it.presence))
         }
-        val toolFacts = recipes.toolFacts(id).map { ToolFactResponse(it.toolId, presence(it.presence)) }
-        return recipe.toDetail(
+        val toolFacts = toolFactsAsync.await().map { ToolFactResponse(it.toolId, presence(it.presence)) }
+        recipe.toDetail(
             photos = photos,
             comments = comments,
             nodes = nodeResponses,

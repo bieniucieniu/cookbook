@@ -145,6 +145,19 @@ data class PhotoOwnerRow(val id: Long, val recipeId: Long?, val ownerId: Long)
 @Introspected
 data class PhotoKeyRow(val id: Long, val storageKey: String)
 
+/**
+ * Recipes the user may list: public, owned, or granted. Expects `r` = recipes and a nullable `:userId`
+ * (null = anonymous, so only public recipes match).
+ */
+private const val VISIBLE_TO_USER = """
+(r.visibility = 'public'
+ OR r.owner_id = CAST(:userId AS BIGINT)
+ OR EXISTS (
+      SELECT 1 FROM recipe_grants g
+      WHERE g.recipe_id = r.id AND g.user_id = CAST(:userId AS BIGINT)
+ ))
+"""
+
 private const val SUMMARY_COLUMNS = """
     r.id,
     r.title,
@@ -317,11 +330,27 @@ interface RecipeQueries : GenericRepository<RecipeHead, Long> {
     )
     suspend fun selectNodeToolAlts(recipeId: Long): List<NodeToolAltRow>
 
-    @Query("SELECT recipe_id, ingredient_id, presence FROM recipe_ingredient_facts ORDER BY recipe_id, ingredient_id")
-    suspend fun selectAllIngredientFacts(): List<IngredientFactRow>
+    @Query(
+        """
+        SELECT f.recipe_id, f.ingredient_id, f.presence
+        FROM recipe_ingredient_facts f
+        JOIN recipes r ON r.id = f.recipe_id
+        WHERE $VISIBLE_TO_USER
+        ORDER BY f.recipe_id, f.ingredient_id
+        """,
+    )
+    suspend fun selectVisibleIngredientFacts(userId: Long?): List<IngredientFactRow>
 
-    @Query("SELECT recipe_id, tool_id, presence FROM recipe_tool_facts ORDER BY recipe_id, tool_id")
-    suspend fun selectAllToolFacts(): List<ToolFactRow>
+    @Query(
+        """
+        SELECT f.recipe_id, f.tool_id, f.presence
+        FROM recipe_tool_facts f
+        JOIN recipes r ON r.id = f.recipe_id
+        WHERE $VISIBLE_TO_USER
+        ORDER BY f.recipe_id, f.tool_id
+        """,
+    )
+    suspend fun selectVisibleToolFacts(userId: Long?): List<ToolFactRow>
 
     @Query(
         """
@@ -329,10 +358,12 @@ interface RecipeQueries : GenericRepository<RecipeHead, Long> {
         FROM node_ingredient_alts a
         JOIN node_ingredients ni ON ni.id = a.node_ingredient_id
         JOIN recipe_nodes n ON n.id = ni.node_id
+        JOIN recipes r ON r.id = n.recipe_id
+        WHERE $VISIBLE_TO_USER
         ORDER BY n.recipe_id, a.node_ingredient_id
         """,
     )
-    suspend fun selectAllNodeIngredientAlts(): List<RecipeIngredientAltRow>
+    suspend fun selectVisibleNodeIngredientAlts(userId: Long?): List<RecipeIngredientAltRow>
 
     @Query(
         """
@@ -340,10 +371,12 @@ interface RecipeQueries : GenericRepository<RecipeHead, Long> {
         FROM node_tool_alts a
         JOIN node_tools nt ON nt.id = a.node_tool_id
         JOIN recipe_nodes n ON n.id = nt.node_id
+        JOIN recipes r ON r.id = n.recipe_id
+        WHERE $VISIBLE_TO_USER
         ORDER BY n.recipe_id, a.node_tool_id
         """,
     )
-    suspend fun selectAllNodeToolAlts(): List<RecipeToolAltRow>
+    suspend fun selectVisibleNodeToolAlts(userId: Long?): List<RecipeToolAltRow>
 
     @Query(
         """
