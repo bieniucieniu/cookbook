@@ -150,7 +150,7 @@ interface AuthQueries : GenericRepository<LocalUser, Long> {
 }
 
 @Singleton
-class AuthRepository(private val queries: AuthQueries) {
+class AuthRepository(private val queries: AuthQueries, private val sessions: SessionCache) {
     suspend fun upsertUser(workosUserId: String, email: String, firstName: String, lastName: String): LocalUser {
         val id = mapped { queries.upsertUser(workosUserId, email, firstName, lastName) }
         return LocalUser(id, workosUserId, email, firstName, lastName)
@@ -164,9 +164,12 @@ class AuthRepository(private val queries: AuthQueries) {
         mapped { queries.insertSession(userId, tokenHash, workosSessionId, expiresAt) }
     }
 
-    suspend fun session(tokenHash: String): LocalSession? = queries.sessionByHash(tokenHash)
+    /** Served from [SessionCache] when fresh; misses are not cached, so a new session is seen at once. */
+    suspend fun session(tokenHash: String): LocalSession? =
+        sessions.get(tokenHash) ?: queries.sessionByHash(tokenHash)?.also { sessions.put(tokenHash, it) }
 
     suspend fun deleteSession(tokenHash: String) {
+        sessions.invalidate(tokenHash)
         queries.deleteSession(tokenHash)
     }
 

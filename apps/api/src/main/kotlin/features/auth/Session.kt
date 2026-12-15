@@ -34,12 +34,16 @@ class SessionService(
     private val repository: AuthRepository,
     private val config: AuthConfig,
 ) : SessionReader {
+    /** The `agent_local` user id, looked up once it exists (`seed` creates it). */
+    @Volatile
+    private var agentUserId: Long? = null
+
     override suspend fun actor(request: HttpRequest<*>): Actor? {
         val authorization = request.headers[HttpHeaders.AUTHORIZATION]
         if (authorization != null) {
             if (bearerMatches(authorization, config.agentToken)) {
-                val user = repository.userByEmail(AGENT_EMAIL) ?: return null
-                return Actor(user.id)
+                val id = agentUserId ?: repository.userByEmail(AGENT_EMAIL)?.id?.also { agentUserId = it } ?: return null
+                return Actor(id)
             }
             // Mobile sends its session token as a bearer. A header that is not a known session stays anonymous
             // and does not fall back to the cookie.
