@@ -49,9 +49,6 @@ kotlin {
                 implementation(libs.compose.material3)
                 implementation(libs.compose.componentsResources)
                 implementation(libs.compose.adaptive)
-                implementation(libs.compose.adaptiveLayout)
-                implementation(libs.compose.adaptiveNavigation)
-                implementation(libs.jetbrains.navigationCompose)
                 implementation(libs.jetbrains.lifecycleViewmodelCompose)
                 implementation(libs.jetbrains.lifecycleRuntimeCompose)
                 implementation(libs.kotlinx.coroutinesCore)
@@ -73,6 +70,8 @@ kotlin {
                 implementation(libs.sqldelight.androidDriver)
                 implementation(libs.androidx.browser)
                 implementation(libs.androidx.activityCompose)
+                // Android navigates with navigation-compose; iOS navigates in SwiftUI.
+                implementation(libs.jetbrains.navigationCompose)
             }
         }
         val iosMain = create("iosMain") {

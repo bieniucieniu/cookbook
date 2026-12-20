@@ -346,7 +346,7 @@ private fun DetailsPane(state: EditorState, viewModel: EditorViewModel, modifier
                 }
             }
         }
-        Stepper(draft.cooks, { cooks -> viewModel.edit { it.copy(cooks = cooks) } }, 1..12, "cooks")
+        Stepper(draft.cooks, { cooks -> viewModel.edit { it.copy(cooks = cooks) } }, 1..12, "portions", showLabel = false)
         Text("Who can see it", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(

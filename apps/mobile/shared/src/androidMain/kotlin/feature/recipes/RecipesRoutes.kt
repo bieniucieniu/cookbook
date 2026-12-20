@@ -9,15 +9,18 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object RecipesGraph
 
-/**
- * `/` and `/recipes/:id` on the web: the list, with recipe [id] open in the detail pane (beside
- * the list from expanded widths, over it on phones). Picking recipes moves inside this
- * destination, not the back stack.
- */
+/** `/` on the web: the recipe list, the root of the stack. */
 @Serializable
-data class RecipesHome(val id: Long? = null)
+data object RecipeList
 
-/** `/recipes/:id/:step` on the web: cook mode, pushed over the recipe. [step] null: the first step. */
+/** `/recipes/:id` on the web: one recipe, pushed over the list. */
+@Serializable
+data class Recipe(val id: Long)
+
+/**
+ * `/recipes/:id/:step` on the web: cook mode, pushed over the recipe. [step] is only the page to
+ * open on (null: the first step); paging does not write it back.
+ */
 @Serializable
 data class Cook(val id: Long, val step: String? = null)
 

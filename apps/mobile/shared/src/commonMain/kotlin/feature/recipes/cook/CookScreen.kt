@@ -8,7 +8,6 @@ import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipeView
 import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipeViewModel
 import com.bieniucieniu.cookbook.mobile.feature.recipes.StepContext
 import com.bieniucieniu.cookbook.mobile.feature.recipes.StepView
-import com.bieniucieniu.cookbook.mobile.feature.recipes.ViewToggle
 import com.bieniucieniu.cookbook.mobile.feature.recipes.recipeViewModel
 import org.koin.compose.koinInject
 import androidx.compose.foundation.layout.Arrangement
@@ -74,11 +73,10 @@ import kotlinx.datetime.toLocalDateTime
 
 /**
  * `/recipes/:id/:step` on the web: one page per lane, swiped or stepped with the floating
- * toolbar. The pages slide under a stable frame: the shared top bar, timers, the List / Cook
- * toggle, and the toolbar do not move. Paging is not navigation, so system back leaves cook
+ * toolbar. The pages slide under a stable frame: the top bar, timers, and the toolbar do not
+ * move. Paging is not navigation, so system back leaves cook
  * mode. Span badges start [CookTimers] that run across steps; step comments sit under each step.
- * [settled] false while the screen slides in: the toolbar is a native view on iOS that would not
- * slide with it, so it waits.
+ * [step] is only the page to open on (a link to one step); paging does not report back.
  */
 @Composable
 fun CookScreen(
@@ -86,7 +84,6 @@ fun CookScreen(
     step: String?,
     onBack: () -> Unit,
     onList: () -> Unit,
-    settled: Boolean,
     viewModel: RecipeViewModel = recipeViewModel(id),
     timers: CookTimers = koinInject(),
 ) {
@@ -112,7 +109,7 @@ fun CookScreen(
                         timers.start("${node.title.ifBlank { "Step" }} · $kind", span.seconds)
                     },
                 )
-                CookParts(view, context, step, timers, viewModel, padding, onList, settled)
+                CookParts(view, context, step, timers, viewModel, padding, onList)
             }
         }
     }
@@ -127,7 +124,6 @@ private fun CookParts(
     viewModel: RecipeViewModel,
     padding: PaddingValues,
     onList: () -> Unit,
-    settled: Boolean,
 ) {
     val startLane = remember(view.lanes.size) { view.laneOf(step) }
     val pager = rememberPagerState(initialPage = startLane) { view.lanes.size }
@@ -138,7 +134,6 @@ private fun CookParts(
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             TimerStrip(timers, Modifier.padding(horizontal = width.gutter))
-            ViewToggle(cooking = true, onList = onList, onCook = null, modifier = Modifier.padding(horizontal = width.gutter, vertical = 8.dp))
             HorizontalPager(pager, Modifier.weight(1f), key = { it }) { page ->
                 val nodes = view.lanes.getOrNull(page) ?: return@HorizontalPager
                 // The step the cook asked for opens as the selected tab of its lane.
@@ -156,17 +151,15 @@ private fun CookParts(
                 }
             }
         }
-        if (settled) {
-            val last = lane >= view.lanes.lastIndex
-            GlassToolbar(
-                label = "Part ${lane + 1} of ${view.lanes.size}",
-                progress = (lane + 1f) / view.lanes.size,
-                nextLabel = if (last) "Done" else "Next",
-                onPrevious = if (lane > 0) ({ goTo(lane - 1) }) else null,
-                onNext = { if (last) onList() else goTo(lane + 1) },
-                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
-            )
-        }
+        val last = lane >= view.lanes.lastIndex
+        GlassToolbar(
+            label = "Part ${lane + 1} of ${view.lanes.size}",
+            progress = (lane + 1f) / view.lanes.size,
+            nextLabel = if (last) "Done" else "Next",
+            onPrevious = if (lane > 0) ({ goTo(lane - 1) }) else null,
+            onNext = { if (last) onList() else goTo(lane + 1) },
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
+        )
     }
 }
 

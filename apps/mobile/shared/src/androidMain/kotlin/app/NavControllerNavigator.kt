@@ -3,9 +3,10 @@ package com.bieniucieniu.cookbook.mobile.app
 import androidx.navigation.NavController
 import com.bieniucieniu.cookbook.mobile.feature.editor.Editor
 import com.bieniucieniu.cookbook.mobile.feature.recipes.Cook
+import com.bieniucieniu.cookbook.mobile.feature.recipes.Recipe
+import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipeList
 import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipeSettings
 import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipesGraph
-import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipesHome
 import com.bieniucieniu.cookbook.mobile.feature.settings.Settings
 import com.bieniucieniu.cookbook.mobile.ui.nav.AppNavigator
 
@@ -16,8 +17,13 @@ class NavControllerNavigator(private val nav: NavController) : AppNavigator {
     }
 
     override fun recipes(id: Long?) {
-        // A fresh home: screens and sheets above it go, and the detail pane opens on [id].
-        nav.navigate(RecipesHome(id)) { popUpTo<RecipesGraph>() }
+        // Back to the list: screens and sheets above it go, then [id] opens over it.
+        nav.navigate(RecipeList) { popUpTo<RecipesGraph>() }
+        if (id != null) recipe(id)
+    }
+
+    override fun recipe(id: Long) {
+        nav.navigate(Recipe(id))
     }
 
     override fun cook(id: Long, step: String?) {
@@ -25,8 +31,8 @@ class NavControllerNavigator(private val nav: NavController) : AppNavigator {
     }
 
     override fun leaveCook(id: Long) {
-        // Cook opens over the recipe, so back to it; a deep link may have opened it on its own.
-        if (!nav.popBackStack<RecipesHome>(inclusive = false)) recipes(id)
+        // Cook opens over the recipe (deep links build the same stack), so back to it.
+        if (!nav.popBackStack<Recipe>(inclusive = false)) recipes(id)
     }
 
     override fun newRecipe() {

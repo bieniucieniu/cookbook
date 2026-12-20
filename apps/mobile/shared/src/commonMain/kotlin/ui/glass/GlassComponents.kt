@@ -20,9 +20,9 @@ data class GlassMenuItem(
 )
 
 /**
- * A top bar action. [systemImage] is the SF Symbol for the iOS glass bar; [icon] is the Tabler
+ * A top bar action. [systemImage] is the SF Symbol for the iOS navigation bar; [icon] is the Tabler
  * icon for Android. With [menu], a tap opens a menu instead of calling [onClick]: on iOS a
- * native SwiftUI menu that grows out of the glass button, on Android a Material 3 menu.
+ * native SwiftUI menu in the toolbar, on Android a Material 3 menu.
  * [prominent] draws a filled button with its label (Save).
  */
 data class GlassAction(
@@ -33,20 +33,6 @@ data class GlassAction(
     val onClick: () -> Unit = {},
     val menu: List<GlassMenuItem>? = null,
     val prominent: Boolean = false,
-)
-
-/**
- * Top bar. On iOS it is a SwiftUI Liquid Glass bar floating over the content, with native glass
- * menus; on Android a Material 3 top app bar with Material 3 menus. [onBack] null hides the
- * back button. Content should scroll under it (iOS) via the scaffold's top padding as content
- * padding.
- */
-@Composable
-expect fun GlassTopBar(
-    title: String,
-    modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null,
-    actions: List<GlassAction> = emptyList(),
 )
 
 /**
@@ -65,7 +51,8 @@ expect fun GlassButton(
 
 /**
  * Floating bottom toolbar for cook mode: previous, progress with its [label], next.
- * iOS: a Liquid Glass capsule group. Android: a Material 3 floating toolbar surface.
+ * iOS: a Liquid Glass capsule group the screen's SwiftUI host draws in its bottom safe area
+ * ([modifier] unused there). Android: a Material 3 floating toolbar surface.
  */
 @Composable
 expect fun GlassToolbar(

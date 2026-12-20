@@ -43,18 +43,13 @@ import com.bieniucieniu.cookbook.mobile.ui.common.gutter
 import com.bieniucieniu.cookbook.mobile.ui.common.userMessage
 import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassAction
-import com.bieniucieniu.cookbook.mobile.ui.glass.LocalInPane
 import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import org.koin.compose.viewmodel.koinViewModel
 
-/**
- * `/` on the web: a grid of recipe rows, two columns on medium widths. Beside a recipe (the list
- * pane) it is one column, with [selectedId] highlighted.
- */
+/** `/` on the web: a grid of recipe rows, two columns on medium widths, three from expanded. */
 @Composable
 fun RecipeListScreen(
-    selectedId: Long?,
     onOpen: (Long) -> Unit,
     onNew: () -> Unit,
     onSettings: () -> Unit,
@@ -63,8 +58,11 @@ fun RecipeListScreen(
     val state by viewModel.recipes.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val width = widthClass()
-    // Beside a recipe the list pane is narrow: one column.
-    val columns = if (width == WidthClass.Medium && !LocalInPane.current) 2 else 1
+    val columns = when {
+        width >= WidthClass.Expanded -> 3
+        width == WidthClass.Medium -> 2
+        else -> 1
+    }
     Scaffold(
         topBar = {
             val settings = GlassAction(id = "settings", label = "Settings", systemImage = "gearshape", icon = Tabler.Settings, onClick = onSettings)
@@ -88,7 +86,7 @@ fun RecipeListScreen(
                 onRefresh = viewModel::refresh,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                RecipeGrid(recipes, columns, padding, width, selectedId, signedIn, onOpen)
+                RecipeGrid(recipes, columns, padding, width, signedIn, onOpen)
             }
         }
     }
@@ -100,7 +98,6 @@ private fun RecipeGrid(
     columns: Int,
     padding: PaddingValues,
     width: WidthClass,
-    selectedId: Long?,
     signedIn: Boolean,
     onOpen: (Long) -> Unit,
 ) {
@@ -132,14 +129,14 @@ private fun RecipeGrid(
             }
         }
         items(recipes, key = { it.id }) { recipe ->
-            RecipeRow(recipe, selected = recipe.id == selectedId, onClick = { onOpen(recipe.id) })
+            RecipeRow(recipe, onClick = { onOpen(recipe.id) })
         }
     }
 }
 
 /** The web's `RecipeRow`: a colored chef-hat tile, the title, and time / hands-on / privacy labels. */
 @Composable
-private fun RecipeRow(recipe: RecipeListItem, selected: Boolean, onClick: () -> Unit) {
+private fun RecipeRow(recipe: RecipeListItem, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val (tile, onTile) = when ((recipe.id % 3).toInt()) {
         0 -> colors.primaryContainer to colors.onPrimaryContainer
@@ -150,7 +147,7 @@ private fun RecipeRow(recipe: RecipeListItem, selected: Boolean, onClick: () -> 
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(if (selected) colors.secondaryContainer else colors.surface)
+            .background(colors.surface)
             .clickable(onClick = onClick)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,

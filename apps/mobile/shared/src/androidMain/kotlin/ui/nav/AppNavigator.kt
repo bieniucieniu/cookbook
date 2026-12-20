@@ -10,8 +10,11 @@ interface AppNavigator {
     /** Up one level: pops the current screen or sheet. */
     fun back()
 
-    /** The recipes home, with [id] open in the detail pane (null: just the list). Clears what was above it. */
+    /** The recipe list, with recipe [id] pushed over it (null: just the list). Clears what was above it. */
     fun recipes(id: Long? = null)
+
+    /** Recipe [id], pushed over the current screen. */
+    fun recipe(id: Long)
 
     /** Cook mode for [id], at [step] (null: the first step). */
     fun cook(id: Long, step: String? = null)

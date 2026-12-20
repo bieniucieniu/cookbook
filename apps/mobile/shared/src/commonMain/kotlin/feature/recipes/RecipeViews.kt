@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -309,11 +308,3 @@ private fun SummaryRow(line: SummaryLine, context: StepContext) {
     )
 }
 
-/** The "List / Cook" connected toggle. */
-@Composable
-fun ViewToggle(cooking: Boolean, onList: (() -> Unit)?, onCook: (() -> Unit)?, modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = !cooking, onClick = { onList?.invoke() }, label = { Text("List") }, leadingIcon = { Icon(Tabler.LayoutList, null, Modifier.size(18.dp)) })
-        FilterChip(selected = cooking, onClick = { onCook?.invoke() }, label = { Text("Cook") }, leadingIcon = { Icon(Tabler.ChefHat, null, Modifier.size(18.dp)) })
-    }
-}

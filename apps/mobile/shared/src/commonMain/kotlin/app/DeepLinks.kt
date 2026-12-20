@@ -1,13 +1,12 @@
 package com.bieniucieniu.cookbook.mobile.app
 
-import com.bieniucieniu.cookbook.mobile.ui.nav.AppNavigator
 import io.ktor.http.Url
 import io.ktor.http.decodeURLPart
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
 
-/** A place in the app a link can open, named after the web's routes. */
+/**
+ * A place in the app a link can open, named after the web's routes. Shared parsing only: each
+ * platform turns it into its own back stack (Android `AppNavigator.open`, iOS `Router.open`).
+ */
 sealed interface DeepLink {
     /** `/` and `/recipes/:id`. */
     data class Recipes(val id: Long?) : DeepLink
@@ -46,34 +45,4 @@ fun parseDeepLink(uri: String): DeepLink? {
     }
 }
 
-/** Builds the back stack a link implies: the recipe under cook mode or the editor, as if tapped there. */
-fun AppNavigator.open(link: DeepLink) {
-    when (link) {
-        is DeepLink.Recipes -> recipes(link.id)
-        is DeepLink.Cook -> {
-            recipes(link.id)
-            cook(link.id, link.step)
-        }
-        is DeepLink.Edit -> {
-            recipes(link.id)
-            if (link.id == null) newRecipe() else editRecipe(link.id)
-        }
-    }
-}
-
 private const val APP_SCHEME = "cookbook"
-
-/**
- * Links handed to the app by the platform (Android intents, iOS `onOpenURL`), possibly before
- * the UI exists. The shell drains them once its navigation is ready; the latest link wins.
- */
-object DeepLinks {
-    private val inbox = Channel<String>(Channel.CONFLATED)
-
-    internal val links: Flow<String> = inbox.receiveAsFlow()
-
-    /** Hands [uri] to the app. Links it cannot place are ignored. */
-    fun open(uri: String) {
-        inbox.trySend(uri)
-    }
-}

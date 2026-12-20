@@ -112,14 +112,14 @@ fun MarkdownText(text: String, modifier: Modifier = Modifier) {
     Markdown(content = text, modifier = modifier.widthIn(max = 640.dp))
 }
 
-/** A − value + stepper. The web's `Stepper`. */
+/** A − value + stepper. The web's `Stepper`. [label] names the value for screen readers; [showLabel] false shows the bare number. */
 @Composable
-fun Stepper(value: Int, onChange: (Int) -> Unit, range: IntRange, label: String, modifier: Modifier = Modifier) {
+fun Stepper(value: Int, onChange: (Int) -> Unit, range: IntRange, label: String, modifier: Modifier = Modifier, showLabel: Boolean = true) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilledTonalIconButton(onClick = { onChange(value - 1) }, enabled = value > range.first, modifier = Modifier.size(36.dp)) {
             Icon(Tabler.Minus, contentDescription = "Fewer $label")
         }
-        Text("$value $label", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+        Text(if (showLabel) "$value $label" else "$value", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
         FilledTonalIconButton(onClick = { onChange(value + 1) }, enabled = value < range.last, modifier = Modifier.size(36.dp)) {
             Icon(Tabler.Plus, contentDescription = "More $label")
         }

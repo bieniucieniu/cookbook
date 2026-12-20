@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -47,7 +48,6 @@ import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipeViewModel
 import com.bieniucieniu.cookbook.mobile.feature.recipes.StepContext
 import com.bieniucieniu.cookbook.mobile.feature.recipes.LaneView
 import com.bieniucieniu.cookbook.mobile.feature.recipes.StepView
-import com.bieniucieniu.cookbook.mobile.feature.recipes.ViewToggle
 import com.bieniucieniu.cookbook.mobile.feature.recipes.WhatYouNeed
 import com.bieniucieniu.cookbook.mobile.feature.recipes.recipeViewModel
 import com.bieniucieniu.cookbook.mobile.data.RecipeRepository
@@ -70,13 +70,13 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
- * `/recipes/:id` on the web, list view: hero photo, title, times, description, the List / Cook
- * toggle and cooks stepper, "What you need" (a side column from expanded widths), and the lanes.
+ * `/recipes/:id` on the web, list view: hero photo, title, times, description, the cooks
+ * stepper, Start cooking, "What you need" (a side column from expanded widths), and the lanes.
  */
 @Composable
 fun RecipeScreen(
     id: Long,
-    onBack: (() -> Unit)?,
+    onBack: () -> Unit,
     onCook: (String?) -> Unit,
     onEdit: () -> Unit,
     onSettings: () -> Unit,
@@ -118,16 +118,17 @@ fun RecipeScreen(
                 ) {
                     RecipeHeader(view, repository::photoUrl)
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
-                        ViewToggle(cooking = false, onList = null, onCook = { onCook(view.firstStep) })
-                        Stepper(cooks ?: view.draft.cooks, viewModel::setCooks, 1..24, "cooks")
-                    }
-                    Button(onClick = { onCook(view.firstStep) }, shape = MaterialTheme.shapes.medium) {
-                        Icon(Tabler.ChefHat, contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
-                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                        Text("Start cooking")
+                        Stepper(cooks ?: view.draft.cooks, viewModel::setCooks, 1..24, "portions", showLabel = false)
+                        Button(onClick = { onCook(view.firstStep) }, shape = MaterialTheme.shapes.medium) {
+                            Icon(Tabler.ChefHat, contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+                            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                            Text("Start cooking")
+                        }
                     }
                     HorizontalDivider()
                     if (width >= WidthClass.Expanded) {

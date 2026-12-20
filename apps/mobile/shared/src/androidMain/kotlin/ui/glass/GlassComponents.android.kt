@@ -41,8 +41,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 
+/** Material 3 top app bar with Material 3 action menus. [onBack] null hides the back button. */
 @Composable
-actual fun GlassTopBar(title: String, modifier: Modifier, onBack: (() -> Unit)?, actions: List<GlassAction>) {
+fun GlassTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    actions: List<GlassAction> = emptyList(),
+) {
     var openMenu by remember { mutableStateOf<String?>(null) }
     TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },

@@ -4,4 +4,4 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Material 3 small top app bar. */
-internal actual val TopBarHeight: Dp = 64.dp
+internal val TopBarHeight: Dp = 64.dp

@@ -1,11 +1,11 @@
 package com.bieniucieniu.cookbook.mobile.ui.glass
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitViewController
+import com.bieniucieniu.cookbook.mobile.ios.LocalScreenHandle
+import com.bieniucieniu.cookbook.mobile.ios.NativeBottomBar
 import com.bieniucieniu.cookbook.mobile.ui.theme.LocalDarkTheme
 
 /**
@@ -36,7 +38,7 @@ private fun tint(): Long = MaterialTheme.colorScheme.primary.toArgb().toLong() a
 
 private const val MENU_SEPARATOR = '/'
 
-private fun List<GlassAction>.native() = map { action ->
+internal fun List<GlassAction>.native() = map { action ->
     NativeBarItem(
         id = action.id,
         label = action.label,
@@ -56,37 +58,10 @@ private fun List<GlassAction>.native() = map { action ->
 }
 
 /** A bar tap: an action id, or `action/index` for a menu entry. */
-private fun List<GlassAction>.dispatch(id: String) {
+internal fun List<GlassAction>.dispatch(id: String) {
     val action = firstOrNull { it.id == id.substringBefore(MENU_SEPARATOR) } ?: return
     val index = id.substringAfter(MENU_SEPARATOR, missingDelimiterValue = "").toIntOrNull()
     if (index == null) action.onClick() else action.menu?.getOrNull(index)?.onClick?.invoke()
-}
-
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-actual fun GlassTopBar(title: String, modifier: Modifier, onBack: (() -> Unit)?, actions: List<GlassAction>) {
-    val factory = LocalNativeGlassFactory.current
-    val tint = tint()
-    val dark = LocalDarkTheme.current
-    val currentOnBack by rememberUpdatedState(onBack)
-    val currentActions by rememberUpdatedState(actions)
-    val handle = remember(factory) {
-        factory.topBar(
-            title = title,
-            showBack = onBack != null,
-            items = actions.native(),
-            tint = tint,
-            dark = dark,
-            onBack = { currentOnBack?.invoke() },
-            onItem = { id -> currentActions.dispatch(id) },
-        )
-    }
-    UIKitViewController(
-        factory = { handle.viewController },
-        modifier = modifier.fillMaxWidth().statusBarsPadding().height(TopBarHeight),
-        update = { handle.update(title, onBack != null, actions.native(), tint, dark) },
-        properties = glassInteropProperties,
-    )
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -112,7 +87,10 @@ actual fun GlassButton(
     )
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
+/**
+ * Hands the toolbar to the screen's SwiftUI host, which floats it over the bottom of the screen
+ * (`ComposeScreen.swift`), so it moves with the screen when it is pushed or popped.
+ */
 @Composable
 actual fun GlassToolbar(
     label: String,
@@ -122,29 +100,11 @@ actual fun GlassToolbar(
     onNext: () -> Unit,
     modifier: Modifier,
 ) {
-    val factory = LocalNativeGlassFactory.current
-    val tint = tint()
-    val dark = LocalDarkTheme.current
-    val currentOnPrevious by rememberUpdatedState(onPrevious)
-    val currentOnNext by rememberUpdatedState(onNext)
-    val handle = remember(factory) {
-        factory.toolbar(
-            label = label,
-            progress = progress.toDouble(),
-            nextLabel = nextLabel,
-            canGoBack = onPrevious != null,
-            tint = tint,
-            dark = dark,
-            onPrevious = { currentOnPrevious?.invoke() },
-            onNext = { currentOnNext() },
-        )
+    val handle = LocalScreenHandle.current ?: return
+    SideEffect {
+        handle.setBottomBar(NativeBottomBar(label, progress.toDouble(), nextLabel, onPrevious != null), onPrevious, onNext)
     }
-    UIKitViewController(
-        factory = { handle.viewController },
-        modifier = modifier.widthIn(min = 320.dp).height(64.dp),
-        update = { handle.update(label, progress.toDouble(), nextLabel, onPrevious != null, tint, dark) },
-        properties = glassInteropProperties,
-    )
+    DisposableEffect(handle) { onDispose { handle.setBottomBar(null, null, null) } }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)

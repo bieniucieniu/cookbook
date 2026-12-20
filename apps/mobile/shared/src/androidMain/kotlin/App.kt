@@ -18,12 +18,11 @@ import org.koin.core.module.Module
 import org.koin.dsl.koinConfiguration
 
 /**
- * Root composable. [platform] provides the platform pieces (token store, auth launcher, SQLite
- * driver, timer alerts, photo picker). [apiUrl] is the API origin from the build: Android
- * `BuildConfig.API_URL`, iOS the `CookbookApiUrl` Info.plist key. It may be a comma-separated
+ * Android root composable, hosted by `MainActivity` (iOS starts from `ios/IosApp.kt`). [platform]
+ * provides the platform pieces (token store, auth launcher, SQLite driver, timer alerts, photo
+ * picker). [apiUrl] is the API origin from the build (`BuildConfig.API_URL`). It may be a comma-separated
  * list ([parseOrigins]): the first is the default, all are presets in debug Settings. Debug builds pass
- * [apiOriginStore], which holds an origin picked in Settings that replaces [apiUrl]. Android
- * hosts it from `MainActivity`, iOS from `MainViewController`.
+ * [apiOriginStore], which holds an origin picked in Settings that replaces [apiUrl].
  */
 @Composable
 fun App(platform: Module, apiUrl: String, apiOriginStore: ApiOriginStore? = null) {
