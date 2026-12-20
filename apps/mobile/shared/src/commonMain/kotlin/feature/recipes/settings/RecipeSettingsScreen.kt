@@ -1,5 +1,6 @@
 package com.bieniucieniu.cookbook.mobile.feature.recipes.settings
 
+import com.bieniucieniu.cookbook.api.client.models.RecipePermission
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -146,7 +147,7 @@ private fun ShareContent(viewModel: RecipeSettingsViewModel) {
         list.forEach { grant ->
             ListItem(
                 headlineContent = { Text(grant.email) },
-                supportingContent = { Text(if (grant.permission.value == "write") "Can edit" else "Can view") },
+                supportingContent = { Text(if (grant.permission == RecipePermission.Write) "Can edit" else "Can view") },
                 trailingContent = {
                     FilledTonalIconButton(onClick = { viewModel.revoke(grant.userId) }) {
                         Icon(Tabler.Trash, contentDescription = "Remove ${grant.email}")

@@ -22,7 +22,6 @@ struct RootView: View {
                     }
                 }
         }
-        .sheet(item: $router.sheet) { SheetContent(sheet: $0) }
         .overlay(alignment: .bottom) { ToastView(model: toasts) }
         .tint(appearance.tint)
         .preferredColorScheme(appearance.scheme)
@@ -39,15 +38,6 @@ struct RootView: View {
             appearance.stop()
             toasts.stop()
         }
-    }
-}
-
-/// One view per `Sheet` case, with `presentationDetents` for its height.
-private struct SheetContent: View {
-    let sheet: Sheet
-
-    var body: some View {
-        EmptyView()
     }
 }
 
@@ -79,6 +69,20 @@ final class AppearanceModel {
         let light = UIColor(Color(argb: appearance.tintLight))
         let dark = UIColor(Color(argb: appearance.tintDark))
         tint = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+}
+
+extension Color {
+    /// Compose `Color.toArgb()` as an unsigned 32-bit value.
+    init(argb: Int64) {
+        let value = UInt32(truncatingIfNeeded: argb)
+        self.init(
+            .sRGB,
+            red: Double((value >> 16) & 0xFF) / 255,
+            green: Double((value >> 8) & 0xFF) / 255,
+            blue: Double(value & 0xFF) / 255,
+            opacity: Double((value >> 24) & 0xFF) / 255
+        )
     }
 }
 

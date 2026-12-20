@@ -10,7 +10,6 @@ import com.bieniucieniu.cookbook.api.client.models.RecipeDetail
 import com.bieniucieniu.cookbook.api.client.models.RecipeListItem
 import com.bieniucieniu.cookbook.api.client.models.Tool
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -151,6 +150,3 @@ class Stores(private val api: CookbookApi, private val cache: Cache) {
         account.clear()
     }
 }
-
-/** Unwraps a store stream's value. */
-fun <T> Flow<Resource<T>>.values(): Flow<T?> = map { it.data }

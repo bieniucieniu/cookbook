@@ -9,14 +9,13 @@ import com.bieniucieniu.cookbook.mobile.data.ApiOriginStore
 import com.bieniucieniu.cookbook.mobile.data.CacheDriverFactory
 import com.bieniucieniu.cookbook.mobile.data.Prefs
 import com.bieniucieniu.cookbook.mobile.data.ThemeChoice
-import com.bieniucieniu.cookbook.mobile.data.parseOrigins
+import com.bieniucieniu.cookbook.mobile.data.buildPresets
 import com.bieniucieniu.cookbook.mobile.di.AppScope
 import com.bieniucieniu.cookbook.mobile.di.cookbookModules
 import com.bieniucieniu.cookbook.mobile.platform.PhotoPicker
 import com.bieniucieniu.cookbook.mobile.platform.TimerAlerts
 import com.bieniucieniu.cookbook.mobile.ui.common.Message
 import com.bieniucieniu.cookbook.mobile.ui.common.Messenger
-import com.bieniucieniu.cookbook.mobile.ui.glass.NativeGlassFactory
 import com.bieniucieniu.cookbook.mobile.ui.theme.BrandDark
 import com.bieniucieniu.cookbook.mobile.ui.theme.BrandLight
 import androidx.compose.ui.graphics.toArgb
@@ -94,9 +93,6 @@ class Subscription internal constructor(private val job: Job) {
  * (`iosApp/iosApp/Navigation`); each screen is its own `ComposeUIViewController` ([Screens]).
  */
 object IosApp {
-    internal lateinit var glass: NativeGlassFactory
-        private set
-
     private var started = false
     private var restartListener: (() -> Unit)? = null
     private val recipeStores = mutableMapOf<Long, RecipeStore>()
@@ -105,16 +101,15 @@ object IosApp {
     var generation: Int = 0
         private set
 
-    /** Starts the app graph once. [glass] is the SwiftUI Liquid Glass factory (`GlassFactory.swift`). */
+    /** Starts the app graph once. */
     @OptIn(ExperimentalNativeApi::class)
-    fun start(glass: NativeGlassFactory) {
+    fun start() {
         if (started) return
         started = true
-        this.glass = glass
         // Debug builds (Xcode's Debug configuration links the debug framework) can switch the API origin in Settings.
         val store = if (kotlin.native.Platform.isDebugBinary) ApiOriginStore() else null
         val url = apiUrl()
-        val presets = parseOrigins(url).ifEmpty { listOf(url.trim().trimEnd('/')) }
+        val presets = buildPresets(url)
         startGraph(store?.read() ?: presets.first(), presets, store)
     }
 

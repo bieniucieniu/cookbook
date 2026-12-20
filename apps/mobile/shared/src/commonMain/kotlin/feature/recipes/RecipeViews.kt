@@ -112,7 +112,7 @@ private fun StepItems(node: DraftNode, context: StepContext, large: Boolean) {
                 val qty = scaleAmount(item.qty, context.view.draft.cooks, context.cooks)
                 val alts = item.alts.map { context.catalog.name(ItemKind.Ingredient, it.altIngredientId) }
                 ItemRow(
-                    icon = Tabler.Carrot,
+                    icon = ItemKind.Ingredient.icon,
                     amount = formatAmount(qty, item.unit),
                     name = context.catalog.name(ItemKind.Ingredient, item.ingredientId),
                     supporting = supporting(item.optional, alts),
@@ -126,7 +126,7 @@ private fun StepItems(node: DraftNode, context: StepContext, large: Boolean) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             node.tools.forEach { item ->
                 ItemRow(
-                    icon = Tabler.ToolsKitchen2,
+                    icon = ItemKind.Tool.icon,
                     amount = "",
                     name = context.catalog.name(ItemKind.Tool, item.toolId),
                     supporting = supporting(item.optional, item.alts.map { context.catalog.name(ItemKind.Tool, it.altToolId) }),
@@ -198,9 +198,9 @@ fun SpanBadge(span: DraftSpan, onClick: (() -> Unit)?) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (onClick != null) Icon(Tabler.PlayerPlay, contentDescription = null, modifier = Modifier.size(16.dp))
-            Icon(if (active) Tabler.HandStop else Tabler.Hourglass, contentDescription = null, modifier = Modifier.size(16.dp))
+            Icon(span.kind.icon, contentDescription = null, modifier = Modifier.size(16.dp))
             Text(formatDuration(span.seconds), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Text(if (active) "hands on" else "wait", style = MaterialTheme.typography.labelSmall)
+            Text(span.kind.label, style = MaterialTheme.typography.labelSmall)
         }
     }
     val container = if (active) colors.secondaryContainer else colors.surface
@@ -298,7 +298,7 @@ private fun SummaryRow(line: SummaryLine, context: StepContext) {
         alts.takeIf { it.isNotEmpty() }?.joinToString(prefix = "or "),
     )
     ItemRow(
-        icon = if (line.kind == ItemKind.Ingredient) Tabler.Carrot else Tabler.ToolsKitchen2,
+        icon = line.kind.icon,
         amount = amount,
         name = context.catalog.name(line.kind, line.id),
         supporting = tags.joinToString(" · ").ifBlank { null },
@@ -308,3 +308,13 @@ private fun SummaryRow(line: SummaryLine, context: StepContext) {
     )
 }
 
+val ItemKind.icon: ImageVector
+    get() = when (this) {
+        ItemKind.Ingredient -> Tabler.Carrot
+        ItemKind.Tool -> Tabler.ToolsKitchen2
+    }
+
+val SpanKind.icon: ImageVector get() = if (this == SpanKind.Active) Tabler.HandStop else Tabler.Hourglass
+
+/** "hands on" or "wait", as the web labels spans. */
+val SpanKind.label: String get() = if (this == SpanKind.Active) "hands on" else "wait"

@@ -10,7 +10,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.bieniucieniu.cookbook.mobile.app.AppShell
 import com.bieniucieniu.cookbook.mobile.data.ApiOrigin
 import com.bieniucieniu.cookbook.mobile.data.ApiOriginStore
-import com.bieniucieniu.cookbook.mobile.data.parseOrigins
+import com.bieniucieniu.cookbook.mobile.data.buildPresets
 import com.bieniucieniu.cookbook.mobile.di.cookbookModules
 import org.koin.compose.KoinApplication
 import org.koin.core.context.stopKoin
@@ -21,12 +21,12 @@ import org.koin.dsl.koinConfiguration
  * Android root composable, hosted by `MainActivity` (iOS starts from `ios/IosApp.kt`). [platform]
  * provides the platform pieces (token store, auth launcher, SQLite driver, timer alerts, photo
  * picker). [apiUrl] is the API origin from the build (`BuildConfig.API_URL`). It may be a comma-separated
- * list ([parseOrigins]): the first is the default, all are presets in debug Settings. Debug builds pass
+ * list ([buildPresets]): the first is the default, all are presets in debug Settings. Debug builds pass
  * [apiOriginStore], which holds an origin picked in Settings that replaces [apiUrl].
  */
 @Composable
 fun App(platform: Module, apiUrl: String, apiOriginStore: ApiOriginStore? = null) {
-    val presets = remember(apiUrl) { parseOrigins(apiUrl).ifEmpty { listOf(apiUrl.trim().trimEnd('/')) } }
+    val presets = remember(apiUrl) { buildPresets(apiUrl) }
     val buildDefault = presets.first()
     var origin by remember { mutableStateOf(apiOriginStore?.read() ?: buildDefault) }
     val owner = LocalViewModelStoreOwner.current

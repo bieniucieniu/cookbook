@@ -1,5 +1,6 @@
 package com.bieniucieniu.cookbook.mobile.feature.recipes.list
 
+import com.bieniucieniu.cookbook.api.client.models.RecipeVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -161,7 +162,7 @@ private fun RecipeRow(recipe: RecipeListItem, onClick: () -> Unit) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IconLabel(Tabler.Clock, formatSpan(recipe.elapsedMinSeconds, recipe.elapsedMaxSeconds))
                 IconLabel(Tabler.HandStop, "${formatSpan(recipe.handsOnMinSeconds, recipe.handsOnMaxSeconds)} hands on")
-                if (recipe.visibility.value == "private") IconLabel(Tabler.Lock, "Only you")
+                if (recipe.visibility == RecipeVisibility.Private) IconLabel(Tabler.Lock, "Only you")
             }
         }
     }

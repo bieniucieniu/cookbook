@@ -96,7 +96,7 @@ class RecipeViewModel(
     val checked: StateFlow<Set<String>> = _checked.asStateFlow()
 
     val canEdit: StateFlow<Boolean> = combine(recipe, userId) { r, user -> user != null && r.data?.detail?.ownerId == user }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()

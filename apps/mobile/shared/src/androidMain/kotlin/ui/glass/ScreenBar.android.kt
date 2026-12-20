@@ -12,8 +12,10 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import com.bieniucieniu.cookbook.mobile.ui.common.LocalSheet
-import com.bieniucieniu.cookbook.mobile.ui.common.SheetHeader
+import androidx.compose.ui.unit.dp
+
+/** Material 3 small top app bar. */
+private val TopBarHeight = 64.dp
 
 /** What a screen wants in the shared top bar. */
 class BarConfig(val title: String, val onBack: (() -> Unit)?, val actions: List<GlassAction>)
@@ -51,20 +53,16 @@ class TopBarHost {
 
 val LocalTopBarHost = staticCompositionLocalOf<TopBarHost?> { null }
 
-/** The back stack entry id of the screen being composed. Set by [GlassHost]. */
+/** The back stack entry id of the screen being composed. Set by `NavGraphBuilder.screen`. */
 val LocalScreenKey = compositionLocalOf<String?> { null }
 
 /**
  * Under a [TopBarHost] the screen hands its bar to the shared bar and only reserves the bar's
- * height, so the scaffold's padding stays right. In a sheet it draws a plain [SheetHeader];
- * without a host (previews) it draws its own [GlassTopBar].
+ * height, so the scaffold's padding stays right. Without a host (previews) it draws its own
+ * [GlassTopBar].
  */
 @Composable
 actual fun ScreenBar(title: String, onBack: (() -> Unit)?, actions: List<GlassAction>) {
-    if (LocalSheet.current) {
-        SheetHeader(title = title, onClose = onBack, actions = actions)
-        return
-    }
     val host = LocalTopBarHost.current
     val key = LocalScreenKey.current
     if (host == null || key == null) {

@@ -7,6 +7,7 @@ import com.bieniucieniu.cookbook.api.client.models.RecipeGrant
 import com.bieniucieniu.cookbook.mobile.data.RecipeRepository
 import com.bieniucieniu.cookbook.mobile.domain.Visibility
 import com.bieniucieniu.cookbook.mobile.domain.detailToDraft
+import com.bieniucieniu.cookbook.mobile.domain.toDomain
 import com.bieniucieniu.cookbook.mobile.ui.common.Messenger
 import com.bieniucieniu.cookbook.mobile.ui.common.userMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +38,7 @@ class RecipeSettingsViewModel(
 
     /** Null until the recipe loads. */
     val visibility: StateFlow<Visibility?> = detail
-        .map { it?.let(::detailToDraft)?.visibility }
+        .map { it?.visibility?.toDomain() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _savingVisibility = MutableStateFlow(false)
@@ -81,9 +82,8 @@ class RecipeSettingsViewModel(
     /** Saves the recipe as it is with a new [Visibility]. A failure goes to the [Messenger]. */
     fun setVisibility(visibility: Visibility) {
         val current = detail.value ?: return
-        if (_savingVisibility.value) return
+        if (_savingVisibility.value || current.visibility.toDomain() == visibility) return
         val draft = detailToDraft(current)
-        if (draft.visibility == visibility) return
         _savingVisibility.value = true
         viewModelScope.launch {
             try {

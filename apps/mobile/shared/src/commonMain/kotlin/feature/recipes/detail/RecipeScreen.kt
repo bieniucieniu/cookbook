@@ -1,5 +1,6 @@
 package com.bieniucieniu.cookbook.mobile.feature.recipes.detail
 
+import com.bieniucieniu.cookbook.api.client.models.RecipeVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -152,7 +153,7 @@ fun RecipeScreen(
 private fun RecipeHeader(view: RecipeView, photoUrl: (Long) -> String) {
     val detail = view.detail
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        detail.photos?.firstOrNull()?.let { photo ->
+        detail.photos.firstOrNull()?.let { photo ->
             AsyncImage(
                 model = photoUrl(photo.id),
                 contentDescription = photo.alt,
@@ -166,7 +167,7 @@ private fun RecipeHeader(view: RecipeView, photoUrl: (Long) -> String) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             IconLabel(Tabler.Clock, formatSpan(detail.elapsedMinSeconds, detail.elapsedMaxSeconds))
             IconLabel(Tabler.HandStop, "${formatSpan(detail.handsOnMinSeconds, detail.handsOnMaxSeconds)} hands on")
-            if (detail.visibility.value == "private") IconLabel(Tabler.Lock, "Only you")
+            if (detail.visibility == RecipeVisibility.Private) IconLabel(Tabler.Lock, "Only you")
         }
         MarkdownText(detail.description)
     }

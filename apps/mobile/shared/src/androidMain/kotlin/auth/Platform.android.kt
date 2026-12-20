@@ -83,7 +83,7 @@ object AuthRedirects {
     private var pending: CompletableDeferred<String?>? = null
 
     fun deliver(uri: Uri?) {
-        if (uri?.scheme == CALLBACK_SCHEME) pending?.complete(uri.toString())
+        if (uri?.scheme == APP_SCHEME) pending?.complete(uri.toString())
     }
 
     /** Back in the app with no redirect: the tab was closed, so stop waiting. */

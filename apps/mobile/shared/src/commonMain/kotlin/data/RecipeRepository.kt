@@ -39,7 +39,7 @@ class RecipeRepository(
 ) {
     fun recipes(refresh: Boolean = false): Flow<Resource<List<RecipeListItem>>> = stores.stream(stores.recipes, Unit, refresh)
 
-    fun recipe(id: Long, refresh: Boolean = false): Flow<Resource<RecipeDetail>> = stores.stream(stores.recipe, id, refresh)
+    fun recipe(id: Long): Flow<Resource<RecipeDetail>> = stores.stream(stores.recipe, id)
 
     /** Ingredient and tool names, sorted. Empty until the first load. */
     fun catalog(): Flow<Catalog> = combine(
@@ -47,12 +47,14 @@ class RecipeRepository(
         stores.stream(stores.tools, Unit),
     ) { ingredients, tools ->
         Catalog(
-            ingredients = ingredients.data.orEmpty().mapNotNull { row -> row.id?.let { CatalogItem(it, row.slug, row.name) } }.sortedBy { it.name.lowercase() },
-            tools = tools.data.orEmpty().mapNotNull { row -> row.id?.let { CatalogItem(it, row.slug, row.name) } }.sortedBy { it.name.lowercase() },
+            ingredients = ingredients.data.orEmpty().map { CatalogItem(it.id, it.slug, it.name) }.sortedBy { it.name.lowercase() },
+            tools = tools.data.orEmpty().map { CatalogItem(it.id, it.slug, it.name) }.sortedBy { it.name.lowercase() },
         )
     }
 
-    fun photoUrl(id: Long): String = "${baseUrl.trimEnd('/')}/api/v1/photos/$id"
+    private val photos = "$baseUrl/api/v1/photos"
+
+    fun photoUrl(id: Long): String = "$photos/$id"
 
     suspend fun create(draft: RecipeDraft): RecipeDetail {
         val created = api.recipes.createRecipe(draftToWrite(draft)).bodyOrThrow()
@@ -105,15 +107,15 @@ class RecipeRepository(
     suspend fun createItem(kind: ItemKind, name: String): CatalogItem {
         val trimmed = name.trim()
         val write = NamedWrite(slug = slugify(trimmed), name = trimmed)
-        val (id, slug, created) = when (kind) {
-            ItemKind.Ingredient -> api.ingredients.createIngredient(write).bodyOrThrow().let { Triple(it.id, it.slug, it.name) }
-            ItemKind.Tool -> api.tools.createTool(write).bodyOrThrow().let { Triple(it.id, it.slug, it.name) }
+        val created = when (kind) {
+            ItemKind.Ingredient -> api.ingredients.createIngredient(write).bodyOrThrow().let { CatalogItem(it.id, it.slug, it.name) }
+            ItemKind.Tool -> api.tools.createTool(write).bodyOrThrow().let { CatalogItem(it.id, it.slug, it.name) }
         }
         when (kind) {
             ItemKind.Ingredient -> stores.refresh(stores.ingredients, Unit)
             ItemKind.Tool -> stores.refresh(stores.tools, Unit)
         }
-        return CatalogItem(id ?: throw ApiError(0, "Created \"$created\" has no id"), slug, created)
+        return created
     }
 
     /**
@@ -122,7 +124,7 @@ class RecipeRepository(
      */
     suspend fun uploadPhoto(jpeg: ByteArray): PhotoCreated {
         val response = http.submitFormWithBinaryData(
-            url = "${baseUrl.trimEnd('/')}/api/v1/photos",
+            url = photos,
             formData = formData {
                 append(
                     "file",
@@ -136,12 +138,5 @@ class RecipeRepository(
         )
         if (!response.status.isSuccess()) throw ApiError(response.status.value, "Could not upload the photo")
         return response.body()
-    }
-
-    suspend fun refreshAll() = coroutineScope {
-        launch { stores.refresh(stores.recipes, Unit) }
-        launch { stores.refresh(stores.ingredients, Unit) }
-        launch { stores.refresh(stores.tools, Unit) }
-        Unit
     }
 }

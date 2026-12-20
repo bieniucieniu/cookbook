@@ -1,5 +1,7 @@
 package com.bieniucieniu.cookbook.mobile.feature.editor
 
+import com.bieniucieniu.cookbook.mobile.feature.recipes.label
+import com.bieniucieniu.cookbook.mobile.feature.recipes.icon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -151,8 +153,8 @@ internal fun StepEditor(state: EditorState, key: String, viewModel: EditorViewMo
                 node.spans.forEachIndexed { index, span ->
                     AssistChip(
                         onClick = { sheet = Sheet.Span(index) },
-                        label = { Text("${formatDuration(span.seconds)} ${if (span.kind == SpanKind.Active) "hands on" else "wait"}") },
-                        leadingIcon = { Icon(if (span.kind == SpanKind.Active) Tabler.HandStop else Tabler.Hourglass, null, Modifier.size(18.dp)) },
+                        label = { Text("${formatDuration(span.seconds)} ${span.kind.label}") },
+                        leadingIcon = { Icon(span.kind.icon, null, Modifier.size(18.dp)) },
                     )
                 }
                 TextButton(onClick = { viewModel.edit { it.addSpan(key, DraftSpan(SpanKind.Active, 300)) } }) { Text("+ Hands on") }

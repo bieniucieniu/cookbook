@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 // Type-safe routes (JetBrains navigation-compose). Navigate with `nav.navigate(Cook(id))`, read
 // arguments with `entry.toRoute<Cook>()`. Other features reach these through `AppNavigator`.
 
-/** The recipes area: a top-level destination with its own back stack. */
+/** The recipes graph, the start of the stack. [AppNavigator.recipes] pops back to it. */
 @Serializable
 data object RecipesGraph
 

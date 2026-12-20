@@ -36,20 +36,6 @@ data class GlassAction(
 )
 
 /**
- * Hero call to action ("Start cooking"). iOS: SwiftUI `.glass` / `.glassProminent`. Android:
- * Material 3 filled or tonal button. Content buttons elsewhere stay plain Material 3.
- */
-@Composable
-expect fun GlassButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    systemImage: String? = null,
-    icon: ImageVector? = null,
-    prominent: Boolean = false,
-)
-
-/**
  * Floating bottom toolbar for cook mode: previous, progress with its [label], next.
  * iOS: a Liquid Glass capsule group the screen's SwiftUI host draws in its bottom safe area
  * ([modifier] unused there). Android: a Material 3 floating toolbar surface.
@@ -61,15 +47,5 @@ expect fun GlassToolbar(
     nextLabel: String,
     onPrevious: (() -> Unit)?,
     onNext: () -> Unit,
-    modifier: Modifier = Modifier,
-)
-
-/** Extended floating action button. iOS: glass prominent capsule. Android: M3 extended FAB. */
-@Composable
-expect fun GlassFab(
-    label: String,
-    systemImage: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 )

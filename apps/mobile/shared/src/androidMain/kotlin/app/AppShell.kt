@@ -34,7 +34,6 @@ import com.bieniucieniu.cookbook.mobile.ui.glass.HostedTopBar
 import com.bieniucieniu.cookbook.mobile.ui.glass.LocalTopBarHost
 import com.bieniucieniu.cookbook.mobile.ui.glass.NavMotion
 import com.bieniucieniu.cookbook.mobile.ui.glass.TopBarHost
-
 import com.bieniucieniu.cookbook.mobile.ui.theme.CookbookTheme
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -42,8 +41,7 @@ import org.koin.compose.koinInject
 
 /**
  * Everything around the screens, inside the Koin graph: theme and text size, the snackbar fed by
- * the [Messenger], the top-level area chrome ([AppScaffold]), the navigation host, and the one
- * hosted top bar above it.
+ * the [Messenger], the navigation host, and the one hosted top bar above it.
  */
 @Composable
 fun AppShell() {
@@ -57,7 +55,7 @@ fun AppShell() {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Box(Modifier.fillMaxSize()) {
                 val nav = rememberNavController()
-                AppScaffold(nav) { AppNavHost(nav) }
+                AppNavHost(nav)
                 SnackbarHost(
                     snackbar,
                     // Clear of the cook toolbar: glass views sit above everything but dialogs.

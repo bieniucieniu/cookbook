@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -31,8 +32,9 @@ fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
 class Cache(driver: SqlDriver, private val io: CoroutineDispatcher = Dispatchers.IO) {
     private val queries = CookbookCache(driver).cacheQueries
 
+    // SQLDelight re-runs every query on any write to the table; only decode when this row changed.
     fun <T> observe(kind: String, key: String, serializer: KSerializer<T>): Flow<Cached<T>?> =
-        queries.get(kind, key).asFlow().mapToOneOrNull(io).map { row ->
+        queries.get(kind, key).asFlow().mapToOneOrNull(io).distinctUntilChanged().map { row ->
             row?.let { Cached(CookbookJson.decodeFromString(serializer, it.json), it.fetched_at) }
         }
 

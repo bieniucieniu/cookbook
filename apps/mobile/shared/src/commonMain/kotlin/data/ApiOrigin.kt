@@ -59,3 +59,6 @@ fun normalizeOrigin(input: String): String? {
  * Invalid entries and duplicates are dropped; the first entry is the build default.
  */
 fun parseOrigins(raw: String): List<String> = raw.split(',').mapNotNull(::normalizeOrigin).distinct()
+
+/** [parseOrigins], or [raw] itself (trimmed, no trailing slash) when none of it parses. Never empty. */
+fun buildPresets(raw: String): List<String> = parseOrigins(raw).ifEmpty { listOf(raw.trim().trimEnd('/')) }

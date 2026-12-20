@@ -105,26 +105,6 @@ private fun ActionMenu(items: List<GlassMenuItem>, expanded: Boolean, onDismiss:
 }
 
 @Composable
-actual fun GlassButton(
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier,
-    systemImage: String?,
-    icon: ImageVector?,
-    prominent: Boolean,
-) {
-    val content: @Composable () -> Unit = {
-        if (icon != null) Icon(icon, contentDescription = null, Modifier.padding(end = 8.dp))
-        Text(label)
-    }
-    if (prominent) {
-        Button(onClick = onClick, modifier = modifier) { content() }
-    } else {
-        FilledTonalButton(onClick = onClick, modifier = modifier) { content() }
-    }
-}
-
-@Composable
 actual fun GlassToolbar(
     label: String,
     progress: Float,
@@ -168,14 +148,4 @@ private fun ToolbarContent(label: String, progress: Float, nextLabel: String, on
             )
         }
     }
-}
-
-@Composable
-actual fun GlassFab(label: String, systemImage: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier) {
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        modifier = modifier,
-        text = { Text(label) },
-        icon = { Icon(icon, contentDescription = null) },
-    )
 }

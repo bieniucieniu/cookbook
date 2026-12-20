@@ -36,22 +36,18 @@ import androidx.compose.ui.unit.dp
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import com.mikepenz.markdown.m3.Markdown
 
-/** The web's breakpoints (apps/web/src/m3-tokens.css): 600 / 840 / 1200 / 1600 dp. */
-enum class WidthClass { Compact, Medium, Expanded, Large, ExtraLarge }
+/** The web's breakpoints (apps/web/src/m3-tokens.css) that the app uses: 600 / 840 dp. */
+enum class WidthClass { Compact, Medium, Expanded }
 
 @Composable
 fun widthClass(): WidthClass {
     val size = currentWindowAdaptiveInfo().windowSizeClass
     return when {
-        size.isWidthAtLeastBreakpoint(1600) -> WidthClass.ExtraLarge
-        size.isWidthAtLeastBreakpoint(1200) -> WidthClass.Large
         size.isWidthAtLeastBreakpoint(840) -> WidthClass.Expanded
         size.isWidthAtLeastBreakpoint(600) -> WidthClass.Medium
         else -> WidthClass.Compact
     }
 }
-
-val WidthClass.atLeastExpanded: Boolean get() = this >= WidthClass.Expanded
 
 /** Page side padding: 16 dp, 24 from medium, as on the web (`px-4` / `px-6`). */
 val WidthClass.gutter: Dp get() = if (this >= WidthClass.Medium) 24.dp else 16.dp

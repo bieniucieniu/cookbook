@@ -1,5 +1,6 @@
 package com.bieniucieniu.cookbook.mobile.feature.editor
 
+import com.bieniucieniu.cookbook.mobile.feature.recipes.icon
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,7 +67,7 @@ import com.bieniucieniu.cookbook.mobile.ui.common.IconLabel
 import com.bieniucieniu.cookbook.mobile.ui.common.PageLoading
 import com.bieniucieniu.cookbook.mobile.ui.common.StepNumber
 import com.bieniucieniu.cookbook.mobile.ui.common.Stepper
-import com.bieniucieniu.cookbook.mobile.ui.common.atLeastExpanded
+import com.bieniucieniu.cookbook.mobile.ui.common.WidthClass
 import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassAction
 import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
@@ -91,7 +92,7 @@ fun EditorScreen(
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val saving by viewModel.saving.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val expanded = widthClass().atLeastExpanded
+    val expanded = widthClass() >= WidthClass.Expanded
 
     val actions = buildList {
         if (id != null) add(GlassAction("settings", "Recipe settings", "gearshape", Tabler.Settings, onClick = { onSettings(id) }))
@@ -284,7 +285,7 @@ private fun TotalRow(line: SummaryLine, state: EditorState, viewModel: EditorVie
         onClick = { line.optionalSteps.firstOrNull()?.takeIf { line.conflict }?.let { viewModel.select(Selection.Step(it)) } },
     ) {
         Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(if (line.kind == ItemKind.Ingredient) Tabler.Carrot else Tabler.ToolsKitchen2, contentDescription = null, Modifier.size(18.dp))
+            Icon(line.kind.icon, contentDescription = null, Modifier.size(18.dp))
             Column {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (amount.isNotBlank()) Text(amount, fontWeight = FontWeight.Bold)

@@ -52,20 +52,20 @@ struct GlassToolbar: View {
     }
 }
 
-/// Extended floating action button: a tinted, prominent glass capsule.
-struct GlassFab: View {
-    var label: String
-    var systemImage: String
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Label(label, systemImage: systemImage)
-                .font(.body.weight(.semibold))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
+extension View {
+    /// `.glass` / `.glassProminent` on iOS 26, `.bordered` / `.borderedProminent` before.
+    @ViewBuilder
+    func glassButtonStyle(prominent: Bool) -> some View {
+        if #available(iOS 26, *) {
+            if prominent {
+                self.buttonStyle(.glassProminent)
+            } else {
+                self.buttonStyle(.glass)
+            }
+        } else if prominent {
+            self.buttonStyle(.borderedProminent)
+        } else {
+            self.buttonStyle(.bordered)
         }
-        .controlSize(.large)
-        .glassButtonStyle(prominent: true)
     }
 }

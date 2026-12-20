@@ -5,7 +5,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -18,9 +17,6 @@ import com.bieniucieniu.cookbook.mobile.data.ThemeChoice
  */
 @Composable
 expect fun platformColorScheme(dark: Boolean): ColorScheme?
-
-/** Whether the app is drawing dark, for native views (glass) that follow it. */
-val LocalDarkTheme = staticCompositionLocalOf { false }
 
 /**
  * Material 3 everywhere, as on the web. Type and shape scales are the M3 defaults, which are the
@@ -35,10 +31,7 @@ fun CookbookTheme(theme: ThemeChoice, textScale: TextScale, content: @Composable
     }
     val colors = platformColorScheme(dark) ?: if (dark) BrandDark else BrandLight
     val density = LocalDensity.current
-    CompositionLocalProvider(
-        LocalDarkTheme provides dark,
-        LocalDensity provides Density(density.density, density.fontScale * textScale.factor),
-    ) {
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * textScale.factor)) {
         MaterialTheme(colorScheme = colors, content = content)
     }
 }

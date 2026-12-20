@@ -22,21 +22,13 @@ enum Route: Hashable {
     }
 }
 
-/// Details-only sheets (a few buttons or extra info). None exist yet: add a case and its view in
-/// `SheetContent` (`RootView.swift`).
-enum Sheet: Identifiable, Hashable {
-    var id: Int { hashValue }
-}
-
-/// The navigation state: one stack, plus modals as separate state. Screens reach it through the
-/// environment; Kotlin screens get its moves as callbacks (`Screens.swift`).
+/// The navigation state: one stack. Screens reach it through the environment; Kotlin screens get
+/// its moves as callbacks (`Destinations.swift`). Add sheets as separate state when one exists.
 @Observable
 final class Router {
     var path: [Route] = [] {
         didSet { releaseUnused(before: oldValue) }
     }
-
-    var sheet: Sheet?
 
     func push(_ route: Route) { path.append(route) }
 
@@ -47,11 +39,8 @@ final class Router {
 
     func pop() { _ = path.popLast() }
 
-    func popToRoot() { path.removeAll() }
-
     /// The list, with recipe `id` over it (nil: just the list). Clears what was above.
     func show(recipe id: Int64?) {
-        sheet = nil
         path = id.map { [.recipe(id: $0)] } ?? []
     }
 

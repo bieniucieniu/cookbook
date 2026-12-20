@@ -27,8 +27,8 @@ sealed interface Session {
     data class SignedIn(val me: MeResponse) : Session
 }
 
-/** The app's URL scheme. The API's mobile callback redirects to `cookbook://auth?code=…`. */
-const val CALLBACK_SCHEME = "cookbook"
+/** The app's URL scheme, for deep links and the login callback (`cookbook://auth?code=…`). */
+const val APP_SCHEME = "cookbook"
 
 /**
  * Native login (the `/api/v1/auth/mobile/…` routes). The app keeps a PKCE verifier, the system browser runs
@@ -66,8 +66,8 @@ class AuthRepository(
         _busy.value = true
         try {
             val pkce = Pkce.create()
-            val start = "${baseUrl.trimEnd('/')}/api/v1/auth/mobile/login?code_challenge=${pkce.challenge.encodeURLParameter()}"
-            val callback = launcher.authenticate(start, CALLBACK_SCHEME) ?: return null
+            val start = "$baseUrl/api/v1/auth/mobile/login?code_challenge=${pkce.challenge.encodeURLParameter()}"
+            val callback = launcher.authenticate(start, APP_SCHEME) ?: return null
             val code = Url(callback).parameters["code"] ?: return "Login did not return a code"
             val issued = api.auth.mobileToken(MobileTokenRequest(code = code, codeVerifier = pkce.verifier)).bodyOrThrow()
             tokens.set(issued.token)

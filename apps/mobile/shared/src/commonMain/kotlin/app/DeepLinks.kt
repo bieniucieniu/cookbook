@@ -1,5 +1,6 @@
 package com.bieniucieniu.cookbook.mobile.app
 
+import com.bieniucieniu.cookbook.mobile.auth.APP_SCHEME
 import io.ktor.http.Url
 import io.ktor.http.decodeURLPart
 
@@ -44,5 +45,3 @@ fun parseDeepLink(uri: String): DeepLink? {
         else -> null
     }
 }
-
-private const val APP_SCHEME = "cookbook"

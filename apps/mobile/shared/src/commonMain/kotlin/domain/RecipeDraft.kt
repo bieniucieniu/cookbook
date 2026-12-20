@@ -25,6 +25,8 @@ enum class ToolHold { Active, Span }
 
 enum class Visibility { Public, Private }
 
+fun ApiVisibility.toDomain(): Visibility = if (this == ApiVisibility.Private) Visibility.Private else Visibility.Public
+
 @Serializable
 data class DraftSpan(val kind: SpanKind, val seconds: Int)
 
@@ -108,7 +110,7 @@ fun detailToDraft(recipe: RecipeDetail): RecipeDraft {
         description = recipe.description,
         notes = recipe.notes,
         cooks = recipe.cooks,
-        visibility = if (recipe.visibility.value == "private") Visibility.Private else Visibility.Public,
+        visibility = recipe.visibility.toDomain(),
         nodes = recipe.nodes.sortedBy { it.ord }.map { node ->
             DraftNode(
                 key = node.key,
@@ -127,15 +129,15 @@ fun detailToDraft(recipe: RecipeDetail): RecipeDraft {
                         ingredientId = item.ingredientId,
                         qty = item.qty,
                         unit = item.unit,
-                        optional = item.optional ?: false,
+                        optional = item.optional,
                         alts = item.alts.orEmpty().map { DraftIngredientAlt(it.altIngredientId, it.ratio, it.note) },
                     )
                 },
                 tools = node.tools.map { item ->
                     DraftTool(
                         toolId = item.toolId,
-                        optional = item.optional ?: false,
-                        hold = if (item.hold?.value == "span") ToolHold.Span else ToolHold.Active,
+                        optional = item.optional,
+                        hold = if (item.hold.value == "span") ToolHold.Span else ToolHold.Active,
                         alts = item.alts.orEmpty().map { DraftToolAlt(it.altToolId, it.note) },
                     )
                 },

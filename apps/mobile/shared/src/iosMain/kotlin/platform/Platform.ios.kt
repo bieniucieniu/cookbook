@@ -8,7 +8,9 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.NSData
@@ -83,7 +85,13 @@ actual class PhotoPicker {
     // PHPickerViewController holds its delegate weakly.
     private var delegate: PickerDelegate? = null
 
-    actual suspend fun pickJpeg(maxBytes: Int): ByteArray? = suspendCancellableCoroutine { continuation ->
+    actual suspend fun pickJpeg(maxBytes: Int): ByteArray? {
+        val image = pickImage() ?: return null
+        // Resizing and re-encoding take hundreds of ms; keep them off the main thread.
+        return withContext(Dispatchers.Default) { jpeg(image, maxBytes) }
+    }
+
+    private suspend fun pickImage(): UIImage? = suspendCancellableCoroutine { continuation ->
         val configuration = PHPickerConfiguration().apply {
             setFilter(PHPickerFilter.imagesFilter)
             setSelectionLimit(1)
@@ -91,7 +99,7 @@ actual class PhotoPicker {
         val picker = PHPickerViewController(configuration)
         val handler = PickerDelegate { image ->
             delegate = null
-            if (continuation.isActive) continuation.resume(image?.let { jpeg(it, maxBytes) })
+            if (continuation.isActive) continuation.resume(image)
         }
         delegate = handler
         picker.delegate = handler

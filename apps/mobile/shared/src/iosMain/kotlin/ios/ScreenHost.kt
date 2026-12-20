@@ -12,7 +12,6 @@ import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bieniucieniu.cookbook.mobile.data.Prefs
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassAction
-import com.bieniucieniu.cookbook.mobile.ui.glass.LocalNativeGlassFactory
 import com.bieniucieniu.cookbook.mobile.ui.glass.NativeBarItem
 import com.bieniucieniu.cookbook.mobile.ui.glass.dispatch
 import com.bieniucieniu.cookbook.mobile.ui.glass.native
@@ -90,11 +89,11 @@ class ScreenHandle internal constructor() {
 /** The screen being composed, for the iOS chrome actuals. */
 internal val LocalScreenHandle = staticCompositionLocalOf<ScreenHandle?> { null }
 
-/** A screen in its own `ComposeUIViewController`: app theme, text size, and the glass factory. */
+/** A screen in its own `ComposeUIViewController`: app theme and text size. */
 internal fun screen(content: @Composable () -> Unit): ScreenHandle {
     val handle = ScreenHandle()
     handle.viewController = ComposeUIViewController {
-        CompositionLocalProvider(LocalScreenHandle provides handle, LocalNativeGlassFactory provides IosApp.glass) {
+        CompositionLocalProvider(LocalScreenHandle provides handle) {
             ScreenTheme(content)
         }
     }

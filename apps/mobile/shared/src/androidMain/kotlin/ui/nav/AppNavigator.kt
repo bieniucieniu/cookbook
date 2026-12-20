@@ -3,8 +3,7 @@ package com.bieniucieniu.cookbook.mobile.ui.nav
 /**
  * Every move between features, named. Feature graphs call these instead of building routes and
  * `popUpTo` rules themselves, so a feature never imports another's routes or screens and the
- * back stack rules live in one place (the shell's implementation). Moves inside one destination
- * (list to detail in the recipes panes) stay with that destination.
+ * back stack rules live in one place (the shell's implementation, `NavControllerNavigator`).
  */
 interface AppNavigator {
     /** Up one level: pops the current screen or sheet. */

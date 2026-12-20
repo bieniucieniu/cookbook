@@ -4,8 +4,8 @@ import SwiftUI
 @main
 struct iOSApp: App {
     init() {
-        // The Kotlin app graph; Compose glass inside screens draws through this factory.
-        IosApp.shared.start(glass: GlassFactory())
+        // The Kotlin app graph.
+        IosApp.shared.start()
     }
 
     var body: some Scene {
