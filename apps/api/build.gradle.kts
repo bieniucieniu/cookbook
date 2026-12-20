@@ -3,7 +3,6 @@ plugins {
     alias(libs.plugins.kotlinAllopen)
     alias(libs.plugins.ksp)
     alias(libs.plugins.micronautApplication)
-    alias(libs.plugins.shadow)
 }
 
 group = "com.bieniucieniu.cookbook"
@@ -89,13 +88,8 @@ tasks.named<JavaExec>("run") {
     jvmArgs(nettyJvmArgs)
 }
 
-tasks.named<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>("shadowJar") {
-    archiveFileName.set("api.jar")
-    mergeServiceFiles()
-}
-
 // GraalVM native image: `gradle :apps:api:nativeCompile` (needs a GraalVM JDK 25 as JAVA_HOME or GRAALVM_HOME),
-// binary at build/native/nativeCompile/api. docker/api/Dockerfile.native builds it in a container.
+// binary at build/native/nativeCompile/api. docker/api/Dockerfile builds it in a container.
 graalvmNative {
     binaries.named("main") {
         imageName.set("api")

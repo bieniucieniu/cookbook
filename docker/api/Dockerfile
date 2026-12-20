@@ -1,14 +1,13 @@
 # syntax=docker/dockerfile:1
-# The API is a JVM jar, so it is built once on the build platform and copied into a
-# per-architecture JRE image. QEMU only runs the runtime stage's user setup on arm64.
+# GraalVM native image of the API. Native image cannot cross-compile, so each architecture is built on
+# its own platform (CI uses an arm64 runner instead of QEMU, which would take hours).
 
-FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS build
+FROM ghcr.io/graalvm/native-image-community:25 AS build
 
 ARG GRADLE_VERSION=9.8.2
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl unzip \
-    && rm -rf /var/lib/apt/lists/* \
+RUN microdnf install -y unzip findutils \
+    && microdnf clean all \
     && curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o /tmp/gradle.zip \
     && unzip -q /tmp/gradle.zip -d /opt \
     && ln -s "/opt/gradle-${GRADLE_VERSION}/bin/gradle" /usr/local/bin/gradle \
@@ -21,24 +20,26 @@ COPY gradle/libs.versions.toml gradle/libs.versions.toml
 COPY apps/api apps/api
 COPY packages/workos packages/workos
 
-RUN gradle :apps:api:shadowJar --no-daemon -Pcookbook.mobile=false \
-    && test -f apps/api/build/libs/api.jar
+# Compile first, so the Kotlin daemon is gone before native-image takes most of the memory.
+RUN gradle :apps:api:classes --no-daemon -Pcookbook.mobile=false
 
-FROM eclipse-temurin:25-jre
+# Extra native-image options, e.g. --build-arg NATIVE_IMAGE_OPTIONS=-J-Xmx5g on an 8 GB Docker VM.
+ARG NATIVE_IMAGE_OPTIONS=""
+ENV NATIVE_IMAGE_OPTIONS=${NATIVE_IMAGE_OPTIONS}
 
-RUN groupadd --system --gid 65532 cookbook \
-    && useradd --system --uid 65532 --gid 65532 --home-dir /app --no-create-home --shell /usr/sbin/nologin cookbook
+RUN gradle :apps:api:nativeCompile --no-daemon -Pcookbook.mobile=false \
+    && test -x apps/api/build/native/nativeCompile/api
+
+# The binary links only glibc dynamically. Debian 13's glibc (2.41) is newer than the build image's
+# (Oracle Linux 10, 2.39); keep it that way when bumping either. Runs as the distroless nonroot user
+# (65532).
+FROM gcr.io/distroless/base-debian13:nonroot
 
 WORKDIR /app
 
-COPY --from=build --chown=65532:65532 /src/apps/api/build/libs/api.jar /app/api.jar
-
-USER 65532:65532
+COPY --from=build /src/apps/api/build/native/nativeCompile/api /app/api
 
 EXPOSE 8080
 
-# The heap follows the container memory limit. Serial GC keeps the footprint small on the Pi.
-# Netty needs Unsafe and native access on JDK 24+.
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow"
-
-ENTRYPOINT ["java", "-jar", "/app/api.jar"]
+# Serial GC (the only one in GraalVM CE); the default max heap is a share of the container memory limit.
+ENTRYPOINT ["/app/api"]

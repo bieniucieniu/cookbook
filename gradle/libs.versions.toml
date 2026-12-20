@@ -8,7 +8,6 @@ kotlincrypto = "0.8.0"
 micronaut = "5.2.10"
 micronautPlugins = "5.1.0"
 ksp = "2.3.15"
-shadow = "9.6.1"
 awsSdkKotlin = "1.9.57"
 kotlinxDatetime = "0.8.0"
 kotlinxCoroutines = "1.11.0"
@@ -107,4 +106,3 @@ kotlinAllopen = { id = "org.jetbrains.kotlin.plugin.allopen", version.ref = "kot
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 micronautApplication = { id = "io.micronaut.application", version.ref = "micronautPlugins" }
 micronautLibrary = { id = "io.micronaut.library", version.ref = "micronautPlugins" }
-shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }

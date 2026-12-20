@@ -31,73 +31,15 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  DOCKERFILE: docker/api/Dockerfile
 
 permissions:
   contents: read
 
 jobs:
+  # GraalVM native image. Native image cannot cross-compile and is far too slow under QEMU, so each
+  # architecture builds on its own runner and pushes by digest; manifest joins the digests into one
+  # multi-arch tag set.
   image:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Image name
-        run: |
-          owner="${{ github.repository_owner }}"
-          echo "IMAGE_NAME=${REGISTRY}/${owner,,}/cookbook" >> "$GITHUB_ENV"
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
-        with:
-          platforms: arm64
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Log in to GHCR
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v4
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Docker metadata
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ${{ env.IMAGE_NAME }}
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha
-            type=ref,event=branch
-            type=ref,event=pr
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-
-      - name: Build and push
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: ${{ env.DOCKERFILE }}
-          platforms: linux/amd64,linux/arm64
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          provenance: false
-          sbom: false
-          cache-from: type=gha,scope=cookbook-api
-          cache-to: type=gha,mode=max,scope=cookbook-api
-
-  # GraalVM native image, published as the same image with a `-native` tag suffix (latest-native, sha-…-native).
-  # Native image cannot cross-compile and is far too slow under QEMU, so each architecture builds on its own
-  # runner and pushes by digest; native-manifest joins the digests into one multi-arch tag set.
-  native:
     strategy:
       fail-fast: false
       matrix:
@@ -143,14 +85,14 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: docker/api/Dockerfile.native
+          file: docker/api/Dockerfile
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
           outputs: type=image,name=${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=${{ github.event_name != 'pull_request' }}
           provenance: false
           sbom: false
-          cache-from: type=gha,scope=cookbook-api-native-${{ env.PLATFORM_PAIR }}
-          cache-to: type=gha,mode=max,scope=cookbook-api-native-${{ env.PLATFORM_PAIR }}
+          cache-from: type=gha,scope=cookbook-api-${{ env.PLATFORM_PAIR }}
+          cache-to: type=gha,mode=max,scope=cookbook-api-${{ env.PLATFORM_PAIR }}
 
       - name: Export digest
         if: github.event_name != 'pull_request'
@@ -163,14 +105,14 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v7
         with:
-          name: native-digest-${{ env.PLATFORM_PAIR }}
+          name: digest-${{ env.PLATFORM_PAIR }}
           path: ${{ runner.temp }}/digests/*
           if-no-files-found: error
           retention-days: 1
 
-  native-manifest:
+  manifest:
     if: github.event_name != 'pull_request'
-    needs: native
+    needs: image
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -185,7 +127,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           path: ${{ runner.temp }}/digests
-          pattern: native-digest-*
+          pattern: digest-*
           merge-multiple: true
 
       - name: Set up Docker Buildx
@@ -205,7 +147,6 @@ jobs:
           images: ${{ env.IMAGE_NAME }}
           flavor: |
             latest=false
-            suffix=-native
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha

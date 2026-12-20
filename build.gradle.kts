@@ -12,7 +12,6 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.micronautApplication) apply false
     alias(libs.plugins.micronautLibrary) apply false
-    alias(libs.plugins.shadow) apply false
 }
 
 tasks.register("test") {
