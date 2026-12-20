@@ -17,14 +17,9 @@ data class SearchAlt(val ingredientId: Long, val altIngredientId: Long)
 
 data class SearchToolAlt(val toolId: Long, val altToolId: Long)
 
+/** What search reads of a recipe; the caller keeps the rest keyed by [id]. */
 data class SearchRecipe(
     val id: Long,
-    val title: String,
-    val cooks: Int,
-    val handsOnMinSeconds: Int,
-    val handsOnMaxSeconds: Int,
-    val elapsedMinSeconds: Int,
-    val elapsedMaxSeconds: Int,
     val ingredientFacts: Map<Long, Presence>,
     val toolFacts: Map<Long, Presence>,
     val ingredientAlts: List<SearchAlt>,

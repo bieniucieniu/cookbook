@@ -2,6 +2,7 @@ package com.bieniucieniu.cookbook.features.photos
 
 import com.bieniucieniu.cookbook.app.ApiVersion
 import com.bieniucieniu.cookbook.core.http.ApiException
+import com.bieniucieniu.cookbook.core.http.notFound
 import com.bieniucieniu.cookbook.features.auth.Actor
 import com.bieniucieniu.cookbook.features.auth.nowSeconds
 import com.bieniucieniu.cookbook.features.auth.randomBytes
@@ -31,28 +32,22 @@ class PhotoService(
         val id = recipes.insertPhoto(actor.userId, storageKey, type, nowSeconds())
         try {
             storage.put(photoObjectKey(storageKey), bytes, type)
-        } catch (_: StorageException) {
+        } catch (error: StorageException) {
             recipes.deletePhoto(id)
-            throw ApiException(HttpStatus.BAD_GATEWAY, listOf("photo storage failed"))
+            throw error
         }
         return PhotoCreated(id, "${ApiVersion.V1}/photos/$id")
     }
 
     suspend fun read(actor: Actor?, id: Long): PhotoBytes {
-        val photo = recipes.photo(id) ?: throw notFound()
+        val photo = recipes.photo(id) ?: throw notFound("photo")
         if (photo.recipeId == null) {
-            if (actor?.userId != photo.ownerId) throw notFound()
+            if (actor?.userId != photo.ownerId) throw notFound("photo")
         } else {
-            val recipe = recipes.recipe(photo.recipeId) ?: throw notFound()
-            if (recipes.denial(actor?.userId, recipe, RecipeAction.Read) != null) throw notFound()
+            val recipe = recipes.recipe(photo.recipeId) ?: throw notFound("photo")
+            if (recipes.denial(actor?.userId, recipe, RecipeAction.Read) != null) throw notFound("photo")
         }
-        val stored = try {
-            storage.get(photoObjectKey(photo.storageKey))
-        } catch (_: StorageException) {
-            throw ApiException(HttpStatus.BAD_GATEWAY, listOf("photo storage failed"))
-        } ?: throw notFound()
+        val stored = storage.get(photoObjectKey(photo.storageKey)) ?: throw notFound("photo")
         return PhotoBytes(stored, photo.contentType)
     }
-
-    private fun notFound() = ApiException(HttpStatus.NOT_FOUND, listOf("photo not found"))
 }

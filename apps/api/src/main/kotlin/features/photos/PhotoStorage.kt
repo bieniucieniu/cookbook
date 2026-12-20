@@ -12,14 +12,16 @@ import aws.smithy.kotlin.runtime.content.ByteStream
 import aws.smithy.kotlin.runtime.content.toByteArray
 import aws.smithy.kotlin.runtime.net.url.Url
 import io.micronaut.context.annotation.Bean
+import com.bieniucieniu.cookbook.core.http.ApiException
 import io.micronaut.context.annotation.Context
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Parallel
+import io.micronaut.http.HttpStatus
 import jakarta.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 
-/** The object store failed (not a missing key). Routes turn it into 502. */
-class StorageException(cause: Throwable) : RuntimeException("photo storage failed", cause)
+/** The object store failed (not a missing key): a 502 on REST routes and MCP tools alike. */
+class StorageException(cause: Throwable) : ApiException(HttpStatus.BAD_GATEWAY, listOf("photo storage failed"), cause)
 
 /** Photo bytes in the `cookbook` bucket, keyed `photos/{storageKey}`. */
 interface PhotoStorage {

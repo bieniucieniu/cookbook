@@ -1,11 +1,13 @@
 package com.bieniucieniu.cookbook.features.recipes
 
 import com.bieniucieniu.cookbook.core.http.ApiException
+import com.bieniucieniu.cookbook.core.http.forbidden
 import com.bieniucieniu.cookbook.core.http.mapped
+import com.bieniucieniu.cookbook.core.http.notFound
 import com.bieniucieniu.cookbook.features.recipes.domain.PhotoRef
 import com.bieniucieniu.cookbook.features.recipes.domain.RecipeGrant
 import com.bieniucieniu.cookbook.features.recipes.domain.RecipePermission
-import com.bieniucieniu.cookbook.features.recipes.domain.RecipeVisibility
+import com.bieniucieniu.cookbook.features.recipes.domain.fromDb
 import com.bieniucieniu.cookbook.features.recipes.domain.RecipeWrite
 import com.bieniucieniu.cookbook.features.recipes.graph.Analysis
 import io.micronaut.http.HttpStatus
@@ -18,8 +20,7 @@ fun photoObjectKey(storageKey: String): String = "photos/$storageKey"
 
 @Singleton
 open class RecipeRepository(private val queries: RecipeQueries) {
-    suspend fun visibleSummaries(userId: Long?): List<RecipeListRow> =
-        if (userId == null) queries.selectPublicSummaries() else queries.selectVisibleSummaries(userId)
+    suspend fun visibleSummaries(userId: Long?): List<RecipeListRow> = queries.selectVisibleSummaries(userId)
 
     suspend fun recipe(id: Long): RecipeHead? = queries.recipeById(id)
 
@@ -30,7 +31,7 @@ open class RecipeRepository(private val queries: RecipeQueries) {
         queries.grantsForRecipe(recipeId).map { RecipeGrant(it.userId, it.email, permission(it.permission)) }
 
     suspend fun upsertGrant(recipeId: Long, userId: Long, permission: RecipePermission, grantedBy: Long) {
-        mapped { queries.upsertGrant(recipeId, userId, permission.wire(), grantedBy) }
+        mapped { queries.upsertGrant(recipeId, userId, permission.db, grantedBy) }
     }
 
     suspend fun deleteGrant(recipeId: Long, userId: Long) {
@@ -51,10 +52,6 @@ open class RecipeRepository(private val queries: RecipeQueries) {
 
     suspend fun toolAlts(recipeId: Long): List<NodeToolAltRow> = queries.selectNodeToolAlts(recipeId)
 
-    suspend fun ingredientFacts(recipeId: Long): List<IngredientFactRow> = queries.selectIngredientFactsForRecipe(recipeId)
-
-    suspend fun toolFacts(recipeId: Long): List<ToolFactRow> = queries.selectToolFactsForRecipe(recipeId)
-
     /** Facts and alternatives of the recipes [userId] may list (null = anonymous: public only). */
     suspend fun visibleIngredientFacts(userId: Long?): List<IngredientFactRow> = queries.selectVisibleIngredientFacts(userId)
 
@@ -64,8 +61,6 @@ open class RecipeRepository(private val queries: RecipeQueries) {
         queries.selectVisibleNodeIngredientAlts(userId)
 
     suspend fun visibleToolAlts(userId: Long?): List<RecipeToolAltRow> = queries.selectVisibleNodeToolAlts(userId)
-
-    suspend fun idByTitle(title: String): Long? = queries.recipeIdByTitle(title)?.id
 
     suspend fun photos(recipeId: Long): List<PhotoRow> = queries.selectPhotosForRecipe(recipeId)
 
@@ -102,7 +97,7 @@ open class RecipeRepository(private val queries: RecipeQueries) {
             title = write.title,
             cooks = write.cooks,
             ownerId = ownerId,
-            visibility = write.visibility.wire(),
+            visibility = write.visibility.db,
             description = write.description,
             notes = write.notes,
         )
@@ -118,12 +113,12 @@ open class RecipeRepository(private val queries: RecipeQueries) {
             id = id,
             title = write.title,
             cooks = write.cooks,
-            visibility = write.visibility.wire(),
+            visibility = write.visibility.db,
             description = write.description,
             notes = write.notes,
             actorId = actorId,
         )
-        if (updated == 0L) throw ApiException(HttpStatus.NOT_FOUND, listOf("recipe not found"))
+        if (updated == 0L) throw notFound("recipe")
         writeGraph(id, write, analysis)
         return attachPhotos(id, actorId, write.photos)
     }
@@ -195,12 +190,10 @@ open class RecipeRepository(private val queries: RecipeQueries) {
         if (wanted.size != wanted.toSet().size) {
             throw ApiException(HttpStatus.BAD_REQUEST, listOf("photo ids must be unique"))
         }
-        val current = queries.photoKeysForRecipe(recipeId)
+        val current = queries.selectPhotosForRecipe(recipeId)
         for ((index, photo) in photos.withIndex()) {
-            val row = queries.photoOwner(photo.id) ?: throw ApiException(HttpStatus.BAD_REQUEST, listOf("photo not found"))
-            if (photoAttachForbidden(row.ownerId, actorId, row.recipeId, recipeId)) {
-                throw ApiException(HttpStatus.FORBIDDEN, listOf("forbidden"))
-            }
+            val row = queries.photoById(photo.id) ?: throw ApiException(HttpStatus.BAD_REQUEST, listOf("photo not found"))
+            if (photoAttachForbidden(row.ownerId, actorId, row.recipeId, recipeId)) throw forbidden()
             queries.attachPhoto(photo.id, recipeId, index, photo.alt)
         }
         val removed = current.filter { it.id !in wanted }
@@ -217,17 +210,4 @@ fun photoAttachForbidden(ownerId: Long, actorId: Long, attachedRecipeId: Long?, 
     return attachedRecipeId != null
 }
 
-private fun RecipeVisibility.wire(): String = when (this) {
-    RecipeVisibility.Public -> "public"
-    RecipeVisibility.Private -> "private"
-}
-
-private fun RecipePermission.wire(): String = when (this) {
-    RecipePermission.Read -> "read"
-    RecipePermission.Write -> "write"
-}
-
-private fun permission(value: String): RecipePermission = when (value) {
-    "write" -> RecipePermission.Write
-    else -> RecipePermission.Read
-}
+private fun permission(value: String): RecipePermission = fromDb(value, RecipePermission.Read)

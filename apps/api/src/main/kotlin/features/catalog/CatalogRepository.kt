@@ -16,6 +16,8 @@ import io.micronaut.http.HttpStatus
 import io.micronaut.transaction.annotation.Transactional
 import io.micronaut.context.annotation.Context
 import io.micronaut.context.annotation.Parallel
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 @Introspected
 data class NamedRow(val id: Long, val slug: String, val name: String)
@@ -40,8 +42,8 @@ interface CatalogQueries : GenericRepository<NamedRow, Long> {
     @Query("SELECT id, slug, name FROM allergens WHERE id = :id")
     suspend fun allergenById(id: Long): NamedRow?
 
-    @Query("SELECT id FROM allergens")
-    suspend fun selectAllergenIds(): List<IdRow>
+    @Query("SELECT id FROM allergens WHERE id IN (:ids)")
+    suspend fun selectAllergenIds(ids: Collection<Long>): List<IdRow>
 
     @Query("INSERT INTO allergens (slug, name) VALUES (:slug, :name) RETURNING id")
     suspend fun insertAllergen(slug: String, name: String): Long
@@ -52,24 +54,14 @@ interface CatalogQueries : GenericRepository<NamedRow, Long> {
     @Query("DELETE FROM allergens WHERE id = :id")
     suspend fun deleteAllergen(id: Long): Long
 
-    @Query(
-        """
-        INSERT INTO allergens (slug, name)
-        VALUES (:slug, :name)
-        ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name
-        RETURNING id
-        """,
-    )
-    suspend fun upsertAllergen(slug: String, name: String): Long
-
     @Query("SELECT id, slug, name FROM ingredients ORDER BY id")
     suspend fun selectIngredients(): List<NamedRow>
 
     @Query("SELECT id, slug, name FROM ingredients WHERE id = :id")
     suspend fun ingredientById(id: Long): NamedRow?
 
-    @Query("SELECT id FROM ingredients")
-    suspend fun selectIngredientIds(): List<IdRow>
+    @Query("SELECT id FROM ingredients WHERE id IN (:ids)")
+    suspend fun selectIngredientIds(ids: Collection<Long>): List<IdRow>
 
     @Query("INSERT INTO ingredients (slug, name) VALUES (:slug, :name) RETURNING id")
     suspend fun insertIngredient(slug: String, name: String): Long
@@ -80,33 +72,17 @@ interface CatalogQueries : GenericRepository<NamedRow, Long> {
     @Query("DELETE FROM ingredients WHERE id = :id")
     suspend fun deleteIngredient(id: Long): Long
 
-    @Query(
-        """
-        INSERT INTO ingredients (slug, name)
-        VALUES (:slug, :name)
-        ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name
-        RETURNING id
-        """,
-    )
-    suspend fun upsertIngredient(slug: String, name: String): Long
-
     @Query("SELECT ingredient_id, allergen_id FROM ingredient_allergens ORDER BY ingredient_id, allergen_id")
     suspend fun selectIngredientAllergens(): List<IngredientAllergenRow>
+
+    @Query("SELECT ingredient_id, allergen_id FROM ingredient_allergens WHERE ingredient_id = :id ORDER BY allergen_id")
+    suspend fun selectAllergensOfIngredient(id: Long): List<IngredientAllergenRow>
 
     @Query("DELETE FROM ingredient_allergens WHERE ingredient_id = :id")
     suspend fun deleteIngredientAllergens(id: Long): Long
 
     @Query("INSERT INTO ingredient_allergens (ingredient_id, allergen_id) VALUES (:ingredientId, :allergenId)")
     suspend fun insertIngredientAllergen(ingredientId: Long, allergenId: Long): Long
-
-    @Query(
-        """
-        INSERT INTO ingredient_allergens (ingredient_id, allergen_id)
-        VALUES (:ingredientId, :allergenId)
-        ON CONFLICT DO NOTHING
-        """,
-    )
-    suspend fun linkIngredientAllergen(ingredientId: Long, allergenId: Long): Long
 
     // NUMERIC comes back as BigDecimal from r2dbc-postgresql; the cast hands the DTO a Double.
     @Query(
@@ -117,6 +93,16 @@ interface CatalogQueries : GenericRepository<NamedRow, Long> {
         """,
     )
     suspend fun selectIngredientAlts(): List<IngredientAltRow>
+
+    @Query(
+        """
+        SELECT ingredient_id, alt_ingredient_id, CAST(ratio AS DOUBLE PRECISION) AS ratio, note
+        FROM ingredient_alts
+        WHERE ingredient_id = :id
+        ORDER BY alt_ingredient_id
+        """,
+    )
+    suspend fun selectAltsOfIngredient(id: Long): List<IngredientAltRow>
 
     @Query("DELETE FROM ingredient_alts WHERE ingredient_id = :id")
     suspend fun deleteIngredientAlts(id: Long): Long
@@ -135,8 +121,8 @@ interface CatalogQueries : GenericRepository<NamedRow, Long> {
     @Query("SELECT id, slug, name FROM tools WHERE id = :id")
     suspend fun toolById(id: Long): NamedRow?
 
-    @Query("SELECT id FROM tools")
-    suspend fun selectToolIds(): List<IdRow>
+    @Query("SELECT id FROM tools WHERE id IN (:ids)")
+    suspend fun selectToolIds(ids: Collection<Long>): List<IdRow>
 
     @Query("INSERT INTO tools (slug, name) VALUES (:slug, :name) RETURNING id")
     suspend fun insertTool(slug: String, name: String): Long
@@ -147,18 +133,11 @@ interface CatalogQueries : GenericRepository<NamedRow, Long> {
     @Query("DELETE FROM tools WHERE id = :id")
     suspend fun deleteTool(id: Long): Long
 
-    @Query(
-        """
-        INSERT INTO tools (slug, name)
-        VALUES (:slug, :name)
-        ON CONFLICT (slug) DO UPDATE SET name = EXCLUDED.name
-        RETURNING id
-        """,
-    )
-    suspend fun upsertTool(slug: String, name: String): Long
-
     @Query("SELECT tool_id, alt_tool_id, note FROM tool_alts ORDER BY tool_id, alt_tool_id")
     suspend fun selectToolAlts(): List<ToolAltRow>
+
+    @Query("SELECT tool_id, alt_tool_id, note FROM tool_alts WHERE tool_id = :id ORDER BY alt_tool_id")
+    suspend fun selectAltsOfTool(id: Long): List<ToolAltRow>
 
     @Query("DELETE FROM tool_alts WHERE tool_id = :id")
     suspend fun deleteToolAlts(id: Long): Long
@@ -187,11 +166,13 @@ open class CatalogRepository(private val queries: CatalogQueries) {
     suspend fun deleteAllergen(id: Long): Boolean =
         mapped { queries.deleteAllergen(id) } == 1L
 
-    suspend fun listIngredients(): List<Ingredient> {
-        val rows = queries.selectIngredients()
-        val allergens = allergensByIngredient()
-        val alts = ingredientAltsByIngredient()
-        return rows.map { row ->
+    suspend fun listIngredients(): List<Ingredient> = coroutineScope {
+        val rowsAsync = async { queries.selectIngredients() }
+        val allergensAsync = async { allergensByIngredient() }
+        val altsAsync = async { ingredientAltsByIngredient() }
+        val allergens = allergensAsync.await()
+        val alts = altsAsync.await()
+        rowsAsync.await().map { row ->
             Ingredient(
                 id = row.id,
                 slug = row.slug,
@@ -208,8 +189,8 @@ open class CatalogRepository(private val queries: CatalogQueries) {
             id = row.id,
             slug = row.slug,
             name = row.name,
-            allergenIds = allergensByIngredient()[row.id].orEmpty(),
-            alts = ingredientAltsByIngredient()[row.id].orEmpty(),
+            allergenIds = queries.selectAllergensOfIngredient(id).map { it.allergenId },
+            alts = queries.selectAltsOfIngredient(id).map { it.toAlt() },
         )
     }
 
@@ -256,7 +237,7 @@ open class CatalogRepository(private val queries: CatalogQueries) {
 
     suspend fun tool(id: Long): Tool? {
         val row = queries.toolById(id) ?: return null
-        return Tool(id = row.id, slug = row.slug, name = row.name, alts = toolAltsByTool()[row.id].orEmpty())
+        return Tool(id = row.id, slug = row.slug, name = row.name, alts = queries.selectAltsOfTool(id).map { it.toAlt() })
     }
 
     suspend fun createTool(slug: String, name: String): Tool {
@@ -282,36 +263,33 @@ open class CatalogRepository(private val queries: CatalogQueries) {
         }
     }
 
-    suspend fun ingredientIds(): Set<Long> = queries.selectIngredientIds().map { it.id }.toSet()
+    /** Which of [ids] exist; only those rows are read. */
+    suspend fun ingredientIds(ids: Set<Long>): Set<Long> =
+        if (ids.isEmpty()) emptySet() else queries.selectIngredientIds(ids).map { it.id }.toSet()
 
-    suspend fun toolIds(): Set<Long> = queries.selectToolIds().map { it.id }.toSet()
+    suspend fun toolIds(ids: Set<Long>): Set<Long> =
+        if (ids.isEmpty()) emptySet() else queries.selectToolIds(ids).map { it.id }.toSet()
 
-    suspend fun allergenIds(): Set<Long> = queries.selectAllergenIds().map { it.id }.toSet()
-
-    suspend fun upsertAllergen(slug: String, name: String): Long = mapped { queries.upsertAllergen(slug, name) }
-
-    suspend fun upsertIngredient(slug: String, name: String): Long = mapped { queries.upsertIngredient(slug, name) }
-
-    suspend fun upsertTool(slug: String, name: String): Long = mapped { queries.upsertTool(slug, name) }
-
-    suspend fun linkIngredientAllergen(ingredientId: Long, allergenId: Long) {
-        mapped { queries.linkIngredientAllergen(ingredientId, allergenId) }
-    }
+    suspend fun allergenIds(ids: Set<Long>): Set<Long> =
+        if (ids.isEmpty()) emptySet() else queries.selectAllergenIds(ids).map { it.id }.toSet()
 
     suspend fun allergensByIngredient(): Map<Long, List<Long>> =
         queries.selectIngredientAllergens().groupBy({ it.ingredientId }, { it.allergenId })
 
     private suspend fun ingredientAltsByIngredient(): Map<Long, List<IngredientAlt>> =
-        queries.selectIngredientAlts().groupBy({ it.ingredientId }) { row ->
-            IngredientAlt(altIngredientId = row.altIngredientId, ratio = row.ratio, note = row.note)
-        }
+        queries.selectIngredientAlts().groupBy({ it.ingredientId }) { it.toAlt() }
 
     private suspend fun toolAltsByTool(): Map<Long, List<ToolAlt>> =
-        queries.selectToolAlts().groupBy({ it.toolId }) { row -> ToolAlt(altToolId = row.altToolId, note = row.note) }
+        queries.selectToolAlts().groupBy({ it.toolId }) { it.toAlt() }
 }
 
-internal fun unknownIds(label: String, wanted: Set<Long>, known: Set<Long>) {
-    val missing = wanted - known
+private fun IngredientAltRow.toAlt() = IngredientAlt(altIngredientId = altIngredientId, ratio = ratio, note = note)
+
+private fun ToolAltRow.toAlt() = ToolAlt(altToolId = altToolId, note = note)
+
+/** 409 listing each of [wanted] that [existing] does not find. */
+internal suspend fun unknownIds(label: String, wanted: Set<Long>, existing: suspend (Set<Long>) -> Set<Long>) {
+    val missing = wanted - existing(wanted)
     if (missing.isNotEmpty()) {
         throw ApiException(HttpStatus.CONFLICT, missing.sorted().map { "unknown $label id $it" })
     }

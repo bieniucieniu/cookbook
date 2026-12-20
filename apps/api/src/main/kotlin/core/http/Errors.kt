@@ -17,14 +17,17 @@ import org.slf4j.LoggerFactory
 @Serdeable
 data class ErrorBody(val errors: List<String>)
 
-class ApiException(
+open class ApiException(
     val status: HttpStatus,
     val errors: List<String>,
-) : RuntimeException(errors.joinToString("; "))
+    cause: Throwable? = null,
+) : RuntimeException(errors.joinToString("; "), cause)
 
-/** Parses a path or query value that must be an integer, with the same 400 for every route. */
-fun longParam(name: String, raw: String?): Long =
-    raw?.toLongOrNull() ?: throw ApiException(HttpStatus.BAD_REQUEST, listOf("$name must be an integer"))
+fun notFound(label: String): ApiException = ApiException(HttpStatus.NOT_FOUND, listOf("$label not found"))
+
+fun forbidden(): ApiException = ApiException(HttpStatus.FORBIDDEN, listOf("forbidden"))
+
+fun notAnInteger(name: String): ApiException = ApiException(HttpStatus.BAD_REQUEST, listOf("$name must be an integer"))
 
 fun workosNotConfigured(): ApiException =
     ApiException(HttpStatus.SERVICE_UNAVAILABLE, listOf("workos is not configured"))
@@ -78,7 +81,7 @@ class DataAccessExceptionHandler : ExceptionHandler<DataAccessException, HttpRes
     }
 }
 
-/** A path or query value that does not convert (for example `/recipes/abc`): same 400 body as [longParam]. */
+/** A path or query value that does not convert (for example `/recipes/abc`): same 400 body as [notAnInteger]. */
 @Produces
 @Singleton
 @Replaces(io.micronaut.http.server.exceptions.ConversionErrorHandler::class)
@@ -87,13 +90,16 @@ class IntegerParamErrorHandler : ExceptionHandler<ConversionErrorException, Http
     override fun handle(request: HttpRequest<*>, exception: ConversionErrorException): HttpResponse<ErrorBody> {
         val name = exception.argument.name
         val type = exception.argument.type
-        val message = if (type == Long::class.javaObjectType || type == Long::class.javaPrimitiveType ||
+        val error = if (type == Long::class.javaObjectType || type == Long::class.javaPrimitiveType ||
             Collection::class.java.isAssignableFrom(type)
         ) {
-            "$name must be an integer"
+            notAnInteger(name)
         } else {
-            listOfNotNull("$name is invalid", exception.conversionError.cause.message).joinToString(": ")
+            ApiException(
+                HttpStatus.BAD_REQUEST,
+                listOf(listOfNotNull("$name is invalid", exception.conversionError.cause.message).joinToString(": ")),
+            )
         }
-        return HttpResponse.badRequest(ErrorBody(listOf(message)))
+        return respond(error)
     }
 }

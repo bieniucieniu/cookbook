@@ -11,11 +11,7 @@ data class S3Config(
     val secretKey: String,
 )
 
-data class PhotoConfig(val maxBytes: Long) {
-    companion object {
-        const val DEFAULT_MAX_BYTES = 5_242_880L
-    }
-}
+data class PhotoConfig(val maxBytes: Long)
 
 /** Built from `cookbook.s3.*` and `cookbook.photos.*` in application.properties (env: S3_*, PHOTO_MAX_BYTES). */
 @Factory
@@ -29,8 +25,7 @@ class PhotoConfigFactory {
     ): S3Config = S3Config(endpoint, bucket, accessKey, secretKey)
 
     @Singleton
-    fun photoConfig(@Value("\${cookbook.photos.max-bytes}") maxBytes: String): PhotoConfig =
-        PhotoConfig(maxBytes.toLongOrNull() ?: PhotoConfig.DEFAULT_MAX_BYTES)
+    fun photoConfig(@Value("\${cookbook.photos.max-bytes}") maxBytes: Long): PhotoConfig = PhotoConfig(maxBytes)
 }
 
 private val imageTypes = setOf("image/jpeg", "image/png", "image/webp")

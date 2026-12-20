@@ -3,6 +3,7 @@ package com.bieniucieniu.cookbook.features.catalog
 import com.bieniucieniu.cookbook.app.ApiVersion
 import com.bieniucieniu.cookbook.core.http.ApiException
 import com.bieniucieniu.cookbook.core.http.ErrorBody
+import com.bieniucieniu.cookbook.core.http.notFound
 import com.bieniucieniu.cookbook.features.catalog.domain.Allergen
 import com.bieniucieniu.cookbook.features.catalog.domain.AllergenSet
 import com.bieniucieniu.cookbook.features.catalog.domain.Ingredient
@@ -27,8 +28,6 @@ import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.parameters.RequestBody
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
-
-private fun notFound(label: String) = ApiException(HttpStatus.NOT_FOUND, listOf("$label not found"))
 
 /** Catalog dictionaries. Reads and writes are public (docs/AGENTS.md). */
 @Controller(ApiVersion.V1)
@@ -141,8 +140,8 @@ class CatalogController(private val repository: CatalogRepository) {
     @RequestBody(required = true, description = "Allergen ids")
     @ApiResponse(responseCode = "200", description = "Ingredient with replaced allergens")
     suspend fun replaceIngredientAllergens(id: Long, @Body body: AllergenSet): Ingredient {
-        if (repository.ingredient(id) == null) throw notFound("ingredient")
-        unknownIds("allergen", body.allergenIds.toSet(), repository.allergenIds())
+        if (id !in repository.ingredientIds(setOf(id))) throw notFound("ingredient")
+        unknownIds("allergen", body.allergenIds.toSet(), repository::allergenIds)
         repository.replaceIngredientAllergens(id, body.allergenIds)
         return repository.ingredient(id)!!
     }
@@ -153,7 +152,7 @@ class CatalogController(private val repository: CatalogRepository) {
     @RequestBody(required = true, description = "Ingredient alternatives")
     @ApiResponse(responseCode = "200", description = "Ingredient with replaced alternatives")
     suspend fun replaceIngredientAlts(id: Long, @Body body: IngredientAltSet): Ingredient {
-        if (repository.ingredient(id) == null) throw notFound("ingredient")
+        if (id !in repository.ingredientIds(setOf(id))) throw notFound("ingredient")
         val errors = mutableListOf<String>()
         val pairs = body.alts.map { it.altIngredientId }
         if (pairs.size != pairs.toSet().size) errors += "alternative ingredients must be unique"
@@ -162,7 +161,7 @@ class CatalogController(private val repository: CatalogRepository) {
             if (alt.ratio <= 0.0) errors += "ratio must be > 0"
         }
         if (errors.isNotEmpty()) throw ApiException(HttpStatus.BAD_REQUEST, errors)
-        unknownIds("ingredient", body.alts.map { it.altIngredientId }.toSet(), repository.ingredientIds())
+        unknownIds("ingredient", pairs.toSet(), repository::ingredientIds)
         repository.replaceIngredientAlts(id, body.alts)
         return repository.ingredient(id)!!
     }
@@ -216,13 +215,13 @@ class CatalogController(private val repository: CatalogRepository) {
     @RequestBody(required = true, description = "Tool alternatives")
     @ApiResponse(responseCode = "200", description = "Tool with replaced alternatives")
     suspend fun replaceToolAlts(id: Long, @Body body: ToolAltSet): Tool {
-        if (repository.tool(id) == null) throw notFound("tool")
+        if (id !in repository.toolIds(setOf(id))) throw notFound("tool")
         val ids = body.alts.map { it.altToolId }
         if (ids.size != ids.toSet().size) throw ApiException(HttpStatus.BAD_REQUEST, listOf("alternative tools must be unique"))
         if (body.alts.any { it.altToolId == id }) {
             throw ApiException(HttpStatus.BAD_REQUEST, listOf("a tool cannot replace itself"))
         }
-        unknownIds("tool", ids.toSet(), repository.toolIds())
+        unknownIds("tool", ids.toSet(), repository::toolIds)
         repository.replaceToolAlts(id, body.alts)
         return repository.tool(id)!!
     }

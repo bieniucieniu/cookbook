@@ -1,6 +1,6 @@
 package com.bieniucieniu.cookbook.features.auth
 
-import com.bieniucieniu.cookbook.features.auth.pkceS256
+import com.bieniucieniu.cookbook.workos.pkceS256
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

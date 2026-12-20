@@ -7,7 +7,7 @@ import com.bieniucieniu.cookbook.features.auth.OptionalWorkOS
 import com.bieniucieniu.cookbook.features.auth.WorkOsAuth
 import com.bieniucieniu.cookbook.features.auth.bearerToken
 import com.bieniucieniu.cookbook.features.auth.nowSeconds
-import com.bieniucieniu.cookbook.features.auth.sha256Hex
+import com.bieniucieniu.cookbook.workos.sha256Hex
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.client.HttpClient
 import io.micronaut.json.JsonMapper

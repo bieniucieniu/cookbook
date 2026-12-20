@@ -16,8 +16,8 @@ private const val MAX_ENTRIES = 10_000
 @Singleton
 class SessionCache internal constructor(private val ttlMillis: Long, private val now: () -> Long) {
     @Inject
-    constructor(@Value("\${cookbook.auth.session-cache-seconds}") ttlSeconds: String) :
-        this((ttlSeconds.toLongOrNull() ?: 60L) * 1000, System::currentTimeMillis)
+    constructor(@Value("\${cookbook.auth.session-cache-seconds}") ttlSeconds: Long) :
+        this(ttlSeconds * 1000, System::currentTimeMillis)
 
     /** [session] null = tombstone: the row was deleted, so a read that raced the delete must not re-cache it. */
     private class Entry(val session: LocalSession?, val at: Long)

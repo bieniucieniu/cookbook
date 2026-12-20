@@ -106,7 +106,6 @@ private data class Structure(
     val graph: InputGraph,
     val nodeByKey: Map<String, InputNode>,
     val successors: Map<String, List<String>>,
-    val predecessors: Map<String, List<String>>,
     val ipdom: Map<String, String>,
     val source: String,
 )
@@ -198,7 +197,7 @@ private fun validate(graph: InputGraph): Structure {
         }
     }
     if (errors.isNotEmpty()) throw GraphFailure(errors)
-    return Structure(graph, nodeByKey, successors, predecessors, ipdom, source)
+    return Structure(graph, nodeByKey, successors, ipdom, source)
 }
 
 fun immediatePostDominators(
@@ -343,13 +342,9 @@ private fun armNodes(
     return nodes
 }
 
-private fun evaluate(structure: Structure, maxRepeat: Boolean): List<Timeline> {
-    val timelines = walk(structure, structure.source, until = null, maxRepeat)
-    if (timelines.size > MAX_CONFIGURATIONS) {
-        throw GraphFailure(listOf("recipe has more than $MAX_CONFIGURATIONS configurations"))
-    }
-    return timelines
-}
+/** Every list [walk] returns has been through [cap]. */
+private fun evaluate(structure: Structure, maxRepeat: Boolean): List<Timeline> =
+    walk(structure, structure.source, until = null, maxRepeat)
 
 private fun walk(
     structure: Structure,
@@ -396,20 +391,18 @@ private fun combine(
 private fun cartesian(arms: List<List<Timeline>>): List<List<Timeline>> {
     var acc = listOf(emptyList<Timeline>())
     for (arm in arms) {
-        if (acc.size.toLong() * arm.size > MAX_CONFIGURATIONS) {
-            throw GraphFailure(listOf("recipe has more than $MAX_CONFIGURATIONS configurations"))
-        }
+        if (acc.size.toLong() * arm.size > MAX_CONFIGURATIONS) throw tooManyConfigurations()
         acc = acc.flatMap { prefix -> arm.map { prefix + it } }
     }
     return acc
 }
 
 private fun cap(timelines: List<Timeline>): List<Timeline> {
-    if (timelines.size > MAX_CONFIGURATIONS) {
-        throw GraphFailure(listOf("recipe has more than $MAX_CONFIGURATIONS configurations"))
-    }
+    if (timelines.size > MAX_CONFIGURATIONS) throw tooManyConfigurations()
     return timelines
 }
+
+private fun tooManyConfigurations() = GraphFailure(listOf("recipe has more than $MAX_CONFIGURATIONS configurations"))
 
 private fun nodeTimeline(node: InputNode, repeats: Int): Timeline {
     val spanTools = node.tools.filter { !it.optional && it.hold == ToolHold.Span }.map { it.toolId }.toSet()
@@ -456,12 +449,9 @@ private fun par(arms: List<Timeline>, cooks: Int): Timeline {
     val placed = mutableListOf<Slice>()
     var ready = 0L
     var hands = 0L
-    val slices = mutableListOf<Slice>()
     for (arm in ordered) {
         val delay = minDelay(arm, placed, cooks)
-        val shifted = arm.slices.map { it.shift(delay) }
-        placed += shifted
-        slices += shifted
+        placed += arm.slices.map { it.shift(delay) }
         val end = delay + arm.ready
         if (end > ready) ready = end
         hands += arm.hands
@@ -469,7 +459,7 @@ private fun par(arms: List<Timeline>, cooks: Int): Timeline {
     return Timeline(
         ready = ready,
         hands = hands,
-        slices = slices,
+        slices = placed,
         ingredients = arms.flatMap { it.ingredients }.toSet(),
         tools = arms.flatMap { it.tools }.toSet(),
         nodes = arms.flatMap { it.nodes }.toSet(),

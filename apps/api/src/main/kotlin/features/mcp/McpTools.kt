@@ -1,6 +1,7 @@
 package com.bieniucieniu.cookbook.features.mcp
 
 import com.bieniucieniu.cookbook.core.http.ApiException
+import com.bieniucieniu.cookbook.core.http.notAnInteger
 import com.bieniucieniu.cookbook.features.auth.Actor
 import com.bieniucieniu.cookbook.features.catalog.CatalogRepository
 import com.bieniucieniu.cookbook.features.catalog.domain.Allergen
@@ -177,7 +178,7 @@ class McpTools(
         json.readValueFromTree(arguments, T::class.java) ?: throw IllegalArgumentException("Invalid arguments")
 
     private fun requiredLong(arguments: JsonNode, name: String): Long =
-        arguments.long(name) ?: throw ApiException(HttpStatus.BAD_REQUEST, listOf("$name must be an integer"))
+        arguments.long(name) ?: throw notAnInteger(name)
 
     /** Pretty JSON without nulls; defaults included (the REST wire format includes them too). */
     private fun ok(value: Any): JsonNode = text(json.writeValueToTree(value).withoutNulls().pretty(), error = false)

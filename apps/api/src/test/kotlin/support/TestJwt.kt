@@ -1,6 +1,6 @@
 package com.bieniucieniu.cookbook.support
 
-import com.bieniucieniu.cookbook.features.auth.base64Url
+import com.bieniucieniu.cookbook.workos.base64Url
 import com.bieniucieniu.cookbook.features.mcp.buildJsonArray
 import com.bieniucieniu.cookbook.features.mcp.buildJsonObject
 import io.micronaut.json.JsonMapper

@@ -3,27 +3,36 @@ package com.bieniucieniu.cookbook.features.recipes.domain
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.micronaut.serde.annotation.Serdeable
 
+/** An enum stored as a text column. */
+interface DbEnum {
+    val db: String
+}
+
+/** The entry stored as [value]; unknown values fall back to [default] (the column default). */
+inline fun <reified E> fromDb(value: String, default: E): E where E : Enum<E>, E : DbEnum =
+    enumValues<E>().firstOrNull { it.db == value } ?: default
+
 @Serdeable
-enum class GateMode(val db: String) {
+enum class GateMode(override val db: String) : DbEnum {
     @JsonProperty("none") None("none"),
     @JsonProperty("and") And("and"),
     @JsonProperty("xor") Xor("xor"),
 }
 
 @Serdeable
-enum class SpanKind(val db: String) {
+enum class SpanKind(override val db: String) : DbEnum {
     @JsonProperty("active") Active("active"),
     @JsonProperty("wait") Wait("wait"),
 }
 
 @Serdeable
-enum class ToolHold(val db: String) {
+enum class ToolHold(override val db: String) : DbEnum {
     @JsonProperty("active") Active("active"),
     @JsonProperty("span") Span("span"),
 }
 
 @Serdeable
-enum class Presence(val db: String) {
+enum class Presence(override val db: String) : DbEnum {
     @JsonProperty("all_paths") AllPaths("all_paths"),
     @JsonProperty("some_paths") SomePaths("some_paths"),
 }
@@ -81,15 +90,15 @@ data class NodeWrite(
 data class EdgeWrite(val from: String, val to: String, val label: String = "")
 
 @Serdeable
-enum class RecipeVisibility {
-    @JsonProperty("public") Public,
-    @JsonProperty("private") Private,
+enum class RecipeVisibility(override val db: String) : DbEnum {
+    @JsonProperty("public") Public("public"),
+    @JsonProperty("private") Private("private"),
 }
 
 @Serdeable
-enum class RecipePermission {
-    @JsonProperty("read") Read,
-    @JsonProperty("write") Write,
+enum class RecipePermission(override val db: String) : DbEnum {
+    @JsonProperty("read") Read("read"),
+    @JsonProperty("write") Write("write"),
 }
 
 @Serdeable

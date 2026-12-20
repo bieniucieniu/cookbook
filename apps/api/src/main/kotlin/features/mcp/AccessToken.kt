@@ -1,6 +1,6 @@
 package com.bieniucieniu.cookbook.features.mcp
 
-import com.bieniucieniu.cookbook.features.auth.base64UrlDecode as decodeBase64Url
+import com.bieniucieniu.cookbook.workos.base64UrlDecode as decodeBase64Url
 import io.micronaut.json.JsonMapper
 import io.micronaut.json.tree.JsonNode
 import kotlinx.coroutines.sync.Mutex

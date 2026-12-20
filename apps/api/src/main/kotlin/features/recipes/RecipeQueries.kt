@@ -63,9 +63,6 @@ data class GrantRow(val userId: Long, val email: String, val permission: String)
 data class PermissionRow(val permission: String)
 
 @Introspected
-data class RecipeIdRow(val id: Long)
-
-@Introspected
 data class NodeRow(
     val id: Long,
     val recipeId: Long,
@@ -139,12 +136,6 @@ data class RecipeIngredientAltRow(val recipeId: Long, val ingredientId: Long, va
 @Introspected
 data class RecipeToolAltRow(val recipeId: Long, val toolId: Long, val altToolId: Long)
 
-@Introspected
-data class PhotoOwnerRow(val id: Long, val recipeId: Long?, val ownerId: Long)
-
-@Introspected
-data class PhotoKeyRow(val id: Long, val storageKey: String)
-
 /**
  * Recipes the user may list: public, owned, or granted. Expects `r` = recipes and a nullable `:userId`
  * (null = anonymous, so only public recipes match).
@@ -177,41 +168,15 @@ interface RecipeQueries : GenericRepository<RecipeHead, Long> {
         SELECT $SUMMARY_COLUMNS
         FROM recipes r
         LEFT JOIN recipe_time t ON t.recipe_id = r.id
-        WHERE r.visibility = 'public'
+        WHERE $VISIBLE_TO_USER
         ORDER BY r.id
         """,
     )
-    suspend fun selectPublicSummaries(): List<RecipeListRow>
+    suspend fun selectVisibleSummaries(userId: Long?): List<RecipeListRow>
 
     @Query(
         """
-        SELECT $SUMMARY_COLUMNS
-        FROM recipes r
-        LEFT JOIN recipe_time t ON t.recipe_id = r.id
-        WHERE r.visibility = 'public'
-           OR r.owner_id = :userId
-           OR EXISTS (
-                SELECT 1 FROM recipe_grants g
-                WHERE g.recipe_id = r.id AND g.user_id = :userId
-           )
-        ORDER BY r.id
-        """,
-    )
-    suspend fun selectVisibleSummaries(userId: Long): List<RecipeListRow>
-
-    @Query(
-        """
-        SELECT r.id,
-               r.title,
-               r.description,
-               r.notes,
-               r.cooks,
-               r.owner_id,
-               r.visibility,
-               COALESCE(t.hands_on_min_seconds, 0) AS hands_on_min_seconds,
-               COALESCE(t.hands_on_max_seconds, 0) AS hands_on_max_seconds,
-               COALESCE(t.elapsed_min_seconds, 0) AS elapsed_min_seconds,
-               COALESCE(t.elapsed_max_seconds, 0) AS elapsed_max_seconds
+        SELECT $SUMMARY_COLUMNS, r.description, r.notes
         FROM recipes r
         LEFT JOIN recipe_time t ON t.recipe_id = r.id
         WHERE r.id = :id
@@ -380,29 +345,6 @@ interface RecipeQueries : GenericRepository<RecipeHead, Long> {
 
     @Query(
         """
-        SELECT recipe_id, ingredient_id, presence
-        FROM recipe_ingredient_facts
-        WHERE recipe_id = :recipeId
-        ORDER BY ingredient_id
-        """,
-    )
-    suspend fun selectIngredientFactsForRecipe(recipeId: Long): List<IngredientFactRow>
-
-    @Query(
-        """
-        SELECT recipe_id, tool_id, presence
-        FROM recipe_tool_facts
-        WHERE recipe_id = :recipeId
-        ORDER BY tool_id
-        """,
-    )
-    suspend fun selectToolFactsForRecipe(recipeId: Long): List<ToolFactRow>
-
-    @Query("SELECT id FROM recipes WHERE title = :title ORDER BY id LIMIT 1")
-    suspend fun recipeIdByTitle(title: String): RecipeIdRow?
-
-    @Query(
-        """
         SELECT id, recipe_id, owner_id, ord, storage_key, content_type, alt
         FROM recipe_photos
         WHERE recipe_id = :recipeId
@@ -419,12 +361,6 @@ interface RecipeQueries : GenericRepository<RecipeHead, Long> {
         """,
     )
     suspend fun photoById(id: Long): PhotoRow?
-
-    @Query("SELECT id, recipe_id, owner_id FROM recipe_photos WHERE id = :id")
-    suspend fun photoOwner(id: Long): PhotoOwnerRow?
-
-    @Query("SELECT id, storage_key FROM recipe_photos WHERE recipe_id = :recipeId")
-    suspend fun photoKeysForRecipe(recipeId: Long): List<PhotoKeyRow>
 
     @Query(
         """

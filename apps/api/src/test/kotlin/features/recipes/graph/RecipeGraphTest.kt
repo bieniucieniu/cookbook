@@ -314,12 +314,6 @@ class RecipeGraphTest {
         toolFacts: Map<Long, Presence> = emptyMap(),
     ) = SearchRecipe(
         id = id,
-        title = "r$id",
-        cooks = 1,
-        handsOnMinSeconds = 0,
-        handsOnMaxSeconds = 0,
-        elapsedMinSeconds = 0,
-        elapsedMaxSeconds = 0,
         ingredientFacts = ingredientFacts,
         toolFacts = toolFacts,
         ingredientAlts = emptyList(),
