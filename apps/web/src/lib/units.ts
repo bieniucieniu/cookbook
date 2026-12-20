@@ -70,3 +70,11 @@ export function formatSpan(minSeconds: number, maxSeconds: number): string {
 export const durationPresets = [1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120].map(
   (minutes) => minutes * 60
 );
+
+/** A positive amount typed with a dot or a comma. Empty or invalid input is null. */
+export function parseQty(value: string): number | null {
+  const normalized = value.replace(",", ".").trim();
+  if (!normalized) return null;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}

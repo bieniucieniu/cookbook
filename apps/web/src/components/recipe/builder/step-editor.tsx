@@ -24,27 +24,22 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/compone
 import { SelectField } from "@/components/select-field";
 import type { Catalog, CatalogKind } from "@/lib/catalog";
 import type { DraftNode, RecipeDraft } from "@/lib/recipe-draft";
-import {
-  currentPlacement,
-  detachEdges,
-  placement,
-  relationLabel,
-  type Relation,
-} from "@/lib/recipe-graph";
+import { currentPlacement, relationLabel, stepTitle, type Relation } from "@/lib/recipe-graph";
+import { parseQty } from "@/lib/units";
 import { dynamic, type JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, Show, untrack } from "solid-js";
 import { IngredientEditor, RemoveButton, SpanEditor, ToolEditor } from "../editors";
 import { ItemPicker } from "../item-picker";
 import { MarkdownEditor } from "../markdown";
-import { IconLabel, ItemChip, Stepper } from "../parts";
+import { IconLabel, ItemChip, StepNumber, Stepper } from "../parts";
 import type { DraftActions } from "./actions";
 
-const relations: Relation[] = ["next", "alt", "parallel"];
+export const relations: Relation[] = ["next", "alt", "parallel"];
 
 /** One step, full size: where it goes, what it uses, how long it takes. */
 export function StepEditor(props: {
   stepKey: string;
-  number: number;
+  numbers: Map<string, number>;
   draft: RecipeDraft;
   actions: DraftActions;
   catalog: Catalog;
@@ -53,10 +48,8 @@ export function StepEditor(props: {
   const node = createMemo(() => props.draft.nodes.find((item) => item.key === props.stepKey));
   const [noteOpen, setNoteOpen] = createSignal(untrack(() => Boolean(node()?.body.trim())));
   const key = () => props.stepKey;
-  const titleOf = (other: string) => {
-    const index = props.draft.nodes.findIndex((item) => item.key === other);
-    return props.draft.nodes[index]?.title.trim() || `Step ${index + 1}`;
-  };
+  const number = () => props.numbers.get(props.stepKey) ?? 0;
+  const titleOf = (other: string) => stepTitle(props.draft.nodes, props.numbers, other);
 
   const add = (relation: Relation) => {
     const added = props.actions.addStep(relation, key());
@@ -70,22 +63,17 @@ export function StepEditor(props: {
           id={`step-${step().key}`}
           // Scrolled into view under the sticky app bar and editor toolbar.
           class="flex scroll-mt-[calc(var(--app-bar-height)+5rem)] flex-col gap-6"
-          aria-label={`Step ${props.number}`}
+          aria-label={`Step ${number()}`}
         >
           <header class="flex items-center gap-2">
-            <span
-              class="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary typescale-label-large text-on-primary tabular-nums"
-              aria-hidden="true"
-            >
-              {props.number}
-            </span>
+            <StepNumber value={number()} />
             <input
               ref={(element) => {
                 // A new step opens ready to be named (a one-time read when the input mounts).
                 if (!untrack(() => step().title.trim())) queueMicrotask(() => element.focus());
               }}
               class="min-w-0 flex-1 rounded-small bg-transparent px-1 py-1 typescale-headline-small text-on-surface outline-none placeholder:text-on-surface-variant focus-ring"
-              aria-label={`Step ${props.number} name`}
+              aria-label={`Step ${number()} name`}
               placeholder="Name this step, e.g. Chop"
               value={step().title}
               onInput={(event) => props.actions.setStep(key(), "title", event.currentTarget.value)}
@@ -143,8 +131,8 @@ export function StepEditor(props: {
                               class="tabular-nums"
                               value={String(swap()?.ratio ?? 1)}
                               onValueChange={(value) => {
-                                const ratio = Number(value.replace(",", "."));
-                                if (Number.isFinite(ratio) && ratio > 0)
+                                const ratio = parseQty(value);
+                                if (ratio !== null)
                                   props.actions.patchIngredientAlt(key(), item.ingredientId, alt, {
                                     ratio,
                                   });
@@ -158,13 +146,9 @@ export function StepEditor(props: {
                     <IngredientEditor
                       name={props.catalog.name("ingredient", item.ingredientId)}
                       item={item}
-                      onChange={(patch) => {
-                        const { optional, ...rest } = patch;
-                        if (optional !== undefined)
-                          props.actions.setIngredientOptional(item.ingredientId, optional);
-                        if (Object.keys(rest).length > 0)
-                          props.actions.patchIngredient(key(), item.ingredientId, rest);
-                      }}
+                      onChange={(patch) =>
+                        props.actions.patchIngredient(key(), item.ingredientId, patch)
+                      }
                       onRemove={() => props.actions.removeIngredient(key(), item.ingredientId)}
                     />
                   </ItemRow>
@@ -197,13 +181,7 @@ export function StepEditor(props: {
                     <ToolEditor
                       name={props.catalog.name("tool", item.toolId)}
                       item={item}
-                      onChange={(patch) => {
-                        const { optional, ...rest } = patch;
-                        if (optional !== undefined)
-                          props.actions.setToolOptional(item.toolId, optional);
-                        if (Object.keys(rest).length > 0)
-                          props.actions.patchTool(key(), item.toolId, rest);
-                      }}
+                      onChange={(patch) => props.actions.patchTool(key(), item.toolId, patch)}
                       onRemove={() => props.actions.removeTool(key(), item.toolId)}
                     />
                   </ItemRow>
@@ -277,7 +255,7 @@ export function StepEditor(props: {
           >
             <Section icon={IconNote} label="Note">
               <MarkdownEditor
-                label={`Step ${props.number} note`}
+                label={`Step ${number()} note`}
                 placeholder="Optional. Only what the items and timers do not say."
                 defaultValue={step().body}
                 onChange={(value) => props.actions.setStep(key(), "body", value)}
@@ -286,9 +264,11 @@ export function StepEditor(props: {
           </Show>
 
           <footer class="flex flex-wrap gap-2 border-t border-outline-variant pt-4">
-            <AddButton relation="next" anchor={key()} actions={props.actions} onAdd={add} />
-            <AddButton relation="alt" anchor={key()} actions={props.actions} onAdd={add} />
-            <AddButton relation="parallel" anchor={key()} actions={props.actions} onAdd={add} />
+            <For each={relations}>
+              {(relation) => (
+                <AddButton relation={relation} anchor={key()} actions={props.actions} onAdd={add} />
+              )}
+            </For>
           </footer>
         </article>
       )}
@@ -330,21 +310,10 @@ function PlacementRow(props: {
     currentPlacement(props.node.key, props.draft.nodes, props.draft.edges)
   );
   const others = createMemo(() => props.draft.nodes.filter((item) => item.key !== props.node.key));
-  const detached = createMemo(() =>
-    detachEdges(
-      props.node.key,
-      props.draft.edges.map((edge) => ({ from: edge.from, to: edge.to }))
-    )
-  );
   const check = (relation: Relation, anchor: string) =>
-    placement(anchor, relation, others(), detached());
-  const move = (relation: Relation, anchor: string | undefined) => {
-    if (anchor === undefined) {
-      if (relation === "next") props.actions.place(props.node.key, "next", undefined);
-      return;
-    }
-    if (check(relation, anchor).ok) props.actions.place(props.node.key, relation, anchor);
-  };
+    props.actions.canMove(props.node.key, relation, anchor);
+  const move = (relation: Relation, anchor: string | undefined) =>
+    props.actions.place(props.node.key, relation, anchor);
 
   return (
     <section
@@ -370,7 +339,7 @@ function PlacementRow(props: {
               if (relation !== "next" && relation !== "alt" && relation !== "parallel") return;
               const anchor =
                 current().anchor ??
-                others().find((item) => check(relation, item.key).ok)?.key ??
+                others().find((item) => check(relation, item.key))?.key ??
                 others().at(-1)?.key;
               move(relation, anchor);
               event.currentTarget.value = current().relation;
@@ -395,7 +364,7 @@ function PlacementRow(props: {
             </Show>
             <For each={others()}>
               {(item) => (
-                <option value={item.key} disabled={!check(current().relation, item.key).ok}>
+                <option value={item.key} disabled={!check(current().relation, item.key)}>
                   {props.titleOf(item.key)}
                 </option>
               )}
@@ -433,7 +402,7 @@ export function AddButton(props: {
   onAdd: (relation: Relation) => void;
   size?: "sm" | "xs";
 }) {
-  const check = () => props.actions.canPlace(props.anchor, props.relation);
+  const check = createMemo(() => props.actions.canPlace(props.anchor, props.relation));
   const reason = () => {
     const result = check();
     return result.ok ? relationHint[props.relation] : result.reason;

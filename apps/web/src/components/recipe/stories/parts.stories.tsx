@@ -20,7 +20,6 @@ export const Chips: Story = {
     <div class="flex flex-wrap gap-2">
       <ItemChip kind="ingredient" name="Tomato" qty={400} unit="g" />
       <ItemChip kind="ingredient" name="Chili" qty={1} unit="pinch" optional />
-      <ItemChip kind="ingredient" name="Egg" qty={4} unit="pcs" muted />
       <ItemChip kind="tool" name="Skillet" />
       <SpanBadge kind="active" seconds={300} />
       <SpanBadge kind="wait" seconds={1200} />

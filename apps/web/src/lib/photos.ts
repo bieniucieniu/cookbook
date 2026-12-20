@@ -44,11 +44,7 @@ export async function uploadPhotoFile(file: File): Promise<PhotoCreated> {
   const data = await readBody(response);
   if (!response.ok)
     throw new ApiError(response.status, errorMessage(response, data, "Upload failed"));
-  if (!data || typeof data !== "object" || !("id" in data)) {
-    throw new ApiError(response.status, "Upload failed");
-  }
-  const id = (data as { id: unknown }).id;
-  const url = (data as { url?: unknown }).url;
+  const { id, url } = (data ?? {}) as { id?: unknown; url?: unknown };
   if (typeof id !== "number") throw new ApiError(response.status, "Upload failed");
   return { id, url: typeof url === "string" ? url : photoUrl(id) };
 }

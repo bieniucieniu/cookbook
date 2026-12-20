@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/m3/button";
 import type { Catalog } from "@/lib/catalog";
 import { roughSeconds, stepSeconds, type RecipeDraft } from "@/lib/recipe-draft";
-import { lanes, rowMode } from "@/lib/recipe-graph";
+import { lanes, rowMode, stepTitle, type Relation } from "@/lib/recipe-graph";
 import type { RecipeSummary, SummaryLine } from "@/lib/recipe-summary";
 import { formatAmount, formatDuration } from "@/lib/units";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ import { createMemo, For, Show } from "solid-js";
 import { MarkdownEditor } from "../markdown";
 import { IconLabel, RowLabel, StepNumber } from "../parts";
 import type { DraftActions } from "./actions";
-import { AddButton } from "./step-editor";
+import { AddButton, relations } from "./step-editor";
 import type { Warning } from "./warnings";
 
 /**
@@ -39,10 +39,8 @@ export function SummaryPanel(props: {
 }) {
   const rows = createMemo(() => lanes(props.draft.nodes, props.draft.edges));
   const modeOf = (row: { key: string }[]) => rowMode(row, props.draft.nodes, props.draft.edges);
-  const titleOf = (key: string) =>
-    props.draft.nodes.find((node) => node.key === key)?.title.trim() ||
-    `Step ${props.numbers.get(key) ?? ""}`;
-  const add = (relation: "next" | "alt" | "parallel", anchor?: string) => {
+  const titleOf = (key: string) => stepTitle(props.draft.nodes, props.numbers, key);
+  const add = (relation: Relation, anchor?: string) => {
     const key = props.actions.addStep(relation, anchor);
     if (key) props.onSelect(key);
   };
@@ -157,27 +155,17 @@ export function SummaryPanel(props: {
                           </Show>
                         </button>
                         <div class="flex flex-wrap gap-1 pl-9">
-                          <AddButton
-                            relation="next"
-                            anchor={node.key}
-                            actions={props.actions}
-                            onAdd={(relation) => add(relation, node.key)}
-                            size="xs"
-                          />
-                          <AddButton
-                            relation="alt"
-                            anchor={node.key}
-                            actions={props.actions}
-                            onAdd={(relation) => add(relation, node.key)}
-                            size="xs"
-                          />
-                          <AddButton
-                            relation="parallel"
-                            anchor={node.key}
-                            actions={props.actions}
-                            onAdd={(relation) => add(relation, node.key)}
-                            size="xs"
-                          />
+                          <For each={relations}>
+                            {(relation) => (
+                              <AddButton
+                                relation={relation}
+                                anchor={node.key}
+                                actions={props.actions}
+                                onAdd={(picked) => add(picked, node.key)}
+                                size="xs"
+                              />
+                            )}
+                          </For>
                         </div>
                       </li>
                     )}
@@ -202,10 +190,7 @@ export function SummaryPanel(props: {
                 <li>
                   <button
                     type="button"
-                    class={[
-                      "relative flex w-full items-start gap-2 rounded-small px-2 py-1.5 text-left typescale-body-medium text-on-surface-variant state-layer focus-ring",
-                      { "text-error": warning.blocking },
-                    ]}
+                    class="relative flex w-full items-start gap-2 rounded-small px-2 py-1.5 text-left typescale-body-medium text-error state-layer focus-ring"
                     onClick={() => props.onFix(warning)}
                   >
                     <IconAlertTriangle size={16} aria-hidden="true" class="mt-0.5 shrink-0" />

@@ -1,7 +1,7 @@
 import { IconAlertTriangle, type TablerIcon } from "@/components/icons";
 import { LoadingIndicator } from "@/components/m3/loading-indicator";
 import { cn } from "@/lib/utils";
-import { errorStatus } from "@/mutator";
+import { errorStatus, errorText } from "@/mutator";
 import { dynamic, httpStatus, type JSX } from "@solidjs/web";
 import { Errored, Show } from "solid-js";
 
@@ -60,10 +60,6 @@ export function EmptyState(props: {
   );
 }
 
-function errorDetail(error: unknown): string | undefined {
-  return error instanceof Error ? error.message : undefined;
-}
-
 /**
  * Error boundary for a page's data. A 404 shows `notFoundTitle` and, while rendering on the
  * server, answers with status 404; anything else shows `title` with the error's message.
@@ -81,7 +77,7 @@ export function PageErrored(props: {
         return (
           <ErrorBlock
             title={notFound() && props.notFoundTitle ? props.notFoundTitle : props.title}
-            detail={errorDetail(error())}
+            detail={errorText(error())}
           />
         );
       }}

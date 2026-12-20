@@ -58,18 +58,27 @@ export function createDraftActions(draft: RecipeDraft, setDraft: StoreSetter<Rec
     return at < 0 ? draft.nodes.length : at + 1;
   };
 
-  const patchItem = <T extends "ingredients" | "tools">(
-    key: string,
-    field: T,
-    match: (item: DraftNode[T][number]) => boolean,
-    update: (item: DraftNode[T][number]) => void
-  ) =>
-    setDraft((state) => {
-      const node = state.nodes.find((item) => item.key === key);
-      const list: DraftNode[T][number][] | undefined = node?.[field];
-      const item = list?.find(match);
+  /** Edits one ingredient (or tool) of one step in place. */
+  const ingredient = (key: string, id: number, update: (item: NodeIngredientWrite) => void) =>
+    updateNode(key, (node) => {
+      const item = node.ingredients.find((entry) => entry.ingredientId === id);
       if (item) update(item);
     });
+  const tool = (key: string, id: number, update: (item: NodeToolWrite) => void) =>
+    updateNode(key, (node) => {
+      const item = node.tools.find((entry) => entry.toolId === id);
+      if (item) update(item);
+    });
+
+  /** Whether `key` can move to `relation` of `anchor`, checked on the graph without it. */
+  const canMove = (key: string, relation: Relation, anchor: string) =>
+    anchor !== key &&
+    placement(
+      anchor,
+      relation,
+      draft.nodes.filter((node) => node.key !== key),
+      detachEdges(key, plain())
+    ).ok;
 
   return {
     canPlace: (anchor: string, relation: Relation) =>
@@ -90,14 +99,11 @@ export function createDraftActions(draft: RecipeDraft, setDraft: StoreSetter<Rec
       return key;
     },
 
-    /** Moves an existing step. The check runs on the graph without it. */
+    canMove,
+
+    /** Moves an existing step. No anchor: after every open arm, as the next step only. */
     place(key: string, relation: Relation, anchor: string | undefined) {
-      if (anchor === key) return;
-      if (anchor !== undefined) {
-        const without = detachEdges(key, plain());
-        const others = draft.nodes.filter((node) => node.key !== key);
-        if (!placement(anchor, relation, others, without).ok) return;
-      }
+      if (anchor === undefined ? relation !== "next" : !canMove(key, relation, anchor)) return;
       setDraft((state) => {
         const from = state.nodes.findIndex((node) => node.key === key);
         const [node] = state.nodes.splice(from, 1);
@@ -163,20 +169,16 @@ export function createDraftActions(draft: RecipeDraft, setDraft: StoreSetter<Rec
         target.ingredients.push({ ingredientId, qty: null, unit: null, optional, alts: [] });
       });
     },
+    /** `optional` applies to every step that uses the ingredient, so it never mixes. */
     patchIngredient(key: string, ingredientId: number, patch: Partial<NodeIngredientWrite>) {
-      patchItem(
-        key,
-        "ingredients",
-        (item) => item.ingredientId === ingredientId,
-        (item) => Object.assign(item, patch)
-      );
-    },
-    /** Sets optional on every step that uses the ingredient. */
-    setIngredientOptional(ingredientId: number, optional: boolean) {
+      const { optional, ...rest } = patch;
       setDraft((state) => {
         for (const node of state.nodes)
-          for (const item of node.ingredients)
-            if (item.ingredientId === ingredientId) item.optional = optional;
+          for (const item of node.ingredients) {
+            if (item.ingredientId !== ingredientId) continue;
+            if (optional !== undefined) item.optional = optional;
+            if (node.key === key) Object.assign(item, rest);
+          }
       });
     },
     removeIngredient(key: string, ingredientId: number) {
@@ -186,16 +188,11 @@ export function createDraftActions(draft: RecipeDraft, setDraft: StoreSetter<Rec
     },
     addIngredientAlt(key: string, ingredientId: number, altIngredientId: number) {
       if (altIngredientId === ingredientId) return;
-      patchItem(
-        key,
-        "ingredients",
-        (item) => item.ingredientId === ingredientId,
-        (item) => {
-          const alts = item.alts ?? [];
-          if (alts.some((alt) => alt.altIngredientId === altIngredientId)) return;
-          item.alts = [...alts, { altIngredientId, ratio: 1, note: "" }];
-        }
-      );
+      ingredient(key, ingredientId, (item) => {
+        const alts = item.alts ?? [];
+        if (alts.some((alt) => alt.altIngredientId === altIngredientId)) return;
+        item.alts = [...alts, { altIngredientId, ratio: 1, note: "" }];
+      });
     },
     patchIngredientAlt(
       key: string,
@@ -203,26 +200,15 @@ export function createDraftActions(draft: RecipeDraft, setDraft: StoreSetter<Rec
       altIngredientId: number,
       patch: Partial<IngredientSwapWrite>
     ) {
-      patchItem(
-        key,
-        "ingredients",
-        (item) => item.ingredientId === ingredientId,
-        (item) => {
-          item.alts = (item.alts ?? []).map((alt) =>
-            alt.altIngredientId === altIngredientId ? { ...alt, ...patch } : alt
-          );
-        }
-      );
+      ingredient(key, ingredientId, (item) => {
+        const alt = item.alts?.find((entry) => entry.altIngredientId === altIngredientId);
+        if (alt) Object.assign(alt, patch);
+      });
     },
     removeIngredientAlt(key: string, ingredientId: number, altIngredientId: number) {
-      patchItem(
-        key,
-        "ingredients",
-        (item) => item.ingredientId === ingredientId,
-        (item) => {
-          item.alts = (item.alts ?? []).filter((alt) => alt.altIngredientId !== altIngredientId);
-        }
-      );
+      ingredient(key, ingredientId, (item) => {
+        item.alts = (item.alts ?? []).filter((alt) => alt.altIngredientId !== altIngredientId);
+      });
     },
 
     addTool(key: string, toolId: number) {
@@ -235,18 +221,16 @@ export function createDraftActions(draft: RecipeDraft, setDraft: StoreSetter<Rec
         target.tools.push({ toolId, optional, hold: "active", alts: [] });
       });
     },
+    /** `optional` applies to every step that uses the tool, so it never mixes. */
     patchTool(key: string, toolId: number, patch: Partial<NodeToolWrite>) {
-      patchItem(
-        key,
-        "tools",
-        (item) => item.toolId === toolId,
-        (item) => Object.assign(item, patch)
-      );
-    },
-    setToolOptional(toolId: number, optional: boolean) {
+      const { optional, ...rest } = patch;
       setDraft((state) => {
         for (const node of state.nodes)
-          for (const item of node.tools) if (item.toolId === toolId) item.optional = optional;
+          for (const item of node.tools) {
+            if (item.toolId !== toolId) continue;
+            if (optional !== undefined) item.optional = optional;
+            if (node.key === key) Object.assign(item, rest);
+          }
       });
     },
     removeTool(key: string, toolId: number) {
@@ -256,38 +240,22 @@ export function createDraftActions(draft: RecipeDraft, setDraft: StoreSetter<Rec
     },
     addToolAlt(key: string, toolId: number, altToolId: number) {
       if (altToolId === toolId) return;
-      patchItem(
-        key,
-        "tools",
-        (item) => item.toolId === toolId,
-        (item) => {
-          const alts = item.alts ?? [];
-          if (alts.some((alt) => alt.altToolId === altToolId)) return;
-          item.alts = [...alts, { altToolId, note: "" }];
-        }
-      );
+      tool(key, toolId, (item) => {
+        const alts = item.alts ?? [];
+        if (alts.some((alt) => alt.altToolId === altToolId)) return;
+        item.alts = [...alts, { altToolId, note: "" }];
+      });
     },
     patchToolAlt(key: string, toolId: number, altToolId: number, patch: Partial<ToolSwapWrite>) {
-      patchItem(
-        key,
-        "tools",
-        (item) => item.toolId === toolId,
-        (item) => {
-          item.alts = (item.alts ?? []).map((alt) =>
-            alt.altToolId === altToolId ? { ...alt, ...patch } : alt
-          );
-        }
-      );
+      tool(key, toolId, (item) => {
+        const alt = item.alts?.find((entry) => entry.altToolId === altToolId);
+        if (alt) Object.assign(alt, patch);
+      });
     },
     removeToolAlt(key: string, toolId: number, altToolId: number) {
-      patchItem(
-        key,
-        "tools",
-        (item) => item.toolId === toolId,
-        (item) => {
-          item.alts = (item.alts ?? []).filter((alt) => alt.altToolId !== altToolId);
-        }
-      );
+      tool(key, toolId, (item) => {
+        item.alts = (item.alts ?? []).filter((alt) => alt.altToolId !== altToolId);
+      });
     },
 
     addSpan(key: string, span: Omit<SpanWrite, "ord">) {

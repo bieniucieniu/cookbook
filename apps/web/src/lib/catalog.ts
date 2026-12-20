@@ -71,12 +71,11 @@ export function useCatalog(): Catalog {
     async create(kind, name) {
       const trimmed = name.trim();
       const data = { name: trimmed, slug: slugify(trimmed) };
-      if (kind === "ingredient") {
-        const created = await Ingredients.createIngredient(data);
-        return createdItem(created);
-      }
-      const created = await Tools.createTool(data);
-      return createdItem(created);
+      return createdItem(
+        kind === "ingredient"
+          ? await Ingredients.createIngredient(data)
+          : await Tools.createTool(data)
+      );
     },
   };
 }

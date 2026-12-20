@@ -11,7 +11,7 @@ import type { CommentResponse } from "@/generated/model";
 import { Recipes } from "@/generated/recipes/recipes";
 import { createSubmit } from "@/lib/submit";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible";
-import { createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 
 function formatTime(seconds: number): string {
   return new Date(seconds * 1000).toLocaleString();
@@ -31,7 +31,9 @@ export function StepComments(props: {
   const [body, setBody] = createSignal("");
   const [posting, post] = createSubmit();
   const [removing, remove] = createSubmit();
-  const mine = () => props.comments.filter((comment) => comment.stepKey === props.stepKey);
+  const mine = createMemo(() =>
+    props.comments.filter((comment) => comment.stepKey === props.stepKey)
+  );
 
   return (
     <Collapsible class="flex flex-col gap-2">

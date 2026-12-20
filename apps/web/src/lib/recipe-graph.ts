@@ -8,15 +8,11 @@ export type GraphIssue = {
   issue: "cycle" | "open-split" | "join-without-split";
 };
 
-const issueText: Record<GraphIssue["issue"], string> = {
+export const issueLabel: Record<GraphIssue["issue"], string> = {
   cycle: "Loops back",
   "open-split": "Arms never meet",
   "join-without-split": "No matching split",
 };
-
-export function issueLabel(issue: GraphIssue["issue"]): string {
-  return issueText[issue];
-}
 
 function adjacency(keys: string[], edges: GraphEdge[]) {
   const known = new Set(keys);
@@ -65,6 +61,15 @@ export function stepNumbers(
   let next = 1;
   for (const row of lanes(nodes, edges)) for (const node of row) result.set(node.key, next++);
   return result;
+}
+
+/** A step's name, or "Step N" by its `stepNumbers` number when it has none. */
+export function stepTitle(
+  nodes: { key: string; title: string }[],
+  numbers: Map<string, number>,
+  key: string
+): string {
+  return nodes.find((node) => node.key === key)?.title.trim() || `Step ${numbers.get(key) ?? ""}`;
 }
 
 /** Steps grouped by depth, each group in `ord` order. Same group = may run side by side. */

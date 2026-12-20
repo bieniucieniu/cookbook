@@ -1,48 +1,41 @@
 import type { Catalog } from "@/lib/catalog";
 import type { RecipeDraft } from "@/lib/recipe-draft";
-import { issueLabel, type GraphIssue } from "@/lib/recipe-graph";
+import { issueLabel, stepTitle, type GraphIssue } from "@/lib/recipe-graph";
 import type { RecipeSummary } from "@/lib/recipe-summary";
 
-/** Where a fix happens: a step, or the recipe details. */
-export type Target = { kind: "step"; key: string } | { kind: "details" } | { kind: "title" };
+/** Where a fix happens: a step, or the recipe title. */
+export type Target = { kind: "step"; key: string } | { kind: "title" };
 
-export type Warning = {
-  text: string;
-  target: Target;
-  /** Blocks Save. Others are hints. */
-  blocking: boolean;
-};
+/** Each one blocks Save. */
+export type Warning = { text: string; target: Target };
 
 export function draftWarnings(
   draft: RecipeDraft,
   issues: GraphIssue[],
   summary: RecipeSummary,
-  catalog: Catalog
+  catalog: Catalog,
+  numbers: Map<string, number>
 ): Warning[] {
   const warnings: Warning[] = [];
   const title = (key: string) => {
-    const index = draft.nodes.findIndex((node) => node.key === key);
-    const node = draft.nodes[index];
-    return node?.title.trim() ? `“${node.title.trim()}”` : `step ${index + 1}`;
+    const name = draft.nodes.find((node) => node.key === key)?.title.trim();
+    return name ? `“${name}”` : stepTitle(draft.nodes, numbers, key);
   };
-  if (!draft.title.trim())
-    warnings.push({ text: "Add a name", target: { kind: "title" }, blocking: true });
+  if (!draft.title.trim()) warnings.push({ text: "Add a name", target: { kind: "title" } });
   if (draft.nodes.length === 0)
-    warnings.push({ text: "Add a first step", target: { kind: "title" }, blocking: true });
-  draft.nodes.forEach((node, index) => {
+    warnings.push({ text: "Add a first step", target: { kind: "title" } });
+  draft.nodes.forEach((node) => {
     if (!node.title.trim()) {
       warnings.push({
-        text: `Step ${index + 1} has no name`,
+        text: `${stepTitle(draft.nodes, numbers, node.key)} has no name`,
         target: { kind: "step", key: node.key },
-        blocking: true,
       });
     }
   });
   for (const issue of issues) {
     warnings.push({
-      text: `${title(issue.nodeKey)}: ${issueLabel(issue.issue)}`,
+      text: `${title(issue.nodeKey)}: ${issueLabel[issue.issue]}`,
       target: { kind: "step", key: issue.nodeKey },
-      blocking: true,
     });
   }
   for (const line of [...summary.ingredients, ...summary.tools]) {
@@ -52,7 +45,6 @@ export function draftWarnings(
     warnings.push({
       text: `${catalog.name(line.kind, line.id)} is optional in ${title(loose)} and required in ${title(strict)}`,
       target: { kind: "step", key: loose },
-      blocking: true,
     });
   }
   return warnings;

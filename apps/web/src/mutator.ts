@@ -28,6 +28,17 @@ export function errorStatus(error: unknown): number | undefined {
     : undefined;
 }
 
+/** An error's message, also after it was serialized from the server render. */
+export function errorText(error: unknown): string | undefined {
+  return error &&
+    typeof error === "object" &&
+    "message" in error &&
+    typeof error.message === "string" &&
+    error.message
+    ? error.message
+    : undefined;
+}
+
 export type ErrorType<TError> = ApiError & { data?: TError };
 
 /**

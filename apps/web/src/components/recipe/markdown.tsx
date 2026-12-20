@@ -23,7 +23,7 @@ type EditorProps = {
   class?: string;
 };
 
-/** Writes markdown. Used only for fields listed in lib/markdown-fields.ts. */
+/** Writes markdown: recipe description and notes, and step bodies. Everything else stays plain text. */
 export function MarkdownEditor(props: EditorProps) {
   return (
     <TiptapEditor

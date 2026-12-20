@@ -1,12 +1,11 @@
-import { IconChefHat, IconClock, IconHandStop, IconLock, IconPlus } from "@/components/icons";
+import { IconChefHat, IconPlus } from "@/components/icons";
 import { List, ListItem, ListItemContent, ListItemLeading } from "@/components/m3/list";
 import { fabVariants } from "@/components/m3/fab";
 import { EmptyState, PageErrored, PageLoading } from "@/components/page-state";
-import { IconLabel } from "@/components/recipe/parts";
+import { RecipeFacts } from "@/components/recipe/parts";
 import type { RecipeListItem } from "@/generated/model";
 import { Recipes } from "@/generated/recipes/recipes";
 import { signedIn, useSession } from "@/lib/session";
-import { formatSpan } from "@/lib/units";
 import type { RouteDefinition } from "@solidjs/router";
 import { createMemo, For, Loading, Show } from "solid-js";
 import { paths } from "@/paths";
@@ -96,19 +95,7 @@ function RecipeRow(props: { recipe: RecipeListItem }) {
             {props.recipe.title}
           </a>
         </h2>
-        <div class="flex flex-wrap gap-x-4 gap-y-1 typescale-label-large text-on-surface-variant">
-          <IconLabel
-            icon={IconClock}
-            label={formatSpan(props.recipe.elapsedMinSeconds, props.recipe.elapsedMaxSeconds)}
-          />
-          <IconLabel
-            icon={IconHandStop}
-            label={`${formatSpan(props.recipe.handsOnMinSeconds, props.recipe.handsOnMaxSeconds)} hands on`}
-          />
-          <Show when={props.recipe.visibility === "private"}>
-            <IconLabel icon={IconLock} label="Only you" />
-          </Show>
-        </div>
+        <RecipeFacts recipe={props.recipe} />
       </ListItemContent>
     </ListItem>
   );

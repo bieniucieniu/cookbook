@@ -10,6 +10,7 @@ import type { Catalog } from "@/lib/catalog";
 import type { DraftNode, RecipeDraft } from "@/lib/recipe-draft";
 import { lanes, rowMode } from "@/lib/recipe-graph";
 import { cn } from "@/lib/utils";
+import { prefersReducedMotion } from "@/lib/utils/motion/resolve";
 import type { JSX } from "@solidjs/web";
 import {
   createEffect,
@@ -24,7 +25,7 @@ import {
 import { RowLabel } from "../parts";
 import { StepView } from "./step-view";
 
-type Timer = { id: number; label: string; endsAt: number; seconds: number };
+type Timer = { id: number; label: string; endsAt: number };
 
 function formatClock(seconds: number): string {
   const safe = Math.max(0, Math.ceil(seconds));
@@ -90,24 +91,19 @@ export function CookMode(props: {
     return () => root.removeProperty("--snackbar-offset");
   });
   const rows = createMemo(() => lanes(props.draft.nodes, props.draft.edges));
-  /** Row holding the step in the URL. An unknown key falls back to the first row. */
-  const index = createMemo(() =>
-    Math.max(
-      0,
-      rows().findIndex((row) => row.some((node) => node.key === props.stepKey))
-    )
+  /** Row holding the step in the URL, -1 when the key is not in the recipe. */
+  const found = createMemo(() =>
+    rows().findIndex((row) => row.some((node) => node.key === props.stepKey))
   );
+  /** The open row. An unknown key falls back to the first row. */
+  const index = () => Math.max(0, found());
   const openRow = (at: number) => {
     const key = rows()[at]?.[0]?.key;
     if (key) props.onStep(key);
   };
   // A step key that is not in the recipe lands on the first step instead.
   createEffect(
-    () => {
-      const first = rows()[0]?.[0]?.key;
-      const known = rows().some((row) => row.some((node) => node.key === props.stepKey));
-      return first && !known ? first : undefined;
-    },
+    () => (found() < 0 ? rows()[0]?.[0]?.key : undefined),
     (first) => {
       if (first) props.onStep(first, true);
     }
@@ -115,23 +111,30 @@ export function CookMode(props: {
   const [timers, setTimers] = createSignal<Timer[]>([]);
   const [now, setNow] = createSignal(Date.now());
   let nextTimerId = 1;
-  onSettled(() => {
-    const tick = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(tick);
-  });
+  createEffect(
+    () => timers().length > 0,
+    (running) => {
+      if (!running) return;
+      setNow(Date.now());
+      const tick = setInterval(() => setNow(Date.now()), 500);
+      return () => clearInterval(tick);
+    }
+  );
 
   const go = (delta: number) => {
     openRow(Math.min(rows().length - 1, Math.max(0, index() + delta)));
   };
   const modeOf = (nodes: DraftNode[]) => rowMode(nodes, props.draft.nodes, props.draft.edges);
   const cookStep = (node: DraftNode) => (
-    <CookStep
+    <StepView
       node={node}
-      draft={props.draft}
-      cooks={props.cooks}
       catalog={props.catalog}
+      draftCooks={props.draft.cooks}
+      cooks={props.cooks}
+      size="large"
+      checkable
       onTimer={startTimer}
-      comments={props.comments}
+      footer={props.comments?.(node.key)}
     />
   );
 
@@ -170,24 +173,9 @@ export function CookMode(props: {
     const at = restingSlide();
     if (at !== undefined) sizeFor(at - 1, at + 1);
   };
-  /*
-   * The router's scroll restoration records every scrolled element (a capture listener on
-   * document) and writes the old scrollLeft back after each step navigation, which cancels the
-   * scroll to the new slide. The route already says which slide is open, so the track's scroll
-   * stops at window and never reaches that listener.
-   */
-  onSettled(() => {
-    const hideScroll = (event: Event) => {
-      if (event.target !== track) return;
-      event.stopPropagation();
-      onScroll();
-    };
-    window.addEventListener("scroll", hideScroll, { capture: true, passive: true });
-    return () => {
-      window.removeEventListener("scroll", hideScroll, { capture: true });
-      clearTimeout(settleTimer);
-      observer?.disconnect();
-    };
+  onSettled(() => () => {
+    clearTimeout(settleTimer);
+    observer?.disconnect();
   });
 
   /** Wraps the track. On a part change the page scrolls so it sits under the app bar. */
@@ -195,7 +183,7 @@ export function CookMode(props: {
   let placed = false;
   createEffect(index, (at) => {
     const changed = placed;
-    const smooth = changed && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const smooth = changed && !prefersReducedMotion();
     placed = true;
     // Opening the page keeps the recipe header in view; moving between parts does not.
     if (changed) stage?.scrollIntoView({ block: "start", behavior: smooth ? "smooth" : "instant" });
@@ -249,7 +237,7 @@ export function CookMode(props: {
   const startTimer = (label: string, seconds: number) =>
     setTimers((list) => [
       ...list,
-      { id: nextTimerId++, label, seconds, endsAt: Date.now() + seconds * 1000 },
+      { id: nextTimerId++, label, endsAt: Date.now() + seconds * 1000 },
     ]);
 
   const remaining = (timer: Timer) => (timer.endsAt - now()) / 1000;
@@ -323,6 +311,7 @@ export function CookMode(props: {
           aria-roledescription="carousel"
           aria-label="Recipe parts"
           class="-mx-4 flex snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] medium:-mx-6"
+          onScroll={onScroll}
           onScrollEnd={onScrollEnd}
           onPointerDown={userScroll}
           onWheel={userScroll}
@@ -428,28 +417,5 @@ export function CookMode(props: {
         </ExtendedFab>
       </div>
     </div>
-  );
-}
-
-/** One step on a cook slide: the step itself, then its comments. */
-function CookStep(props: {
-  node: DraftNode;
-  draft: RecipeDraft;
-  cooks: number;
-  catalog: Catalog;
-  onTimer: (label: string, seconds: number) => void;
-  comments?: (stepKey: string) => JSX.Element;
-}) {
-  return (
-    <StepView
-      node={props.node}
-      catalog={props.catalog}
-      draftCooks={props.draft.cooks}
-      cooks={props.cooks}
-      size="large"
-      checkable
-      onTimer={props.onTimer}
-      footer={props.comments?.(props.node.key)}
-    />
   );
 }

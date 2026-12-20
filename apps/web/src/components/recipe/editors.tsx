@@ -14,22 +14,15 @@ import type { NodeIngredientWrite, NodeToolWrite, SpanWrite } from "@/generated/
 import {
   durationPresets,
   formatDuration,
+  parseQty,
   unitGroupLabel,
   units,
   type UnitGroup,
 } from "@/lib/units";
-import type { JSX } from "@solidjs/web";
 import { createSignal, For } from "solid-js";
 import { ItemChip, SpanBadge, spanIcon, spanLabel } from "./parts";
 
 const groups: UnitGroup[] = ["mass", "volume", "count"];
-
-function parseQty(value: string): number | null {
-  const normalized = value.replace(",", ".").trim();
-  if (!normalized) return null;
-  const parsed = Number(normalized);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-}
 
 /** Quantity box plus unit picks grouped by kind. Picks, not typing, for the unit. */
 export function QtyUnit(props: {
@@ -94,7 +87,6 @@ export function IngredientEditor(props: {
   item: NodeIngredientWrite;
   onChange: (patch: Partial<NodeIngredientWrite>) => void;
   onRemove: () => void;
-  extra?: JSX.Element;
 }) {
   return (
     <Popover>
@@ -122,7 +114,6 @@ export function IngredientEditor(props: {
           checked={props.item.optional ?? false}
           onChange={(optional) => props.onChange({ optional })}
         />
-        {props.extra}
         <RemoveButton onClick={props.onRemove} />
       </PopoverContent>
     </Popover>
@@ -240,10 +231,9 @@ export function SpanEditor(props: {
   span: SpanWrite;
   onChange: (patch: Partial<SpanWrite>) => void;
   onRemove: () => void;
-  defaultOpen?: boolean;
 }) {
   return (
-    <Popover defaultOpen={props.defaultOpen}>
+    <Popover>
       <PopoverTrigger
         aria-label={`Edit timer ${formatDuration(props.span.seconds)}`}
         render={(trigger) => (

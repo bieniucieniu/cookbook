@@ -11,7 +11,7 @@ function readMarkdown(editor: Editor): string {
   return storage.markdown?.getMarkdown?.() ?? "";
 }
 
-/** Writes markdown. Used only for fields listed in lib/markdown-fields.ts. */
+/** Writes markdown: recipe description and notes, and step bodies. */
 export function MarkdownEditor(props: {
   defaultValue: string;
   onChange: (markdown: string) => void;

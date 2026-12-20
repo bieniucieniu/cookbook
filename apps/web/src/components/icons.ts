@@ -1,13 +1,11 @@
 // One import point for icons: Tabler outline icons from solid-icons, under the `Icon<Name>` names
 // the app uses. patches/solid-icons@2.0.0.patch types their props with Solid 2 JSX.
-export type { IconProps as TablerIconProps, IconTypes as TablerIcon } from "solid-icons";
+export type { IconTypes as TablerIcon } from "solid-icons";
 export {
   TbOutlineAlertTriangle as IconAlertTriangle,
   TbOutlineArrowDown as IconArrowDown,
   TbOutlineArrowLeft as IconArrowLeft,
-  TbOutlineArrowUp as IconArrowUp,
   TbOutlineArrowsShuffle as IconArrowsShuffle,
-  TbOutlineArrowsSplit as IconArrowsSplit,
   TbOutlineCarrot as IconCarrot,
   TbOutlineCheck as IconCheck,
   TbOutlineChefHat as IconChefHat,
@@ -19,8 +17,6 @@ export {
   TbOutlineDeviceDesktop as IconDeviceDesktop,
   TbOutlineDeviceFloppy as IconDeviceFloppy,
   TbOutlineDots as IconDots,
-  TbOutlineEye as IconEye,
-  TbOutlineFlag as IconFlag,
   TbOutlineGitBranch as IconGitBranch,
   TbOutlineHandStop as IconHandStop,
   TbOutlineHourglass as IconHourglass,
@@ -33,7 +29,6 @@ export {
   TbOutlineNote as IconNote,
   TbOutlinePencil as IconPencil,
   TbOutlinePhoto as IconPhoto,
-  TbOutlinePlayerPause as IconPlayerPause,
   TbOutlinePlayerPlay as IconPlayerPlay,
   TbOutlinePlus as IconPlus,
   TbOutlineRepeat as IconRepeat,
@@ -46,5 +41,4 @@ export {
   TbOutlineUserCircle as IconUserCircle,
   TbOutlineUsers as IconUsers,
   TbOutlineWorld as IconWorld,
-  TbOutlineX as IconX,
 } from "solid-icons/tb";

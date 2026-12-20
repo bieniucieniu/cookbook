@@ -156,7 +156,7 @@ export function draftToWrite(draft: RecipeDraft): RecipeWrite {
       tools: node.tools,
     })),
     edges: draft.edges
-      .filter((edge) => edge.from && edge.to && keys.has(edge.from) && keys.has(edge.to))
+      .filter((edge) => keys.has(edge.from) && keys.has(edge.to))
       .map((edge) => ({ from: edge.from, to: edge.to, label: edge.label })),
     photos: draft.photos.map((photo) => ({ id: photo.id, alt: photo.alt })),
   };
@@ -164,14 +164,6 @@ export function draftToWrite(draft: RecipeDraft): RecipeWrite {
 
 export function stepSeconds(node: Pick<DraftNode, "spans" | "repeatMin">): number {
   return node.spans.reduce((total, span) => total + span.seconds, 0) * node.repeatMin;
-}
-
-export function activeSeconds(node: Pick<DraftNode, "spans" | "repeatMin">): number {
-  return (
-    node.spans
-      .filter((span) => span.kind === "active")
-      .reduce((total, span) => total + span.seconds, 0) * node.repeatMin
-  );
 }
 
 /** Wall clock along the longest path, ignoring cook limits. A rough figure for the builder. */

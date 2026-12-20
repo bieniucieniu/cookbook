@@ -1,14 +1,5 @@
 import { photoUrl } from "@/lib/api";
-import {
-  IconChefHat,
-  IconClock,
-  IconDots,
-  IconHandStop,
-  IconLayoutList,
-  IconLock,
-  IconPencil,
-  IconTrash,
-} from "@/components/icons";
+import { IconChefHat, IconDots, IconLayoutList, IconPencil, IconTrash } from "@/components/icons";
 import { Button, ToggleButton } from "@/components/m3/button";
 import { ButtonGroup } from "@/components/m3/button-group";
 import {
@@ -32,7 +23,7 @@ import {
 } from "@/components/m3/menu";
 import { PageErrored, PageLoading } from "@/components/page-state";
 import { MarkdownView } from "@/components/recipe/markdown";
-import { IconLabel, Stepper } from "@/components/recipe/parts";
+import { RecipeFacts, Stepper } from "@/components/recipe/parts";
 import { RecipeViewContext } from "@/components/recipe/view/context";
 import { Recipes } from "@/generated/recipes/recipes";
 import { preloadCatalog, useCatalog } from "@/lib/catalog";
@@ -40,7 +31,6 @@ import { detailToDraft } from "@/lib/recipe-draft";
 import { lanes } from "@/lib/recipe-graph";
 import { createSubmit } from "@/lib/submit";
 import { signedIn, useSession } from "@/lib/session";
-import { formatSpan } from "@/lib/units";
 import {
   type RouteDefinition,
   type RouteSectionProps,
@@ -90,10 +80,8 @@ function RecipeShell(props: { id: string; children?: JSX.Element }) {
   const user = () => signedIn(session());
   const cooking = useMatch(() => "/recipes/:id/:step");
   const view = () => (cooking() ? "cook" : "list");
-  // Starts at the recipe's own count; the cook can change it. A writable derived signal, so it
-  // follows the recipe again only if the recipe itself changes (after an edit).
-  // A memo of the number, so revalidating the recipe (after any write) resets the count only when
-  // the recipe's own count changed.
+  // Starts at the recipe's own count; the cook can change it. Derived from a memo of the number,
+  // so revalidating the recipe (after any write) resets it only when the recipe's count changed.
   const recipeCooks = createMemo(() => detail().cooks);
   const [cooks, setCooks] = createSignal(() => recipeCooks());
   const [confirmDelete, setConfirmDelete] = createSignal(false);
@@ -142,19 +130,7 @@ function RecipeShell(props: { id: string; children?: JSX.Element }) {
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="flex min-w-0 flex-col gap-2">
             <h1 class="typescale-emphasized-headline-large text-on-surface">{detail().title}</h1>
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 typescale-label-large text-on-surface-variant">
-              <IconLabel
-                icon={IconClock}
-                label={formatSpan(detail().elapsedMinSeconds, detail().elapsedMaxSeconds)}
-              />
-              <IconLabel
-                icon={IconHandStop}
-                label={`${formatSpan(detail().handsOnMinSeconds, detail().handsOnMaxSeconds)} hands on`}
-              />
-              <Show when={detail().visibility === "private"}>
-                <IconLabel icon={IconLock} label="Only you" />
-              </Show>
-            </div>
+            <RecipeFacts recipe={detail()} />
           </div>
           <Show when={user()}>
             <div class="flex items-center gap-1">

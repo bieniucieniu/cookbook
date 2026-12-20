@@ -59,7 +59,7 @@
   }
 }
 
-/* Markdown fields (lib/markdown-fields.ts), rendered by tiptap. No typography plugin.
+/* Markdown fields (description, notes, step bodies), rendered by tiptap. No typography plugin.
  * In the components layer so a class passed to MarkdownView (typescale-*, text-*) wins. */
 @layer components {
   .markdown {

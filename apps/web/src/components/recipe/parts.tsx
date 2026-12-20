@@ -1,9 +1,11 @@
 import {
   IconArrowsShuffle,
   IconCarrot,
+  IconClock,
   IconGitBranch,
   IconHandStop,
   IconHourglass,
+  IconLock,
   IconMinus,
   IconPlayerPlay,
   IconPlus,
@@ -11,9 +13,9 @@ import {
   type TablerIcon,
 } from "@/components/icons";
 import { IconButton } from "@/components/m3/icon-button";
-import type { SpanKind } from "@/generated/model";
+import type { RecipeListItem, SpanKind } from "@/generated/model";
 import type { RowMode } from "@/lib/recipe-graph";
-import { formatAmount, formatDuration } from "@/lib/units";
+import { formatAmount, formatDuration, formatSpan } from "@/lib/units";
 import { cn } from "@/lib/utils";
 import { dynamic, type JSX } from "@solidjs/web";
 import { omit, Show } from "solid-js";
@@ -26,6 +28,39 @@ export function IconLabel(props: { icon: TablerIcon; label: string; class?: stri
       <Icon size={18} stroke-width={1.75} aria-hidden="true" />
       <span>{props.label}</span>
     </span>
+  );
+}
+
+type RecipeFactsSource = Pick<
+  RecipeListItem,
+  | "elapsedMinSeconds"
+  | "elapsedMaxSeconds"
+  | "handsOnMinSeconds"
+  | "handsOnMaxSeconds"
+  | "visibility"
+>;
+
+/** Total time, hands-on time, and "Only you" for a private recipe. */
+export function RecipeFacts(props: { recipe: RecipeFactsSource; class?: string }) {
+  return (
+    <div
+      class={cn(
+        "flex flex-wrap items-center gap-x-4 gap-y-1 typescale-label-large text-on-surface-variant",
+        props.class
+      )}
+    >
+      <IconLabel
+        icon={IconClock}
+        label={formatSpan(props.recipe.elapsedMinSeconds, props.recipe.elapsedMaxSeconds)}
+      />
+      <IconLabel
+        icon={IconHandStop}
+        label={`${formatSpan(props.recipe.handsOnMinSeconds, props.recipe.handsOnMaxSeconds)} hands on`}
+      />
+      <Show when={props.recipe.visibility === "private"}>
+        <IconLabel icon={IconLock} label="Only you" />
+      </Show>
+    </div>
   );
 }
 
@@ -64,20 +99,18 @@ export function RowLabel(props: { mode: RowMode; size?: "sm" | "md"; class?: str
 export function Stepper(props: {
   value: number;
   onChange: (value: number) => void;
-  min?: number;
   max?: number;
   label: string;
-  unit?: string;
 }) {
-  const min = () => props.min ?? 1;
+  const min = 1;
   const max = () => props.max ?? 99;
   return (
     <div class="inline-flex items-center gap-1" role="group" aria-label={props.label}>
       <IconButton
         variant="outlined"
         aria-label={`Fewer ${props.label}`}
-        disabled={props.value <= min()}
-        onClick={() => props.onChange(Math.max(min(), props.value - 1))}
+        disabled={props.value <= min}
+        onClick={() => props.onChange(Math.max(min, props.value - 1))}
       >
         <IconMinus aria-hidden="true" />
       </IconButton>
@@ -86,9 +119,6 @@ export function Stepper(props: {
         aria-live="polite"
       >
         {props.value}
-        <Show when={props.unit}>
-          <span class="ml-1 typescale-label-small text-on-surface-variant">{props.unit}</span>
-        </Show>
       </output>
       <IconButton
         variant="outlined"
@@ -108,31 +138,20 @@ type ChipProps = JSX.ButtonHTMLAttributes<HTMLButtonElement> & {
   qty?: number | null;
   unit?: string | null;
   optional?: boolean;
-  muted?: boolean;
-  /** Display only: renders a span, not a button. */
-  static?: boolean;
-  /** `lg` is the cook-mode row: taller, with body-large text. */
-  size?: "md" | "lg";
 };
 
 /** One item with its amount. Amount is large and tabular, name is short. */
 export function ItemChip(props: ChipProps) {
-  const rest = omit(props, "kind", "name", "qty", "unit", "optional", "muted", "static", "size");
+  const rest = omit(props, "kind", "name", "qty", "unit", "optional");
   const amount = () => formatAmount(props.qty, props.unit);
-  const Tag = dynamic(() => (props.static ? "span" : "button"));
   const Icon = dynamic(() => (props.kind === "ingredient" ? IconCarrot : IconToolsKitchen2));
   return (
-    <Tag
-      type={props.static ? undefined : "button"}
+    <button
+      type="button"
       {...rest}
       class={cn(
-        "relative inline-flex items-center gap-2 border border-outline-variant bg-surface-container-low py-1 text-on-surface",
-        props.size === "lg"
-          ? "min-h-14 rounded-large px-4 typescale-body-large"
-          : "min-h-9 rounded-small px-3 typescale-label-large",
-        !props.static && "cursor-pointer state-layer focus-ring motion-fast",
+        "relative inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-small border border-outline-variant bg-surface-container-low px-3 py-1 typescale-label-large text-on-surface state-layer focus-ring motion-fast",
         props.optional && "border-dashed",
-        props.muted && "text-on-surface/38 line-through",
         props.class
       )}
     >
@@ -144,7 +163,7 @@ export function ItemChip(props: ChipProps) {
       <Show when={props.optional}>
         <span class="typescale-label-small text-on-surface-variant">optional</span>
       </Show>
-    </Tag>
+    </button>
   );
 }
 

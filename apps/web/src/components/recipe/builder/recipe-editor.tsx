@@ -78,9 +78,8 @@ export default function RecipeEditor(props: {
 
   const issues = createMemo(() => validateGraph(draft.nodes, draft.edges));
   const summary = createMemo(() => summarize(draft));
-  const warnings = createMemo(() => draftWarnings(draft, issues(), summary(), catalog));
-  const blocking = () => warnings().filter((warning) => warning.blocking);
   const numbers = createMemo(() => stepNumbers(draft.nodes, draft.edges));
+  const warnings = createMemo(() => draftWarnings(draft, issues(), summary(), catalog, numbers()));
 
   /** The step shown on the right: the one asked for, else the first. */
   const selection = createMemo(() => {
@@ -105,8 +104,6 @@ export default function RecipeEditor(props: {
   const fix = (warning: Warning) => {
     if (warning.target.kind === "step") {
       select(warning.target.key);
-    } else if (warning.target.kind === "details") {
-      select("details");
     } else {
       setSide("summary");
       document.getElementById("recipe-title")?.focus();
@@ -114,7 +111,7 @@ export default function RecipeEditor(props: {
   };
 
   const save = async () => {
-    const first = blocking()[0];
+    const first = warnings()[0];
     if (first) {
       fix(first);
       return;
@@ -224,7 +221,7 @@ export default function RecipeEditor(props: {
                       {(stepKey) => (
                         <StepEditor
                           stepKey={stepKey}
-                          number={numbers().get(stepKey) ?? 0}
+                          numbers={numbers()}
                           draft={draft}
                           actions={actions}
                           catalog={catalog}

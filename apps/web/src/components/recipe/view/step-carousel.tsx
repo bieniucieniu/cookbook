@@ -2,10 +2,6 @@ import { IconChevronLeft, IconChevronRight } from "@/components/icons";
 import { IconButton } from "@/components/m3/icon-button";
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, onSettled, Show } from "solid-js";
-import { cn } from "@/lib/utils";
-
-/** A step that grows to fill the row, never narrower than 22rem (85% on a phone). */
-export const growItem = "min-w-[min(22rem,85%)] flex-1";
 
 /**
  * Steps that share a row, side by side. Steps grow to fill the row and never shrink below 22rem
@@ -19,8 +15,6 @@ export function StepCarousel<T>(props: {
   /** Accessible name for the scrolling region, e.g. "Steps to do at the same time". */
   name: string;
   children: (item: T) => JSX.Element;
-  /** Width class per item; defaults to growing with a 22rem floor. */
-  itemClass?: (item: T) => string;
 }) {
   let track: HTMLDivElement | undefined;
   const [overflow, setOverflow] = createSignal(false);
@@ -83,7 +77,7 @@ export function StepCarousel<T>(props: {
         aria-roledescription="carousel"
         aria-label={props.name}
         tabindex={overflow() ? 0 : -1}
-        class="flex snap-x snap-mandatory gap-6 overflow-x-auto overscroll-x-contain scroll-smooth -mx-2 scroll-px-2 p-2 outline-none [scrollbar-color:var(--md-sys-color-outline)_transparent] [scrollbar-width:thin] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+        class="flex snap-x snap-mandatory gap-6 overflow-x-auto overscroll-x-contain scroll-smooth -mx-2 scroll-px-2 p-2 [scrollbar-color:var(--md-sys-color-outline)_transparent] [scrollbar-width:thin] focus-ring"
       >
         <For each={props.each}>
           {(item) => {
@@ -97,10 +91,7 @@ export function StepCarousel<T>(props: {
             return (
               <div
                 ref={(el) => (element = el)}
-                class={cn(
-                  "flex snap-start [&+&]:border-l [&+&]:border-outline-variant [&+&]:pl-6",
-                  props.itemClass?.(item) ?? growItem
-                )}
+                class="flex min-w-[min(22rem,85%)] flex-1 snap-start [&+&]:border-l [&+&]:border-outline-variant [&+&]:pl-6"
               >
                 {props.children(item)}
               </div>
