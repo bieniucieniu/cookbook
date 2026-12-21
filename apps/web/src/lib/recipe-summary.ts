@@ -24,6 +24,8 @@ export type SummaryLine = {
   alts: SummarySwap[];
   /** Every step that uses it sits in an `xor` arm. */
   onlyInAlternative: boolean;
+  /** A recipe that makes it (the first step use that names one). */
+  recipeId: number | null;
 };
 
 export type RecipeSummary = {
@@ -38,6 +40,7 @@ type Use = {
   unit: string | null;
   optional: boolean;
   alts: { id: number; ratio: number; note: string }[];
+  recipeId: number | null;
 };
 
 function line(kind: SummaryLine["kind"], uses: Use[], armSteps: Set<string>): SummaryLine {
@@ -71,6 +74,7 @@ function line(kind: SummaryLine["kind"], uses: Use[], armSteps: Set<string>): Su
     stepKeys,
     alts: [...alts.values()],
     onlyInAlternative: stepKeys.every((key) => armSteps.has(key)),
+    recipeId: uses.find((use) => use.recipeId != null)?.recipeId ?? null,
   };
 }
 
@@ -100,6 +104,7 @@ export function summarize(draft: { nodes: DraftNode[]; edges: DraftEdge[] }): Re
         ratio: alt.ratio ?? 1,
         note: alt.note ?? "",
       })),
+      recipeId: item.recipeId ?? null,
     }))
   );
   const tools = ordered.flatMap((node) =>
@@ -110,6 +115,7 @@ export function summarize(draft: { nodes: DraftNode[]; edges: DraftEdge[] }): Re
       unit: null,
       optional: item.optional ?? false,
       alts: (item.alts ?? []).map((alt) => ({ id: alt.altToolId, ratio: 1, note: alt.note ?? "" })),
+      recipeId: null,
     }))
   );
   return {

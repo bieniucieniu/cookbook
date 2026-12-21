@@ -3,6 +3,7 @@ import type {
   NodeToolWrite,
   GateMode,
   RecipeDetail,
+  RecipeLinkWrite,
   RecipeWrite,
   RecipeVisibility,
   SpanWrite,
@@ -43,6 +44,11 @@ export type RecipeDraft = {
   nodes: DraftNode[];
   edges: DraftEdge[];
   photos: DraftPhoto[];
+  /** How much one batch makes, so a recipe that uses it as an ingredient can scale it. */
+  yieldQty: number | null;
+  yieldUnit: string | null;
+  /** Recipes that go well with this one. */
+  links: RecipeLinkWrite[];
 };
 
 export function blankNode(ord: number, key: string): DraftNode {
@@ -78,6 +84,9 @@ export function blankDraft(): RecipeDraft {
     nodes: [],
     edges: [],
     photos: [],
+    yieldQty: null,
+    yieldUnit: null,
+    links: [],
   };
 }
 
@@ -115,6 +124,7 @@ export function detailToDraft(recipe: RecipeDetail): RecipeDraft {
             ratio: alt.ratio,
             note: alt.note,
           })),
+          recipeId: item.recipeId ?? null,
         })),
         tools: node.tools.map((item) => ({
           toolId: item.toolId,
@@ -130,6 +140,9 @@ export function detailToDraft(recipe: RecipeDetail): RecipeDraft {
       return [{ from, to, label: edge.label }];
     }),
     photos: (recipe.photos ?? []).map((photo) => ({ id: photo.id, alt: photo.alt ?? "" })),
+    yieldQty: recipe.yieldQty ?? null,
+    yieldUnit: recipe.yieldUnit ?? null,
+    links: recipe.links.map((link) => ({ recipeId: link.recipeId, note: link.note })),
   };
 }
 
@@ -159,6 +172,9 @@ export function draftToWrite(draft: RecipeDraft): RecipeWrite {
       .filter((edge) => keys.has(edge.from) && keys.has(edge.to))
       .map((edge) => ({ from: edge.from, to: edge.to, label: edge.label })),
     photos: draft.photos.map((photo) => ({ id: photo.id, alt: photo.alt })),
+    yieldQty: draft.yieldQty,
+    yieldUnit: draft.yieldQty == null ? null : draft.yieldUnit,
+    links: draft.links.map((link) => ({ recipeId: link.recipeId, note: link.note.trim() })),
   };
 }
 

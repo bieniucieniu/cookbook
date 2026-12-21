@@ -69,12 +69,23 @@ class RecipeApiTest : TestPropertyProvider {
         return response.tree().long("id")!!
     }
 
-    private fun recipeBody(title: String, ingredientId: Long, altId: Long, toolId: Long, keys: List<String> = listOf("a", "b")) = """
+    private fun recipeBody(
+        title: String,
+        ingredientId: Long,
+        altId: Long,
+        toolId: Long,
+        keys: List<String> = listOf("a", "b"),
+        madeWith: Long? = null,
+        links: String = "[]",
+        yield: String = "",
+    ) = """
         {
           "title": "$title",
+          $yield
+          "links": $links,
           "nodes": [
             {"key": "${keys[0]}", "title": "Start", "spans": [{"ord": 0, "kind": "active", "seconds": 60}],
-             "ingredients": [{"ingredientId": $ingredientId, "qty": 2.5, "unit": "g",
+             "ingredients": [{"ingredientId": $ingredientId, "qty": 2.5, "unit": "g", "recipeId": $madeWith,
                               "alts": [{"altIngredientId": $altId, "ratio": 1.5}]}],
              "tools": [{"toolId": $toolId}]},
             {"key": "${keys[1]}", "title": "End", "ord": 1}
@@ -205,6 +216,68 @@ class RecipeApiTest : TestPropertyProvider {
         assertEquals(HttpStatus.NOT_FOUND, send(HttpRequest.GET<Any>("/api/v1/recipes/$id"), signedIn = false).status)
         assertEquals(HttpStatus.OK, send(HttpRequest.GET<Any>("/api/v1/recipes/$id")).status)
         assertEquals(HttpStatus.NO_CONTENT, send(HttpRequest.DELETE<Any>("/api/v1/recipes/$id")).status)
+    }
+
+    @Test
+    fun writeWithoutLinksIsRejected() {
+        val egg = createNamed("/api/v1/ingredients", "egg-6")
+        val body = """{"title": "Old client", "nodes": [{"key": "a", "title": "A", "ingredients": [{"ingredientId": $egg}]}]}"""
+        assertEquals(HttpStatus.BAD_REQUEST, send(HttpRequest.POST("/api/v1/recipes", body)).status)
+    }
+
+    @Test
+    fun subRecipesAndLinksRoundTripWithRelatedSummaries() {
+        val paste = createNamed("/api/v1/ingredients", "curry-paste-7")
+        val chili = createNamed("/api/v1/ingredients", "chili-7")
+        val flour = createNamed("/api/v1/ingredients", "flour-7")
+        val pan = createNamed("/api/v1/tools", "pan-7")
+        val pasteId = send(
+            HttpRequest.POST("/api/v1/recipes", recipeBody("Paste", chili, flour, pan, yield = "\"yieldQty\": 200, \"yieldUnit\": \"g\","))
+        ).tree().long("id")!!
+        val naanId = send(HttpRequest.POST("/api/v1/recipes", recipeBody("Naan", flour, chili, pan))).tree().long("id")!!
+
+        val created = send(
+            HttpRequest.POST(
+                "/api/v1/recipes",
+                recipeBody("Curry", paste, chili, pan, madeWith = pasteId, links = """[{"recipeId": $naanId, "note": "bread"}]"""),
+            ),
+        )
+        assertEquals(HttpStatus.CREATED, created.status, created.text())
+        val curry = created.tree()
+        val curryId = curry.long("id")!!
+        assertEquals(pasteId, curry.get("nodes")!!.get(0)!!.get("ingredients")!!.get(0)!!.long("recipeId"))
+        assertEquals(pasteId, curry.get("summary")!!.get("ingredients")!!.get(0)!!.long("recipeId"))
+        assertEquals(naanId, curry.get("links")!!.get(0)!!.long("recipeId"))
+        assertEquals("bread", curry.get("links")!!.get(0)!!.string("note"))
+        val related = curry.get("related")!!.values().associateBy { it.long("id")!! }
+        assertEquals(setOf(pasteId, naanId), related.keys)
+        assertEquals(200.0, related.getValue(pasteId).get("yieldQty")!!.numberValue.toDouble())
+        assertEquals("g", related.getValue(pasteId).string("yieldUnit"))
+        assertEquals(chili, related.getValue(pasteId).get("summary")!!.get("ingredients")!!.get(0)!!.long("ingredientId"))
+
+        // Paste made with curry would loop.
+        val loop = send(HttpRequest.PUT("/api/v1/recipes/$pasteId", recipeBody("Paste", chili, flour, pan, madeWith = curryId)))
+        assertEquals(HttpStatus.BAD_REQUEST, loop.status)
+        assertEquals("""{"errors":["sub-recipes must not loop back to this recipe"]}""", loop.text())
+
+        val self = send(HttpRequest.PUT("/api/v1/recipes/$naanId", recipeBody("Naan", flour, chili, pan, links = """[{"recipeId": $naanId}]""")))
+        assertEquals(HttpStatus.BAD_REQUEST, self.status)
+
+        val unknown = send(HttpRequest.POST("/api/v1/recipes", recipeBody("Ghost", paste, chili, pan, madeWith = 999999)))
+        assertEquals("""{"errors":["unknown recipe 999999"]}""", unknown.text())
+    }
+
+    @Test
+    fun privateSubRecipeIsLeftOutOfRelatedForOthers() {
+        val paste = createNamed("/api/v1/ingredients", "secret-paste")
+        val chili = createNamed("/api/v1/ingredients", "chili-8")
+        val pan = createNamed("/api/v1/tools", "pan-8")
+        val body = recipeBody("Secret paste", chili, paste, pan).replace("\"title\": \"Secret paste\",", "\"title\": \"Secret paste\", \"visibility\": \"private\",")
+        val pasteId = send(HttpRequest.POST("/api/v1/recipes", body)).tree().long("id")!!
+        val curryId = send(HttpRequest.POST("/api/v1/recipes", recipeBody("Open curry", paste, chili, pan, madeWith = pasteId))).tree().long("id")!!
+
+        assertEquals(1, send(HttpRequest.GET<Any>("/api/v1/recipes/$curryId")).tree().get("related")!!.size())
+        assertEquals(0, send(HttpRequest.GET<Any>("/api/v1/recipes/$curryId"), signedIn = false).tree().get("related")!!.size())
     }
 
     private companion object {

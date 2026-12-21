@@ -111,6 +111,10 @@ private fun nodeSchema(): JsonNode = obj(
                         put("description", "Swaps this step accepts")
                         put("items", ingredientSwapSchema())
                     },
+                    "recipeId" to intSchema(
+                        "Recipe that makes this ingredient (e.g. curry paste). The cook picks make or buy. One recipe per ingredient across steps",
+                        minimum = 1,
+                    ),
                 ),
                 required = listOf("ingredientId"),
             ))
@@ -166,7 +170,7 @@ private fun toolSwapSchema(): JsonNode = obj(
 
 internal fun recipeInputSchema(includeRecipeId: Boolean): JsonNode {
     val fields = mutableListOf<Pair<String, JsonNode>>()
-    val required = mutableListOf("title", "nodes")
+    val required = mutableListOf("title", "nodes", "links")
     if (includeRecipeId) {
         fields += "recipeId" to intSchema("Recipe id", minimum = 1)
         required += "recipeId"
@@ -185,6 +189,19 @@ internal fun recipeInputSchema(includeRecipeId: Boolean): JsonNode {
         "edges" to buildJsonObject {
             put("type", "array")
             put("items", edgeSchema())
+        },
+        "yieldQty" to numberSchema("How much one batch makes, so a recipe using it as an ingredient can scale it", minimum = 0),
+        "yieldUnit" to stringSchema("Unit of yieldQty"),
+        "links" to buildJsonObject {
+            put("type", "array")
+            put("description", "Recipes that go well with this one (a side, bread). Send [] for none; update replaces them")
+            put("items", obj(
+                props(
+                    "recipeId" to intSchema("Linked recipe id", minimum = 1),
+                    "note" to stringSchema(),
+                ),
+                required = listOf("recipeId"),
+            ))
         },
     )
     return obj(jsonObjectOf(fields.toMap()), required)

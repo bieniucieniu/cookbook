@@ -29,28 +29,28 @@ Postgres: `devenv up` (or a profile that starts it). URL `postgresql://127.0.0.1
 
 Server config: env vars, mapped to properties in `apps/api/src/main/resources/application.properties` (`${VAR:default}`). Env (do not commit secrets):
 
-| Var                                   | Required  | Notes                                                                                                                                                                                                  |
-| ------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`                        | no        | default `postgresql://127.0.0.1:5432/cookbook`. No scheme prefix: the API adds `r2dbc:` (queries) and `jdbc:` (Flyway)                                                                                 |
-| `DATABASE_USER` / `DATABASE_PASSWORD` | no        | default `cookbook`                                                                                                                                                                                     |
-| `DATABASE_MAX_POOL_SIZE`              | no        | default `10`. Also the connections opened at startup and kept (r2dbc-pool `initialSize`, `minIdle`)                                                                                                    |
-| `DATABASE_MAX_IDLE_TIME`              | no        | default `PT-1S` (never). ISO-8601. Idle connections past it are closed, even those of the minimum pool, so the next request reconnects                                                                 |
-| `AUTO_MIGRATE`                        | no        | default `true`. Flyway on startup                                                                                                                                                                      |
-| `WORKOS_CLIENT_ID`                    | for login | AuthKit client id                                                                                                                                                                                      |
-| `WORKOS_API_KEY`                      | for login | WorkOS secret key. Login returns 503 when this or the client id is missing                                                                                                                             |
-| `WORKOS_REDIRECT_URI`                 | no        | default `http://localhost:3000/api/v1/auth/callback`                                                                                                                                                   |
-| `WORKOS_MOBILE_REDIRECT_URI`          | no        | default `http://localhost:8080/api/v1/auth/mobile/callback`. Add it to the WorkOS allowed redirect URIs. Must be reachable from the phone's browser: see Mobile, running on a device                                                  |
-| `WORKOS_LOGOUT_RETURN_TO`             | no        | default `http://localhost:3000/`                                                                                                                                                                       |
-| `WORKOS_API_BASE_URL`                 | no        | default `https://api.workos.com`                                                                                                                                                                       |
-| `WORKOS_AUTHKIT_DOMAIN`               | for mcp   | AuthKit issuer, no trailing slash. `POST /api/v1/mcp` returns 503 when this, the client id, or the API key is missing                                                                                  |
-| `MCP_RESOURCE_URL`                    | no        | default `http://127.0.0.1:8080/api/v1/mcp`. Access token `aud` must equal this string. Register it as a WorkOS Resource Indicator and set it as the default. Enable Client ID Metadata Documents       |
-| `SESSION_TTL_SECONDS`                 | no        | default 7 days                                                                                                                                                                                         |
-| `SESSION_CACHE_SECONDS`               | no        | default `60`, `0` = off. In-memory session cache per token. Logout invalidates at once; a row deleted outside the API (or by another replica) works until then                                         |
+| Var                                   | Required  | Notes                                                                                                                                                                                                |
+| ------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                        | no        | default `postgresql://127.0.0.1:5432/cookbook`. No scheme prefix: the API adds `r2dbc:` (queries) and `jdbc:` (Flyway)                                                                               |
+| `DATABASE_USER` / `DATABASE_PASSWORD` | no        | default `cookbook`                                                                                                                                                                                   |
+| `DATABASE_MAX_POOL_SIZE`              | no        | default `10`. Also the connections opened at startup and kept (r2dbc-pool `initialSize`, `minIdle`)                                                                                                  |
+| `DATABASE_MAX_IDLE_TIME`              | no        | default `PT-1S` (never). ISO-8601. Idle connections past it are closed, even those of the minimum pool, so the next request reconnects                                                               |
+| `AUTO_MIGRATE`                        | no        | default `true`. Flyway on startup                                                                                                                                                                    |
+| `WORKOS_CLIENT_ID`                    | for login | AuthKit client id                                                                                                                                                                                    |
+| `WORKOS_API_KEY`                      | for login | WorkOS secret key. Login returns 503 when this or the client id is missing                                                                                                                           |
+| `WORKOS_REDIRECT_URI`                 | no        | default `http://localhost:3000/api/v1/auth/callback`                                                                                                                                                 |
+| `WORKOS_MOBILE_REDIRECT_URI`          | no        | default `http://localhost:8080/api/v1/auth/mobile/callback`. Add it to the WorkOS allowed redirect URIs. Must be reachable from the phone's browser: see Mobile, running on a device                 |
+| `WORKOS_LOGOUT_RETURN_TO`             | no        | default `http://localhost:3000/`                                                                                                                                                                     |
+| `WORKOS_API_BASE_URL`                 | no        | default `https://api.workos.com`                                                                                                                                                                     |
+| `WORKOS_AUTHKIT_DOMAIN`               | for mcp   | AuthKit issuer, no trailing slash. `POST /api/v1/mcp` returns 503 when this, the client id, or the API key is missing                                                                                |
+| `MCP_RESOURCE_URL`                    | no        | default `http://127.0.0.1:8080/api/v1/mcp`. Access token `aud` must equal this string. Register it as a WorkOS Resource Indicator and set it as the default. Enable Client ID Metadata Documents     |
+| `SESSION_TTL_SECONDS`                 | no        | default 7 days                                                                                                                                                                                       |
+| `SESSION_CACHE_SECONDS`               | no        | default `60`, `0` = off. In-memory session cache per token. Logout invalidates at once; a row deleted outside the API (or by another replica) works until then                                       |
 | `AGENT_TOKEN`                         | for agent | `Authorization: Bearer` maps to user `agent_local` / `agent@localhost`. `seed` creates that user. A missing or wrong token does not open a session. This is the direct API bearer, not the MCP login |
-| `S3_ENDPOINT`                         | no        | default `http://127.0.0.1:8333`                                                                                                                                                                        |
-| `S3_BUCKET`                           | no        | default `cookbook`                                                                                                                                                                                     |
-| `S3_ACCESS_KEY` / `S3_SECRET_KEY`     | no        | default `cookbook`                                                                                                                                                                                     |
-| `PHOTO_MAX_BYTES`                     | no        | default `5242880`. Larger uploads return 400 before `putObject`. The multipart limit (`PHOTO_MAX_BYTES_LIMIT`, default 16 MiB) only has to sit above it                                                  |
+| `S3_ENDPOINT`                         | no        | default `http://127.0.0.1:8333`                                                                                                                                                                      |
+| `S3_BUCKET`                           | no        | default `cookbook`                                                                                                                                                                                   |
+| `S3_ACCESS_KEY` / `S3_SECRET_KEY`     | no        | default `cookbook`                                                                                                                                                                                   |
+| `PHOTO_MAX_BYTES`                     | no        | default `5242880`. Larger uploads return 400 before `putObject`. The multipart limit (`PHOTO_MAX_BYTES_LIMIT`, default 16 MiB) only has to sit above it                                              |
 
 Commands:
 
@@ -112,14 +112,14 @@ Settings (`feature/settings/`, route `Settings`, a pushed screen from the gear i
 
 Navigation: one stack on both platforms, no list/detail panes. Each platform has its own route types for the same destinations:
 
-| Destination | Android (`@Serializable`, `androidMain`) | iOS (`Route`, `Router.swift`) | Web |
-| --- | --- | --- | --- |
-| Recipe list (root) | `RecipeList` | stack root | `/` |
-| Recipe | `Recipe(id)` | `.recipe(id:)` | `/recipes/:id` |
-| Cook | `Cook(id, step?)` | `.cook(id:step:)` | `/recipes/:id/:step` |
-| Editor | `Editor(id?)` | `.editor(id:)` | `/recipes/new`, `/recipes/:id/edit` |
-| Recipe settings | `RecipeSettings(id)` | `.recipeSettings(id:)` | |
-| Settings | `Settings` | `.settings` | |
+| Destination        | Android (`@Serializable`, `androidMain`) | iOS (`Route`, `Router.swift`) | Web                                 |
+| ------------------ | ---------------------------------------- | ----------------------------- | ----------------------------------- |
+| Recipe list (root) | `RecipeList`                             | stack root                    | `/`                                 |
+| Recipe             | `Recipe(id)`                             | `.recipe(id:)`                | `/recipes/:id`                      |
+| Cook               | `Cook(id, step?)`                        | `.cook(id:step:)`             | `/recipes/:id/:step`                |
+| Editor             | `Editor(id?)`                            | `.editor(id:)`                | `/recipes/new`, `/recipes/:id/edit` |
+| Recipe settings    | `RecipeSettings(id)`                     | `.recipeSettings(id:)`        |                                     |
+| Settings           | `Settings`                               | `.settings`                   |                                     |
 
 Cook's `step` is only the page cook mode opens on (a link to step 4 lands there). Paging does not write it back, and system back leaves cook mode. Sheets are for extra details or a few simple actions (buttons) only; anything with inputs or several steps is a pushed screen. Deep links mirror the web's routes as `https://…` or `cookbook://recipes/…`. `parseDeepLink` (shared) reads them, and each platform builds the stack as if tapped there: the recipe under cook mode or the editor. Universal / App Links are not set up.
 
@@ -145,13 +145,13 @@ Where to use SwiftUI: chrome (bars, toolbars, sheets, toasts) belongs to the Swi
 
 The app talks to one API origin, set at build time (Android `cookbook.apiUrl`, iOS `COOKBOOK_API_URL`; see Commands). The API listens on `0.0.0.0:8080`. Mobile login also sends the phone's browser to `WORKOS_MOBILE_REDIRECT_URI`, so that URL must be reachable from the phone and listed in WorkOS. Keep the app's API origin and the redirect URI on the same host.
 
-| Setup | App API origin | `WORKOS_MOBILE_REDIRECT_URI` | Notes |
-| ----- | -------------- | ---------------------------- | ----- |
-| Android emulator | `http://10.0.2.2:8080` (default) | `http://localhost:8080/api/v1/auth/mobile/callback` (default) | Run `adb reverse tcp:8080 tcp:8080` so the emulator's browser reaches the redirect on `localhost` |
-| iOS simulator | `http://127.0.0.1:8080` (default) | default | Shares the Mac's network |
-| Android phone (USB or wireless adb) | `http://localhost:8080` | default | `adb reverse tcp:8080 tcp:8080`; rerun after reconnecting |
-| Phone on the same Wi-Fi | `http://<mac>.local:8080` or the Mac's LAN IP | `http://<mac>.local:8080/api/v1/auth/mobile/callback` | macOS firewall must allow the API. iOS asks for Local Network access. Guest or corporate Wi-Fi often blocks it |
-| Any phone, any network (needed for login on an iOS device) | the tunnel's `https://` URL | `https://<tunnel>/api/v1/auth/mobile/callback` | ngrok, `cloudflared tunnel`, or Tailscale Funnel to `localhost:8080`. Use a fixed tunnel name so the WorkOS redirect stays registered |
+| Setup                                                      | App API origin                                | `WORKOS_MOBILE_REDIRECT_URI`                                  | Notes                                                                                                                                 |
+| ---------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Android emulator                                           | `http://10.0.2.2:8080` (default)              | `http://localhost:8080/api/v1/auth/mobile/callback` (default) | Run `adb reverse tcp:8080 tcp:8080` so the emulator's browser reaches the redirect on `localhost`                                     |
+| iOS simulator                                              | `http://127.0.0.1:8080` (default)             | default                                                       | Shares the Mac's network                                                                                                              |
+| Android phone (USB or wireless adb)                        | `http://localhost:8080`                       | default                                                       | `adb reverse tcp:8080 tcp:8080`; rerun after reconnecting                                                                             |
+| Phone on the same Wi-Fi                                    | `http://<mac>.local:8080` or the Mac's LAN IP | `http://<mac>.local:8080/api/v1/auth/mobile/callback`         | macOS firewall must allow the API. iOS asks for Local Network access. Guest or corporate Wi-Fi often blocks it                        |
+| Any phone, any network (needed for login on an iOS device) | the tunnel's `https://` URL                   | `https://<tunnel>/api/v1/auth/mobile/callback`                | ngrok, `cloudflared tunnel`, or Tailscale Funnel to `localhost:8080`. Use a fixed tunnel name so the WorkOS redirect stays registered |
 
 Cleartext HTTP: Android debug builds allow it to any host (`src/debug/res/xml/network_security_config.xml`); release builds are HTTPS only. iOS allows it only for local networking (`NSAllowsLocalNetworking`: localhost, `.local`, LAN IPs), so a tunnel must be HTTPS. After changing `WORKOS_MOBILE_REDIRECT_URI`, restart the API.
 
@@ -175,7 +175,7 @@ Internal JS packages: `"@cookbook/foo": "workspace:*"`. Name `@cookbook/<dir>`. 
 
 ## Recipes
 
-Step graph, ingredient and tool dictionaries, alternatives, search facts, and timing: [recipes.md](recipes.md). Migrations in `apps/api/src/main/resources/db/migration` (`V1__init.sql`, …). Production has applied them: never edit an existing migration (Flyway checks each file's checksum and the API refuses to start on a mismatch); add the next `V<n>__name.sql`. Live tables include `recipes` (`description`, `notes`, `visibility`, `owner_id`), the step graph (`recipe_nodes.key`), step swaps (`node_ingredient_alts`, `node_tool_alts`), `recipe_photos`, and `recipe_step_comments` (keyed by `recipe_id` + `step_key`). SeaweedFS (`weed mini`, data dir `.devenv/state/seaweed`, volume port `8081`, S3 port `8333`, identity `cookbook` / `cookbook`) starts with devenv. The server profile starts after Postgres and SeaweedFS. Ready check is `GET :9333/cluster/status`.
+Step graph, ingredient and tool dictionaries, alternatives, search facts, and timing: [recipes.md](recipes.md). Migrations in `apps/api/src/main/resources/db/migration` (`V1__init.sql`, …). Production has applied them: never edit an existing migration (Flyway checks each file's checksum and the API refuses to start on a mismatch); add the next `V<n>__name.sql`. Live tables include `recipes` (`description`, `notes`, `visibility`, `owner_id`), the step graph (`recipe_nodes.key`), step swaps (`node_ingredient_alts`, `node_tool_alts`), `recipe_photos`, `recipe_step_comments` (keyed by `recipe_id` + `step_key`), sub-recipes (`node_ingredients.recipe_id`, `recipes.yield_*`) and `recipe_links` (see recipes.md, Sub-recipes and links). SeaweedFS (`weed mini`, data dir `.devenv/state/seaweed`, volume port `8081`, S3 port `8333`, identity `cookbook` / `cookbook`) starts with devenv. The server profile starts after Postgres and SeaweedFS. Ready check is `GET :9333/cluster/status`.
 
 ## Conventions
 

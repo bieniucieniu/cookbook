@@ -100,6 +100,7 @@ export function StepView(props: {
                       alts={(item.alts ?? []).map((alt) =>
                         props.catalog.name("ingredient", alt.altIngredientId)
                       )}
+                      note={item.recipeId != null ? "make or buy" : undefined}
                       checked={isChecked(`ingredient:${at()}`)}
                       onChange={toggle(`ingredient:${at()}`)}
                     />

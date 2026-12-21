@@ -12,6 +12,7 @@ import { Toolbar } from "@/components/m3/toolbar";
 import { EmptyState } from "@/components/page-state";
 import { Recipes } from "@/generated/recipes/recipes";
 import { useCatalog } from "@/lib/catalog";
+import { useRecipeOptions } from "@/lib/recipe-options";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/draft-storage";
 import { draftToWrite, type RecipeDraft } from "@/lib/recipe-draft";
 import { createSubmit } from "@/lib/submit";
@@ -52,6 +53,7 @@ export default function RecipeEditor(props: {
 }) {
   const navigate = useNavigate();
   const catalog = useCatalog();
+  const recipes = useRecipeOptions(() => (props.recipeId ? Number(props.recipeId) : undefined));
   // Snapshots of the props this editor opened with: `initial` is the loaded recipe.
   const initial = untrack(() => props.initial);
   const recipeId = untrack(() => props.recipeId);
@@ -213,7 +215,7 @@ export default function RecipeEditor(props: {
               </Button>
               <Switch>
                 <Match when={selection() === "details"}>
-                  <DetailsEditor draft={draft} actions={actions} />
+                  <DetailsEditor draft={draft} actions={actions} recipes={recipes()} />
                 </Match>
                 <Match when={selection()}>
                   {(key) => (
@@ -225,6 +227,7 @@ export default function RecipeEditor(props: {
                           draft={draft}
                           actions={actions}
                           catalog={catalog}
+                          recipes={recipes()}
                           onSelect={select}
                         />
                       )}

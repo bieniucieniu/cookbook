@@ -14,4 +14,9 @@ export interface NodeIngredientWrite {
   unit?: string | null;
   optional: boolean;
   alts: IngredientSwapWrite[];
+  /**
+     * A recipe that makes this ingredient. The cook picks make or buy.
+     * @nullable
+     */
+  recipeId?: number | null;
 }

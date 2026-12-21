@@ -19,6 +19,8 @@ data class RecipeHead(
     val handsOnMaxSeconds: Int,
     val elapsedMinSeconds: Int,
     val elapsedMaxSeconds: Int,
+    val yieldQty: Double?,
+    val yieldUnit: String?,
 )
 
 @Introspected
@@ -91,6 +93,7 @@ data class NodeIngredientRow(
     val unit: String?,
     val optional: Boolean,
     val slug: String,
+    val recipeId: Long?,
 )
 
 @Introspected
@@ -129,6 +132,12 @@ data class IngredientFactRow(val recipeId: Long, val ingredientId: Long, val pre
 
 @Introspected
 data class ToolFactRow(val recipeId: Long, val toolId: Long, val presence: String)
+
+@Introspected
+data class LinkRow(val linkedRecipeId: Long, val note: String)
+
+@Introspected
+data class RecipeIdRow(val id: Long)
 
 @Introspected
 data class RecipeIngredientAltRow(val recipeId: Long, val ingredientId: Long, val altIngredientId: Long)
@@ -176,13 +185,69 @@ interface RecipeQueries : GenericRepository<RecipeHead, Long> {
 
     @Query(
         """
-        SELECT $SUMMARY_COLUMNS, r.description, r.notes
+        SELECT $SUMMARY_COLUMNS, r.description, r.notes,
+               CAST(r.yield_qty AS DOUBLE PRECISION) AS yield_qty, r.yield_unit
         FROM recipes r
         LEFT JOIN recipe_time t ON t.recipe_id = r.id
         WHERE r.id = :id
         """,
     )
     suspend fun recipeById(id: Long): RecipeHead?
+
+    /** The [ids] that [userId] may open (null = anonymous: public only). */
+    @Query(
+        """
+        SELECT r.id
+        FROM recipes r
+        WHERE r.id IN (:ids) AND $VISIBLE_TO_USER
+        ORDER BY r.id
+        """,
+    )
+    suspend fun selectReadableIds(ids: Collection<Long>, userId: Long?): List<RecipeIdRow>
+
+    /** [ids] and every recipe their ingredients are made with, at any depth. UNION stops on a loop. */
+    @Query(
+        """
+        WITH RECURSIVE reach(id) AS (
+          SELECT r.id FROM recipes r WHERE r.id IN (:ids)
+          UNION
+          SELECT ni.recipe_id
+          FROM reach
+          JOIN recipe_nodes n ON n.recipe_id = reach.id
+          JOIN node_ingredients ni ON ni.node_id = n.id
+          WHERE ni.recipe_id IS NOT NULL
+        )
+        SELECT id FROM reach
+        """,
+    )
+    suspend fun selectSubRecipeReach(ids: Collection<Long>): List<RecipeIdRow>
+
+    @Query(
+        """
+        SELECT linked_recipe_id, note
+        FROM recipe_links
+        WHERE recipe_id = :recipeId
+        ORDER BY ord, linked_recipe_id
+        """,
+    )
+    suspend fun selectLinks(recipeId: Long): List<LinkRow>
+
+    @Query("DELETE FROM recipe_links WHERE recipe_id = :recipeId")
+    suspend fun deleteLinks(recipeId: Long): Long
+
+    @Query(
+        """
+        INSERT INTO recipe_links (recipe_id, linked_recipe_id, ord, note)
+        VALUES (:recipeId, :linkedRecipeId, :ord, :note)
+        """,
+    )
+    suspend fun insertLink(recipeId: Long, linkedRecipeId: Long, ord: Int, note: String): Long
+
+    @Query("SELECT recipe_id, ingredient_id, presence FROM recipe_ingredient_facts WHERE recipe_id = :recipeId")
+    suspend fun selectIngredientFacts(recipeId: Long): List<IngredientFactRow>
+
+    @Query("SELECT recipe_id, tool_id, presence FROM recipe_tool_facts WHERE recipe_id = :recipeId")
+    suspend fun selectToolFacts(recipeId: Long): List<ToolFactRow>
 
     @Query("SELECT permission FROM recipe_grants WHERE recipe_id = :recipeId AND user_id = :userId")
     suspend fun grantForUser(recipeId: Long, userId: Long): PermissionRow?
@@ -246,7 +311,8 @@ interface RecipeQueries : GenericRepository<RecipeHead, Long> {
     // NUMERIC comes back as BigDecimal from r2dbc-postgresql; the casts hand the DTOs a Double.
     @Query(
         """
-        SELECT ni.id, ni.node_id, ni.ingredient_id, CAST(ni.qty AS DOUBLE PRECISION) AS qty, ni.unit, ni.optional, i.slug
+        SELECT ni.id, ni.node_id, ni.ingredient_id, CAST(ni.qty AS DOUBLE PRECISION) AS qty, ni.unit, ni.optional, i.slug,
+               ni.recipe_id
         FROM node_ingredients ni
         JOIN ingredients i ON i.id = ni.ingredient_id
         JOIN recipe_nodes n ON n.id = ni.node_id
@@ -418,8 +484,8 @@ interface RecipeQueries : GenericRepository<RecipeHead, Long> {
 
     @Query(
         """
-        INSERT INTO recipes (title, cooks, owner_id, visibility, description, notes)
-        VALUES (:title, :cooks, :ownerId, :visibility, :description, :notes)
+        INSERT INTO recipes (title, cooks, owner_id, visibility, description, notes, yield_qty, yield_unit)
+        VALUES (:title, :cooks, :ownerId, :visibility, :description, :notes, :yieldQty, :yieldUnit)
         RETURNING id
         """,
     )
@@ -430,6 +496,8 @@ interface RecipeQueries : GenericRepository<RecipeHead, Long> {
         visibility: String,
         description: String,
         notes: String,
+        yieldQty: Double?,
+        yieldUnit: String?,
     ): Long
 
     @Query(
@@ -440,6 +508,8 @@ interface RecipeQueries : GenericRepository<RecipeHead, Long> {
             visibility = :visibility,
             description = :description,
             notes = :notes,
+            yield_qty = :yieldQty,
+            yield_unit = :yieldUnit,
             owner_id = COALESCE(owner_id, :actorId)
         WHERE id = :id
         """,
@@ -451,6 +521,8 @@ interface RecipeQueries : GenericRepository<RecipeHead, Long> {
         visibility: String,
         description: String,
         notes: String,
+        yieldQty: Double?,
+        yieldUnit: String?,
         actorId: Long,
     ): Long
 
@@ -493,12 +565,19 @@ interface RecipeQueries : GenericRepository<RecipeHead, Long> {
 
     @Query(
         """
-        INSERT INTO node_ingredients (node_id, ingredient_id, qty, unit, optional)
-        VALUES (:nodeId, :ingredientId, :qty, :unit, :optional)
+        INSERT INTO node_ingredients (node_id, ingredient_id, qty, unit, optional, recipe_id)
+        VALUES (:nodeId, :ingredientId, :qty, :unit, :optional, :recipeId)
         RETURNING id
         """,
     )
-    suspend fun insertNodeIngredient(nodeId: Long, ingredientId: Long, qty: Double?, unit: String?, optional: Boolean): Long
+    suspend fun insertNodeIngredient(
+        nodeId: Long,
+        ingredientId: Long,
+        qty: Double?,
+        unit: String?,
+        optional: Boolean,
+        recipeId: Long?,
+    ): Long
 
     @Query(
         """

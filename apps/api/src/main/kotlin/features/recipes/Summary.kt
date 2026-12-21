@@ -56,6 +56,7 @@ fun summarize(
                 presence = ingredientFacts[id] ?: Presence.SomePaths,
                 stepKeys = uses.map { it.first }.distinct(),
                 alts = swaps.values.toList(),
+                recipeId = uses.firstNotNullOfOrNull { it.second.recipeId },
             )
         },
         tools = tools.map { (id, uses) ->
@@ -96,6 +97,10 @@ fun stepItemErrors(nodes: List<NodeWrite>): List<String> {
     }
     conflicts("ingredient", nodes.flatMap { node -> node.ingredients.map { node to it } }, { it.ingredientId }, { it.optional })
     conflicts("tool", nodes.flatMap { node -> node.tools.map { node to it } }, { it.toolId }, { it.optional })
+    val madeWith = nodes.flatMap { it.ingredients }.filter { it.recipeId != null }.groupBy { it.ingredientId }
+    for ((ingredientId, uses) in madeWith) {
+        if (uses.map { it.recipeId }.toSet().size > 1) errors += "ingredient $ingredientId is made with two different recipes"
+    }
     for (node in nodes) {
         for (use in node.ingredients) {
             val ids = use.alts.map { it.altIngredientId }

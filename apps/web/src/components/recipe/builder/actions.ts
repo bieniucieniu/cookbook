@@ -162,23 +162,53 @@ export function createDraftActions(draft: RecipeDraft, setDraft: StoreSetter<Rec
       const node = draft.nodes.find((item) => item.key === key);
       if (!node || node.ingredients.some((item) => item.ingredientId === ingredientId)) return;
       // A new use follows how the rest of the recipe uses it, so optional never mixes.
-      const optional = draft.nodes.some((other) =>
-        other.ingredients.some((item) => item.ingredientId === ingredientId && item.optional)
+      const uses = draft.nodes.flatMap((other) =>
+        other.ingredients.filter((item) => item.ingredientId === ingredientId)
       );
+      const optional = uses.some((item) => item.optional);
+      // The same goes for the recipe that makes it: one per ingredient.
+      const recipeId = uses.find((item) => item.recipeId != null)?.recipeId ?? null;
       updateNode(key, (target) => {
-        target.ingredients.push({ ingredientId, qty: null, unit: null, optional, alts: [] });
+        target.ingredients.push({
+          ingredientId,
+          qty: null,
+          unit: null,
+          optional,
+          alts: [],
+          recipeId,
+        });
       });
     },
-    /** `optional` applies to every step that uses the ingredient, so it never mixes. */
+    /**
+     * `optional` and `recipeId` apply to every step that uses the ingredient, so they never mix.
+     */
     patchIngredient(key: string, ingredientId: number, patch: Partial<NodeIngredientWrite>) {
-      const { optional, ...rest } = patch;
+      const { optional, recipeId, ...rest } = patch;
       setDraft((state) => {
         for (const node of state.nodes)
           for (const item of node.ingredients) {
             if (item.ingredientId !== ingredientId) continue;
             if (optional !== undefined) item.optional = optional;
+            if (recipeId !== undefined) item.recipeId = recipeId;
             if (node.key === key) Object.assign(item, rest);
           }
+      });
+    },
+    addLink(recipeId: number) {
+      if (draft.links.some((link) => link.recipeId === recipeId)) return;
+      setDraft((state) => {
+        state.links.push({ recipeId, note: "" });
+      });
+    },
+    setLinkNote(recipeId: number, note: string) {
+      setDraft((state) => {
+        const link = state.links.find((item) => item.recipeId === recipeId);
+        if (link) link.note = note;
+      });
+    },
+    removeLink(recipeId: number) {
+      setDraft((state) => {
+        state.links = state.links.filter((link) => link.recipeId !== recipeId);
       });
     },
     removeIngredient(key: string, ingredientId: number) {

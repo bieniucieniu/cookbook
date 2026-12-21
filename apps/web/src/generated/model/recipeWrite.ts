@@ -7,6 +7,7 @@
 import type { EdgeWrite } from './edgeWrite.ts';
 import type { NodeWrite } from './nodeWrite.ts';
 import type { PhotoRef } from './photoRef.ts';
+import type { RecipeLinkWrite } from './recipeLinkWrite.ts';
 import type { RecipeVisibility } from './recipeVisibility.ts';
 
 export interface RecipeWrite {
@@ -18,4 +19,16 @@ export interface RecipeWrite {
   nodes: NodeWrite[];
   edges: EdgeWrite[];
   photos: PhotoRef[];
+  /**
+     * How much one batch makes, so a parent using it as an ingredient can scale it.
+     * @nullable
+     */
+  yieldQty?: number | null;
+  /** @nullable */
+  yieldUnit?: string | null;
+  /**
+     * Must be sent (\`\[\]\` for none): a client that does not know links gets a 400 instead of wiping them.
+     * @nullable
+     */
+  links: RecipeLinkWrite[] | null;
 }

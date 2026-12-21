@@ -84,6 +84,24 @@ function RecipeShell(props: { id: string; children?: JSX.Element }) {
   // so revalidating the recipe (after any write) resets it only when the recipe's count changed.
   const recipeCooks = createMemo(() => detail().cooks);
   const [cooks, setCooks] = createSignal(() => recipeCooks());
+  // Make or buy, and the sides in the meal: per visit, kept while moving between list and cook.
+  const [make, setMake] = createSignal<ReadonlySet<number>>(new Set());
+  const [meal, setMeal] = createSignal<readonly number[]>([]);
+  const setMade = (ingredientId: number, made: boolean) =>
+    setMake((current) => {
+      const next = new Set(current);
+      if (made) next.add(ingredientId);
+      else next.delete(ingredientId);
+      return next;
+    });
+  const setInMeal = (recipeId: number, included: boolean) =>
+    setMeal((current) => {
+      const next = current.filter((id) => id !== recipeId);
+      if (!included) return next;
+      // Keep link order, so the summed list reads the same way the links do.
+      const order = detail().links.map((link) => link.recipeId);
+      return [...next, recipeId].sort((left, right) => order.indexOf(left) - order.indexOf(right));
+    });
   const [confirmDelete, setConfirmDelete] = createSignal(false);
   const [deleting, submit] = createSubmit();
 
@@ -114,6 +132,10 @@ function RecipeShell(props: { id: string; children?: JSX.Element }) {
         cooks,
         catalog,
         userId: () => user()?.id,
+        make,
+        setMade,
+        meal,
+        setInMeal,
       }}
     >
       {/* Shown in every view, so switching List / Cook keeps the recipe in place. */}

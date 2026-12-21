@@ -30,6 +30,7 @@ import { dynamic, type JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, Show, untrack } from "solid-js";
 import { IngredientEditor, RemoveButton, SpanEditor, ToolEditor } from "../editors";
 import { ItemPicker } from "../item-picker";
+import type { RecipeOption } from "@/lib/recipe-options";
 import { MarkdownEditor } from "../markdown";
 import { IconLabel, ItemChip, StepNumber, Stepper } from "../parts";
 import type { DraftActions } from "./actions";
@@ -43,6 +44,7 @@ export function StepEditor(props: {
   draft: RecipeDraft;
   actions: DraftActions;
   catalog: Catalog;
+  recipes: RecipeOption[];
   onSelect: (key: string) => void;
 }) {
   const node = createMemo(() => props.draft.nodes.find((item) => item.key === props.stepKey));
@@ -146,6 +148,7 @@ export function StepEditor(props: {
                     <IngredientEditor
                       name={props.catalog.name("ingredient", item.ingredientId)}
                       item={item}
+                      recipes={props.recipes}
                       onChange={(patch) =>
                         props.actions.patchIngredient(key(), item.ingredientId, patch)
                       }

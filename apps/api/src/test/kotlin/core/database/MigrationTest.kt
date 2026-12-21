@@ -19,7 +19,7 @@ class MigrationTest {
         connect(properties).use { connection ->
             connection.createStatement().executeQuery("SELECT version FROM flyway_schema_history ORDER BY installed_rank").use { rows ->
                 val versions = generateSequence { if (rows.next()) rows.getString(1) else null }.toList()
-                assertEquals(listOf("1"), versions)
+                assertEquals(listOf("1", "2"), versions)
             }
         }
     }

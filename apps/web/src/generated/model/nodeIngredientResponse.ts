@@ -15,4 +15,6 @@ export interface NodeIngredientResponse {
   unit?: string | null;
   optional: boolean;
   alts: IngredientSwapResponse[];
+  /** @nullable */
+  recipeId?: number | null;
 }

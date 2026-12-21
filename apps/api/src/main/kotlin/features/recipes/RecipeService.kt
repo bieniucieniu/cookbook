@@ -26,7 +26,9 @@ import com.bieniucieniu.cookbook.features.auth.nowSeconds
 import com.bieniucieniu.cookbook.features.recipes.domain.GrantWrite
 import com.bieniucieniu.cookbook.features.recipes.domain.RecipeDetail
 import com.bieniucieniu.cookbook.features.recipes.domain.RecipeGrant
+import com.bieniucieniu.cookbook.features.recipes.domain.RecipeLinkResponse
 import com.bieniucieniu.cookbook.features.recipes.domain.RecipeListItem
+import com.bieniucieniu.cookbook.features.recipes.domain.RelatedRecipe
 import com.bieniucieniu.cookbook.features.recipes.domain.RecipePermission
 import com.bieniucieniu.cookbook.features.recipes.domain.RecipeVisibility
 import com.bieniucieniu.cookbook.features.recipes.domain.RecipeWrite
@@ -56,6 +58,7 @@ import io.micronaut.http.HttpStatus
 import io.micronaut.context.annotation.Context
 import io.micronaut.context.annotation.Parallel
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
 @Context
@@ -136,31 +139,26 @@ class RecipeService(
 
         val photosAsync = async { recipes.photos(id).map { PhotoRef(it.id, it.alt) } }
         val commentsAsync = async { recipes.comments(id).map { it.toResponse() } }
-        val nodesAsync = async { recipes.nodes(id) }
-        val ingredientRowsAsync = async { recipes.nodeIngredients(id) }
-        val toolRowsAsync = async { recipes.nodeTools(id) }
-        val spanRowsAsync = async { recipes.spans(id) }
-        val edgeRowsAsync = async { recipes.edges(id) }
-        val ingredientAltsAsync = async { recipes.ingredientAlts(id) }
-        val toolAltsAsync = async { recipes.toolAlts(id) }
+        val linksAsync = async { recipes.links(id) }
+        val graphAsync = async { loadGraph(id) }
         val allergensAsync = async { allergensFor(query) }
         val photos = photosAsync.await()
         val comments = commentsAsync.await()
-        val nodes = nodesAsync.await()
-        val ingredientRows = ingredientRowsAsync.await()
-        val toolRows = toolRowsAsync.await()
-        val spanRows = spanRowsAsync.await()
-        val edgeRows = edgeRowsAsync.await()
-        val ingredientAlts = ingredientAltsAsync.await()
-        val toolAlts = toolAltsAsync.await()
-        if (nodes.isEmpty()) {
-            return@coroutineScope recipe.toDetail(photos, comments, summary = RecipeSummary(emptyList(), emptyList(), 0))
+        val links = linksAsync.await()
+        val graph = graphAsync.await()
+        val relatedAsync = async { related(actorId, id, graph.subRecipeIds, links.map { it.linkedRecipeId }) }
+        val linkResponses = links.map { RecipeLinkResponse(it.linkedRecipeId, it.note) }
+        if (graph.nodes.isEmpty()) {
+            return@coroutineScope recipe.toDetail(
+                photos,
+                comments,
+                summary = RecipeSummary(emptyList(), emptyList(), 0),
+                links = linkResponses,
+                related = relatedAsync.await(),
+            )
         }
-        val ingredientsByNode = ingredientRows.groupBy { it.nodeId }
-        val toolsByNode = toolRows.groupBy { it.nodeId }
-        val spansByNode = spanRows.groupBy { it.nodeId }
         val analysis = try {
-            analyze(storedGraph(recipe.cooks, nodes, edgeRows, spansByNode, ingredientsByNode, toolsByNode))
+            analyze(graph.input(recipe.cooks))
         } catch (failure: GraphFailure) {
             throw ApiException(HttpStatus.BAD_REQUEST, failure.errors)
         }
@@ -168,57 +166,13 @@ class RecipeService(
             id = recipe.id,
             ingredientFacts = analysis.ingredientFacts,
             toolFacts = analysis.toolFacts,
-            ingredientAlts = ingredientAlts.map { SearchAlt(it.ingredientId, it.altIngredientId) },
-            toolAlts = toolAlts.map { SearchToolAlt(it.toolId, it.altToolId) },
+            ingredientAlts = graph.ingredientAlts.map { SearchAlt(it.ingredientId, it.altIngredientId) },
+            toolAlts = graph.toolAlts.map { SearchToolAlt(it.toolId, it.altToolId) },
             allergensByIngredient = allergensAsync.await(),
         )
         val avoid = avoidNodes(analysis.alternatives, searchRecipe, query).map { it.toLong() }.sorted()
-        val ingredientSwaps = ingredientAlts.groupBy { it.nodeId to it.ingredientId }
-        val toolSwaps = toolAlts.groupBy { it.nodeId to it.toolId }
-        val nodeResponses = nodes.map { node ->
-            val ingredients = ingredientsByNode[node.id].orEmpty()
-            val tools = toolsByNode[node.id].orEmpty()
-            NodeResponse(
-                id = node.id,
-                key = node.key,
-                title = node.title,
-                body = node.body,
-                branchMode = gate(node.branchMode),
-                joinMode = gate(node.joinMode),
-                repeatMin = node.repeatMin,
-                repeatMax = node.repeatMax,
-                ord = node.ord,
-                spans = spansByNode[node.id].orEmpty().map {
-                    SpanResponse(ord = it.ord, kind = spanKind(it.kind), seconds = it.seconds)
-                },
-                ingredients = ingredients.map { row ->
-                    NodeIngredientResponse(
-                        row.ingredientId,
-                        row.slug,
-                        row.qty,
-                        row.unit,
-                        row.optional,
-                        ingredientSwaps[node.id to row.ingredientId].orEmpty().map {
-                            IngredientSwapResponse(it.altIngredientId, it.slug, it.ratio, it.note)
-                        },
-                    )
-                },
-                ingredientMap = ingredients.associate { row ->
-                    row.slug to IngredientUse(row.ingredientId, row.qty, row.unit, row.optional)
-                },
-                tools = tools.map { row ->
-                    NodeToolResponse(
-                        row.toolId,
-                        row.slug,
-                        row.optional,
-                        toolHold(row.hold),
-                        toolSwaps[node.id to row.toolId].orEmpty().map {
-                            ToolSwapResponse(it.altToolId, it.slug, it.note)
-                        },
-                    )
-                },
-            )
-        }
+        val nodeResponses = graph.responses()
+        val edgeRows = graph.edges
         // The same facts the write stored: both come from analyzing this graph.
         recipe.toDetail(
             photos = photos,
@@ -232,7 +186,79 @@ class RecipeService(
                 ParallelPair(left.toLong(), right.toLong())
             }.sortedWith(compareBy({ it.nodeId }, { it.otherNodeId })),
             avoidNodeIds = avoid,
+            links = linkResponses,
+            related = relatedAsync.await(),
         )
+    }
+
+    /** Every graph read of one recipe, in parallel. */
+    private suspend fun loadGraph(id: Long): LoadedGraph = coroutineScope {
+        val nodes = async { recipes.nodes(id) }
+        val ingredients = async { recipes.nodeIngredients(id) }
+        val tools = async { recipes.nodeTools(id) }
+        val spans = async { recipes.spans(id) }
+        val edges = async { recipes.edges(id) }
+        val ingredientAlts = async { recipes.ingredientAlts(id) }
+        val toolAlts = async { recipes.toolAlts(id) }
+        LoadedGraph(
+            nodes.await(),
+            edges.await(),
+            spans.await(),
+            ingredients.await(),
+            tools.await(),
+            ingredientAlts.await(),
+            toolAlts.await(),
+        )
+    }
+
+    /**
+     * The recipes [rootId] reaches that [actorId] may open, one level at a time: sub-recipes at any depth,
+     * linked recipes one hop (with their sub-recipes). Each comes with its own summary; the client sums them.
+     */
+    private suspend fun related(
+        actorId: Long?,
+        rootId: Long,
+        subRecipeIds: Set<Long>,
+        linkIds: List<Long>,
+    ): List<RelatedRecipe> = coroutineScope {
+        val seen = mutableSetOf(rootId)
+        val found = mutableListOf<RelatedRecipe>()
+        var level = (subRecipeIds + linkIds).filterTo(linkedSetOf()) { it !in seen }
+        while (level.isNotEmpty() && found.size < MAX_RELATED) {
+            seen += level
+            val readable = recipes.readableIds(level, actorId)
+            val loaded = level.filter { it in readable }.map { id -> async { relatedRecipe(id) } }.awaitAll().filterNotNull()
+            found += loaded.map { it.first }
+            level = loaded.flatMap { it.second }.filterTo(linkedSetOf()) { it !in seen }
+        }
+        found.take(MAX_RELATED)
+    }
+
+    /** One related recipe with its summary (presence from the stored facts), and the recipes its ingredients are made with. */
+    private suspend fun relatedRecipe(id: Long): Pair<RelatedRecipe, Set<Long>>? = coroutineScope {
+        val headAsync = async { recipes.recipe(id) }
+        val graphAsync = async { loadGraph(id) }
+        val ingredientFactsAsync = async { recipes.ingredientFacts(id) }
+        val toolFactsAsync = async { recipes.toolFacts(id) }
+        val head = headAsync.await() ?: return@coroutineScope null
+        val graph = graphAsync.await()
+        val summary = summarize(
+            graph.responses(),
+            ingredientFactsAsync.await().associate { it.ingredientId to presence(it.presence) },
+            toolFactsAsync.await().associate { it.toolId to presence(it.presence) },
+        )
+        RelatedRecipe(
+            id = head.id,
+            title = head.title,
+            cooks = head.cooks,
+            yieldQty = head.yieldQty,
+            yieldUnit = head.yieldUnit,
+            handsOnMinSeconds = head.handsOnMinSeconds,
+            handsOnMaxSeconds = head.handsOnMaxSeconds,
+            elapsedMinSeconds = head.elapsedMinSeconds,
+            elapsedMaxSeconds = head.elapsedMaxSeconds,
+            summary = summary,
+        ) to graph.subRecipeIds
     }
 
     /** The allergen map only matters when the query excludes something, so skip the table read otherwise. */
@@ -241,7 +267,7 @@ class RecipeService(
         else catalog.allergensByIngredient().mapValues { (_, ids) -> ids.toSet() }
 
     suspend fun create(actor: Actor, write: RecipeWrite, ownerId: Long? = actor.userId): RecipeDetail {
-        val analysis = prepare(write)
+        val analysis = prepare(write, actor.userId, selfId = null)
         val saved = recipes.insert(write, analysis, ownerId, actor.userId)
         deleteObjects(saved.removedPhotoKeys)
         return get(actor.userId, saved.id, SearchQuery())
@@ -252,7 +278,7 @@ class RecipeService(
         if (visibility(current.visibility) != write.visibility) {
             require(actor.userId, current, RecipeAction.ChangeVisibility)
         }
-        val analysis = prepare(write)
+        val analysis = prepare(write, actor.userId, selfId = id)
         val removed = recipes.replace(id, write, analysis, actor.userId)
         deleteObjects(removed)
         return get(actor.userId, id, SearchQuery())
@@ -321,8 +347,15 @@ class RecipeService(
         recipes.denial(actorId, recipe, action)?.let { throw denied(it) }
     }
 
-    private suspend fun prepare(write: RecipeWrite): Analysis {
+    private suspend fun prepare(write: RecipeWrite, actorId: Long, selfId: Long?): Analysis {
         val errors = mutableListOf<String>()
+        if (write.yieldQty != null && write.yieldQty <= 0.0) errors += "yieldQty must be > 0"
+        val subRecipeIds = write.nodes.flatMap { node -> node.ingredients.mapNotNull { it.recipeId } }.toSet()
+        if (write.links == null) errors += "links is required (send [] for none)"
+        val linkIds = write.links.orEmpty().map { it.recipeId }
+        if (linkIds.size != linkIds.toSet().size) errors += "a recipe is linked twice"
+        if (selfId != null && selfId in linkIds) errors += "a recipe cannot link to itself"
+        if (selfId != null && selfId in subRecipeIds) errors += "a recipe cannot be made with itself"
         if (write.title.isBlank()) errors += "title must not be blank"
         // Blank and duplicate step keys are reported by analyze().
         if (write.nodes.any { it.title.isBlank() }) errors += "step title must not be blank"
@@ -345,6 +378,12 @@ class RecipeService(
         }.toSet()
         unknownIds("ingredient", ingredientIds, catalog::ingredientIds)
         unknownIds("tool", toolIds, catalog::toolIds)
+        val referenced = subRecipeIds + linkIds
+        val unknown = (referenced - recipes.readableIds(referenced, actorId)).sorted()
+        if (unknown.isNotEmpty()) throw ApiException(HttpStatus.BAD_REQUEST, unknown.map { "unknown recipe $it" })
+        if (selfId != null && selfId in recipes.subRecipeReach(subRecipeIds)) {
+            throw ApiException(HttpStatus.BAD_REQUEST, listOf("sub-recipes must not loop back to this recipe"))
+        }
         return analysis
     }
 
@@ -372,6 +411,8 @@ private fun RecipeHead.toDetail(
     toolFacts: List<ToolFactResponse> = emptyList(),
     parallelPairs: List<ParallelPair> = emptyList(),
     avoidNodeIds: List<Long> = emptyList(),
+    links: List<RecipeLinkResponse>,
+    related: List<RelatedRecipe>,
 ) = RecipeDetail(
     id = id,
     title = title,
@@ -393,6 +434,10 @@ private fun RecipeHead.toDetail(
     avoidNodeIds = avoidNodeIds,
     photos = photos,
     comments = comments,
+    yieldQty = yieldQty,
+    yieldUnit = yieldUnit,
+    links = links,
+    related = related,
 )
 
 private fun RecipeWrite.toGraph() = InputGraph(
@@ -412,29 +457,92 @@ private fun RecipeWrite.toGraph() = InputGraph(
     edges = edges.map { InputEdge(it.from, it.to) },
 )
 
-private fun storedGraph(
-    cooks: Int,
-    nodes: List<NodeRow>,
-    edges: List<EdgeRow>,
-    spans: Map<Long, List<SpanRow>>,
-    ingredients: Map<Long, List<NodeIngredientRow>>,
-    tools: Map<Long, List<NodeToolRow>>,
-) = InputGraph(
-    cooks = cooks,
-    nodes = nodes.map { node ->
-        InputNode(
-            key = node.id.toString(),
-            branch = gate(node.branchMode),
-            join = gate(node.joinMode),
-            repeatMin = node.repeatMin,
-            repeatMax = node.repeatMax,
-            spans = spans[node.id].orEmpty().map { InputSpan(it.ord, spanKind(it.kind), it.seconds) },
-            ingredients = ingredients[node.id].orEmpty().map { InputIngredient(it.ingredientId, it.optional) },
-            tools = tools[node.id].orEmpty().map { InputTool(it.toolId, it.optional, toolHold(it.hold)) },
-        )
-    },
-    edges = edges.map { InputEdge(it.fromNodeId.toString(), it.toNodeId.toString()) },
-)
+/** Linked and sub-recipes a detail lists at most. */
+private const val MAX_RELATED = 32
+
+/** The stored rows of one recipe's graph. */
+private class LoadedGraph(
+    val nodes: List<NodeRow>,
+    val edges: List<EdgeRow>,
+    spans: List<SpanRow>,
+    ingredients: List<NodeIngredientRow>,
+    tools: List<NodeToolRow>,
+    val ingredientAlts: List<NodeIngredientAltRow>,
+    val toolAlts: List<NodeToolAltRow>,
+) {
+    private val spansByNode = spans.groupBy { it.nodeId }
+    private val ingredientsByNode = ingredients.groupBy { it.nodeId }
+    private val toolsByNode = tools.groupBy { it.nodeId }
+
+    val subRecipeIds: Set<Long> = ingredients.mapNotNullTo(linkedSetOf()) { it.recipeId }
+
+    fun input(cooks: Int) = InputGraph(
+        cooks = cooks,
+        nodes = nodes.map { node ->
+            InputNode(
+                key = node.id.toString(),
+                branch = gate(node.branchMode),
+                join = gate(node.joinMode),
+                repeatMin = node.repeatMin,
+                repeatMax = node.repeatMax,
+                spans = spansByNode[node.id].orEmpty().map { InputSpan(it.ord, spanKind(it.kind), it.seconds) },
+                ingredients = ingredientsByNode[node.id].orEmpty().map { InputIngredient(it.ingredientId, it.optional) },
+                tools = toolsByNode[node.id].orEmpty().map { InputTool(it.toolId, it.optional, toolHold(it.hold)) },
+            )
+        },
+        edges = edges.map { InputEdge(it.fromNodeId.toString(), it.toNodeId.toString()) },
+    )
+
+    fun responses(): List<NodeResponse> {
+        val ingredientSwaps = ingredientAlts.groupBy { it.nodeId to it.ingredientId }
+        val toolSwaps = toolAlts.groupBy { it.nodeId to it.toolId }
+        return nodes.map { node ->
+            val ingredients = ingredientsByNode[node.id].orEmpty()
+            val tools = toolsByNode[node.id].orEmpty()
+            NodeResponse(
+                id = node.id,
+                key = node.key,
+                title = node.title,
+                body = node.body,
+                branchMode = gate(node.branchMode),
+                joinMode = gate(node.joinMode),
+                repeatMin = node.repeatMin,
+                repeatMax = node.repeatMax,
+                ord = node.ord,
+                spans = spansByNode[node.id].orEmpty().map {
+                    SpanResponse(ord = it.ord, kind = spanKind(it.kind), seconds = it.seconds)
+                },
+                ingredients = ingredients.map { row ->
+                    NodeIngredientResponse(
+                        row.ingredientId,
+                        row.slug,
+                        row.qty,
+                        row.unit,
+                        row.optional,
+                        ingredientSwaps[node.id to row.ingredientId].orEmpty().map {
+                            IngredientSwapResponse(it.altIngredientId, it.slug, it.ratio, it.note)
+                        },
+                        row.recipeId,
+                    )
+                },
+                ingredientMap = ingredients.associate { row ->
+                    row.slug to IngredientUse(row.ingredientId, row.qty, row.unit, row.optional)
+                },
+                tools = tools.map { row ->
+                    NodeToolResponse(
+                        row.toolId,
+                        row.slug,
+                        row.optional,
+                        toolHold(row.hold),
+                        toolSwaps[node.id to row.toolId].orEmpty().map {
+                            ToolSwapResponse(it.altToolId, it.slug, it.note)
+                        },
+                    )
+                },
+            )
+        }
+    }
+}
 
 internal fun visibility(value: String): RecipeVisibility = fromDb(value, RecipeVisibility.Public)
 

@@ -10,8 +10,10 @@ import type { IngredientFactResponse } from './ingredientFactResponse.ts';
 import type { NodeResponse } from './nodeResponse.ts';
 import type { ParallelPair } from './parallelPair.ts';
 import type { PhotoRef } from './photoRef.ts';
+import type { RecipeLinkResponse } from './recipeLinkResponse.ts';
 import type { RecipeSummary } from './recipeSummary.ts';
 import type { RecipeVisibility } from './recipeVisibility.ts';
+import type { RelatedRecipe } from './relatedRecipe.ts';
 import type { ToolFactResponse } from './toolFactResponse.ts';
 
 export interface RecipeDetail {
@@ -36,4 +38,10 @@ export interface RecipeDetail {
   avoidNodeIds: number[];
   photos: PhotoRef[];
   comments: CommentResponse[];
+  /** @nullable */
+  yieldQty?: number | null;
+  /** @nullable */
+  yieldUnit?: string | null;
+  links: RecipeLinkResponse[];
+  related: RelatedRecipe[];
 }

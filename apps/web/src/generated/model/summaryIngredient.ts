@@ -16,4 +16,9 @@ export interface SummaryIngredient {
   presence: Presence;
   stepKeys: string[];
   alts: SummaryIngredientSwap[];
+  /**
+     * A recipe that makes it (the first step use that names one).
+     * @nullable
+     */
+  recipeId?: number | null;
 }

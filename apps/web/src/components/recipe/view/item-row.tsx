@@ -25,6 +25,8 @@ export function ItemRow(props: {
   optional?: boolean;
   /** Swap names, shown as "or …". */
   alts?: string[];
+  /** Extra supporting text, such as which recipes need it. */
+  note?: string;
   /** Leading icon for a display-only row. */
   icon?: TablerIcon;
   checked?: boolean;
@@ -36,6 +38,7 @@ export function ItemRow(props: {
     [
       props.optional ? "optional" : "",
       props.alts && props.alts.length > 0 ? `or ${props.alts.join(", ")}` : "",
+      props.note ?? "",
     ]
       .filter(Boolean)
       .join(" · ");

@@ -244,6 +244,9 @@ function ItemList(props: {
                   <span class="font-semibold tabular-nums">{amountText(line)}</span>
                 </Show>
                 <span class="font-medium">{props.catalog.name(line.kind, line.id)}</span>
+                <Show when={line.recipeId != null}>
+                  <span class="typescale-body-small text-on-surface-variant">make or buy</span>
+                </Show>
                 <Show when={line.optional && !line.conflict}>
                   <span class="typescale-body-small text-on-surface-variant">optional</span>
                 </Show>

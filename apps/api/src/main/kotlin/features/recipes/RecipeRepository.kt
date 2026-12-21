@@ -62,6 +62,20 @@ open class RecipeRepository(private val queries: RecipeQueries) {
 
     suspend fun visibleToolAlts(userId: Long?): List<RecipeToolAltRow> = queries.selectVisibleNodeToolAlts(userId)
 
+    suspend fun links(recipeId: Long): List<LinkRow> = queries.selectLinks(recipeId)
+
+    suspend fun ingredientFacts(recipeId: Long): List<IngredientFactRow> = queries.selectIngredientFacts(recipeId)
+
+    suspend fun toolFacts(recipeId: Long): List<ToolFactRow> = queries.selectToolFacts(recipeId)
+
+    /** The [ids] that [userId] may open. */
+    suspend fun readableIds(ids: Collection<Long>, userId: Long?): Set<Long> =
+        if (ids.isEmpty()) emptySet() else queries.selectReadableIds(ids, userId).map { it.id }.toSet()
+
+    /** [ids] plus every recipe their ingredients are made with, at any depth. */
+    suspend fun subRecipeReach(ids: Collection<Long>): Set<Long> =
+        if (ids.isEmpty()) emptySet() else queries.selectSubRecipeReach(ids).map { it.id }.toSet()
+
     suspend fun photos(recipeId: Long): List<PhotoRow> = queries.selectPhotosForRecipe(recipeId)
 
     suspend fun photo(id: Long): PhotoRow? = queries.photoById(id)
@@ -100,6 +114,8 @@ open class RecipeRepository(private val queries: RecipeQueries) {
             visibility = write.visibility.db,
             description = write.description,
             notes = write.notes,
+            yieldQty = write.yieldQty,
+            yieldUnit = write.yieldUnit?.trim()?.ifEmpty { null },
         )
         writeGraph(id, write, analysis)
         val removed = attachPhotos(id, actorId, write.photos)
@@ -116,6 +132,8 @@ open class RecipeRepository(private val queries: RecipeQueries) {
             visibility = write.visibility.db,
             description = write.description,
             notes = write.notes,
+            yieldQty = write.yieldQty,
+            yieldUnit = write.yieldUnit?.trim()?.ifEmpty { null },
             actorId = actorId,
         )
         if (updated == 0L) throw notFound("recipe")
@@ -152,6 +170,7 @@ open class RecipeRepository(private val queries: RecipeQueries) {
                     qty = ingredient.qty,
                     unit = ingredient.unit,
                     optional = ingredient.optional,
+                    recipeId = ingredient.recipeId,
                 )
                 for (alt in ingredient.alts) {
                     queries.insertNodeIngredientAlt(useId, alt.altIngredientId, alt.ratio, alt.note)
@@ -166,6 +185,10 @@ open class RecipeRepository(private val queries: RecipeQueries) {
         }
         for (edge in write.edges) {
             queries.insertEdge(recipeId, ids.getValue(edge.from), ids.getValue(edge.to), edge.label)
+        }
+        queries.deleteLinks(recipeId)
+        for ((ord, link) in write.links.orEmpty().withIndex()) {
+            queries.insertLink(recipeId, link.recipeId, ord, link.note)
         }
         for ((ingredientId, presence) in analysis.ingredientFacts) {
             queries.insertIngredientFact(recipeId, ingredientId, presence.db)

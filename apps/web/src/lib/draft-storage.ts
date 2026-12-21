@@ -14,7 +14,13 @@ export function loadDraft(recipeId: string | undefined): RecipeDraft | undefined
     if (!parsed || typeof parsed !== "object") return undefined;
     if (!("version" in parsed) || parsed.version !== version) return undefined;
     if (!("draft" in parsed)) return undefined;
-    return parsed.draft as RecipeDraft;
+    // Drafts saved before yield and links existed get the empty values.
+    return {
+      yieldQty: null,
+      yieldUnit: null,
+      links: [],
+      ...(parsed.draft as Partial<RecipeDraft>),
+    } as RecipeDraft;
   } catch {
     return undefined;
   }

@@ -2,6 +2,7 @@ package com.bieniucieniu.cookbook.features.recipes.domain
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import io.micronaut.serde.annotation.Serdeable
+import io.swagger.v3.oas.annotations.media.Schema
 
 /** An enum stored as a text column. */
 interface DbEnum {
@@ -61,6 +62,8 @@ data class NodeIngredientWrite(
     val unit: String? = null,
     val optional: Boolean = false,
     val alts: List<IngredientSwapWrite> = emptyList(),
+    /** A recipe that makes this ingredient. The cook picks make or buy. */
+    val recipeId: Long? = null,
 )
 
 @Serdeable
@@ -123,6 +126,10 @@ data class CommentResponse(
     val createdAt: Long,
 )
 
+/** A recipe that goes well with this one. */
+@Serdeable
+data class RecipeLinkWrite(val recipeId: Long, val note: String = "")
+
 @Serdeable
 data class RecipeWrite(
     val title: String,
@@ -133,6 +140,12 @@ data class RecipeWrite(
     val nodes: List<NodeWrite>,
     val edges: List<EdgeWrite> = emptyList(),
     val photos: List<PhotoRef> = emptyList(),
+    /** How much one batch makes, so a parent using it as an ingredient can scale it. */
+    val yieldQty: Double?,
+    val yieldUnit: String?,
+    /** Must be sent (`[]` for none): a client that does not know links gets a 400 instead of wiping them. */
+    @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+    val links: List<RecipeLinkWrite>?,
 )
 
 @Serdeable
@@ -179,6 +192,7 @@ data class NodeIngredientResponse(
     val unit: String? = null,
     val optional: Boolean = false,
     val alts: List<IngredientSwapResponse> = emptyList(),
+    val recipeId: Long? = null,
 )
 
 @Serdeable
@@ -243,6 +257,8 @@ data class SummaryIngredient(
     val presence: Presence,
     val stepKeys: List<String>,
     val alts: List<SummaryIngredientSwap>,
+    /** A recipe that makes it (the first step use that names one). */
+    val recipeId: Long? = null,
 )
 
 @Serdeable
@@ -288,6 +304,27 @@ data class RecipeListItem(
 )
 
 @Serdeable
+data class RecipeLinkResponse(val recipeId: Long, val note: String)
+
+/**
+ * A recipe this one reaches: the sub-recipe of an ingredient (at any depth) or a linked recipe (and its
+ * sub-recipes). Only recipes the reader may open. The client sums the summaries it picks.
+ */
+@Serdeable
+data class RelatedRecipe(
+    val id: Long,
+    val title: String,
+    val cooks: Int,
+    val yieldQty: Double?,
+    val yieldUnit: String?,
+    val handsOnMinSeconds: Int,
+    val handsOnMaxSeconds: Int,
+    val elapsedMinSeconds: Int,
+    val elapsedMaxSeconds: Int,
+    val summary: RecipeSummary,
+)
+
+@Serdeable
 data class RecipeDetail(
     val id: Long,
     val title: String,
@@ -309,4 +346,8 @@ data class RecipeDetail(
     val avoidNodeIds: List<Long> = emptyList(),
     val photos: List<PhotoRef> = emptyList(),
     val comments: List<CommentResponse> = emptyList(),
+    val yieldQty: Double?,
+    val yieldUnit: String?,
+    val links: List<RecipeLinkResponse>,
+    val related: List<RelatedRecipe>,
 )

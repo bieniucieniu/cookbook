@@ -12,6 +12,12 @@ export type RecipeView = {
   cooks: Accessor<number>;
   catalog: Catalog;
   userId: Accessor<number | undefined>;
+  /** Ingredients to make with their recipe instead of buying. For this visit only; none = buy all. */
+  make: Accessor<ReadonlySet<number>>;
+  setMade: (ingredientId: number, made: boolean) => void;
+  /** Linked recipes added to the meal, in link order. For this visit only. */
+  meal: Accessor<readonly number[]>;
+  setInMeal: (recipeId: number, included: boolean) => void;
 };
 
 /** Provided by the recipe layout route. Without it, `useContext` throws ContextNotFoundError. */

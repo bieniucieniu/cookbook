@@ -93,6 +93,37 @@ Step 1 changes whether a recipe survives a hard filter. A dictionary alt does no
 
 The web editor computes the same lists from the live draft (`apps/web/src/lib/recipe-summary.ts`).
 
+## Sub-recipes and links
+
+A recipe can be an ingredient of another (curry paste in a Thai curry). It can also go well with other recipes (naan with tikka masala).
+
+| Column / table                    | Holds                                                          |
+| --------------------------------- | -------------------------------------------------------------- |
+| `recipes.yield_qty`, `yield_unit` | what one batch makes (`200 g`). Optional, `yield_qty > 0`      |
+| `node_ingredients.recipe_id`      | a recipe that makes this ingredient. `on delete set null`      |
+| `recipe_links`                    | `recipe_id` → `linked_recipe_id`, `ord`, `note`. Not to itself |
+
+Save rules:
+
+- `links` must be sent on every write (`[]` for none). A client that leaves it out gets a 400 instead of wiping the links.
+- Every referenced recipe exists and the writer can open it (`unknown recipe N`).
+- A recipe is not made with itself, does not link itself, and lists a link once.
+- Sub-recipes never loop back (`sub-recipes must not loop back to this recipe`, a recursive walk over `node_ingredients.recipe_id`).
+- One ingredient names one recipe across its steps, like `optional`.
+
+The parent still treats the sub-product as a plain ingredient: its search facts, allergens, and time do not look inside the sub-recipe.
+
+Read: `RecipeDetail.links` and `RecipeDetail.related`. `related` holds every recipe the reader can open that this one reaches: sub-recipes at any depth, linked recipes one hop (plus their sub-recipes). Each has its title, cooks, yield, times, and its own `summary` (presence from the stored facts). The server does not merge them.
+
+The client sums (`apps/web/src/lib/recipe-compose.ts`, `composeList`):
+
+1. The recipe's own lines, scaled to the cooks picked.
+2. A sub-product set to **Make** is replaced by its recipe's lines × (amount used ÷ yield). With no yield, or a different unit, it counts one batch and marks the lines as a guess. Its own sub-products follow the same choices.
+3. A linked recipe set to **Add to meal** adds its lines × (cooks ÷ its cooks).
+4. Lines add up per ingredient and unit; each keeps which recipes need it. Tools are a union.
+
+Make / Buy (default Buy) and the meal are per visit.
+
 ## Search facts
 
 Rebuilt on save.

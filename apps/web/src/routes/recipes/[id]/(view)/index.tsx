@@ -11,6 +11,25 @@ export default function RecipeListPage() {
       draft={view.draft()}
       cooks={view.cooks()}
       catalog={view.catalog}
+      meal={{
+        get rootId() {
+          return view.detail().id;
+        },
+        get related() {
+          return view.detail().related;
+        },
+        get links() {
+          return view.detail().links;
+        },
+        get make() {
+          return view.make();
+        },
+        setMade: view.setMade,
+        get meal() {
+          return view.meal();
+        },
+        setInMeal: view.setInMeal,
+      }}
       stepAction={(node) => (
         <a
           href={paths.recipes(view.recipeId())(node.key)}

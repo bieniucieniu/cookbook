@@ -10,7 +10,9 @@ import {
   TextFieldLabel,
 } from "@/components/m3/text-field";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/popover";
+import { SelectField } from "@/components/select-field";
 import type { NodeIngredientWrite, NodeToolWrite, SpanWrite } from "@/generated/model";
+import type { RecipeOption } from "@/lib/recipe-options";
 import {
   durationPresets,
   formatDuration,
@@ -85,6 +87,8 @@ function OptionalSwitch(props: { checked: boolean; onChange: (value: boolean) =>
 export function IngredientEditor(props: {
   name: string;
   item: NodeIngredientWrite;
+  /** Recipes that could make it. */
+  recipes: RecipeOption[];
   onChange: (patch: Partial<NodeIngredientWrite>) => void;
   onRemove: () => void;
 }) {
@@ -114,6 +118,20 @@ export function IngredientEditor(props: {
           checked={props.item.optional ?? false}
           onChange={(optional) => props.onChange({ optional })}
         />
+        <SelectField
+          label="Can be made with"
+          containerClass="mt-2"
+          value={props.item.recipeId == null ? "" : String(props.item.recipeId)}
+          onChange={(event) => {
+            const value = event.currentTarget.value;
+            props.onChange({ recipeId: value === "" ? null : Number(value) });
+          }}
+        >
+          <option value="">Nothing: always bought</option>
+          <For each={props.recipes}>
+            {(recipe) => <option value={String(recipe.id)}>{recipe.title}</option>}
+          </For>
+        </SelectField>
         <RemoveButton onClick={props.onRemove} />
       </PopoverContent>
     </Popover>
