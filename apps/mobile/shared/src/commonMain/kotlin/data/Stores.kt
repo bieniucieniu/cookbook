@@ -10,6 +10,8 @@ import com.bieniucieniu.cookbook.api.client.models.RecipeDetail
 import com.bieniucieniu.cookbook.api.client.models.RecipeListItem
 import com.bieniucieniu.cookbook.api.client.models.Tool
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.scan
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -20,7 +22,6 @@ import org.mobilenativefoundation.store.store5.Store
 import org.mobilenativefoundation.store.store5.StoreBuilder
 import org.mobilenativefoundation.store.store5.StoreReadRequest
 import org.mobilenativefoundation.store.store5.StoreReadResponse
-import org.mobilenativefoundation.store.store5.Validator
 import org.mobilenativefoundation.store.store5.impl.extensions.fresh
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -99,7 +100,14 @@ class Stores(private val api: CookbookApi, private val cache: Cache) {
             delete = { key -> cache.remove(kind, keyOf(key)) },
             deleteAll = { cache.clearKind(kind) },
         ),
-    ).validator(Validator.by { cached -> nowMillis() - cached.fetchedAt < maxAge.inWholeMilliseconds }).build()
+    ).build().also { maxAges[it] = maxAge }
+
+    /**
+     * How old a cached row may get before a read refreshes it. Not a Store5 `Validator`: that hides
+     * a stale row until the network answers (a spinner, and nothing offline). Here the row shows at
+     * once and [stream] refreshes it in the background.
+     */
+    private val maxAges = mutableMapOf<Store<*, *>, Duration>()
 
     val recipes: Store<Unit, Cached<List<RecipeListItem>>> =
         store("recipes", ListSerializer(RecipeListItem.serializer()), 5.minutes, { "all" }) {
@@ -128,9 +136,24 @@ class Stores(private val api: CookbookApi, private val cache: Cache) {
             if (response.status == 401) Account(null) else Account(response.bodyOrThrow())
         }
 
-    /** Stream with cache first, refreshing when stale or when [refresh] is set. */
+    /**
+     * Cache first: a cached row shows at once, whatever its age. A missing row (or [refresh]) fetches
+     * now; a row older than the store's max age refreshes in the background and the screen updates
+     * when it lands. Offline, the cached row stays.
+     */
     fun <K : Any, T> stream(store: Store<K, Cached<T>>, key: K, refresh: Boolean = false): Flow<Resource<T>> =
-        store.stream(StoreReadRequest.cached(key, refresh = refresh)).asResource()
+        channelFlow {
+            val maxAge = maxAges[store]
+            var checked = refresh
+            store.stream(StoreReadRequest.cached(key, refresh = refresh)).collect { response ->
+                send(response)
+                if (!checked && response is StoreReadResponse.Data) {
+                    checked = true
+                    val stale = maxAge != null && nowMillis() - response.value.fetchedAt >= maxAge.inWholeMilliseconds
+                    if (stale) launch { refresh(store, key) }
+                }
+            }
+        }.asResource()
 
     /** After a write: refetch what the write changed, like the web's revalidate-everything. */
     suspend fun <K : Any, T> refresh(store: Store<K, Cached<T>>, key: K) {

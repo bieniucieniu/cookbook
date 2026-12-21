@@ -2181,6 +2181,11 @@
             "items": {
               "$ref": "#/components/schemas/IngredientSwapResponse"
             }
+          },
+          "recipeId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
           }
         }
       },
@@ -2213,6 +2218,12 @@
             "items": {
               "$ref": "#/components/schemas/IngredientSwapWrite"
             }
+          },
+          "recipeId": {
+            "type": "integer",
+            "description": "A recipe that makes this ingredient. The cook picks make or buy.",
+            "format": "int64",
+            "nullable": true
           }
         }
       },
@@ -2496,10 +2507,12 @@
           "handsOnMinSeconds",
           "id",
           "ingredientFacts",
+          "links",
           "nodes",
           "notes",
           "parallelPairs",
           "photos",
+          "related",
           "summary",
           "title",
           "toolFacts",
@@ -2599,6 +2612,27 @@
             "items": {
               "$ref": "#/components/schemas/CommentResponse"
             }
+          },
+          "yieldQty": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "yieldUnit": {
+            "type": "string",
+            "nullable": true
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecipeLinkResponse"
+            }
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RelatedRecipe"
+            }
           }
         }
       },
@@ -2621,6 +2655,39 @@
             "$ref": "#/components/schemas/RecipePermission"
           }
         }
+      },
+      "RecipeLinkResponse": {
+        "required": [
+          "note",
+          "recipeId"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "RecipeLinkWrite": {
+        "required": [
+          "note",
+          "recipeId"
+        ],
+        "type": "object",
+        "properties": {
+          "recipeId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "description": "A recipe that goes well with this one."
       },
       "RecipeListItem": {
         "required": [
@@ -2736,6 +2803,7 @@
           "cooks",
           "description",
           "edges",
+          "links",
           "nodes",
           "notes",
           "photos",
@@ -2777,8 +2845,81 @@
             "items": {
               "$ref": "#/components/schemas/PhotoRef"
             }
+          },
+          "yieldQty": {
+            "type": "number",
+            "description": "How much one batch makes, so a parent using it as an ingredient can scale it.",
+            "format": "double",
+            "nullable": true
+          },
+          "yieldUnit": {
+            "type": "string",
+            "nullable": true
+          },
+          "links": {
+            "type": "array",
+            "description": "Must be sent (\\`\\[\\]\\` for none): a client that does not know links gets a 400 instead of wiping them.",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/RecipeLinkWrite"
+            }
           }
         }
+      },
+      "RelatedRecipe": {
+        "required": [
+          "cooks",
+          "elapsedMaxSeconds",
+          "elapsedMinSeconds",
+          "handsOnMaxSeconds",
+          "handsOnMinSeconds",
+          "id",
+          "summary",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "cooks": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "yieldQty": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "yieldUnit": {
+            "type": "string",
+            "nullable": true
+          },
+          "handsOnMinSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "handsOnMaxSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "elapsedMinSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "elapsedMaxSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/RecipeSummary"
+          }
+        },
+        "description": "A recipe this one reaches: the sub-recipe of an ingredient (at any depth) or a linked recipe (and its sub-recipes). Only recipes the reader may open. The client sums the summaries it picks."
       },
       "SpanKind": {
         "type": "string",
@@ -2890,6 +3031,12 @@
             "items": {
               "$ref": "#/components/schemas/SummaryIngredientSwap"
             }
+          },
+          "recipeId": {
+            "type": "integer",
+            "description": "A recipe that makes it (the first step use that names one).",
+            "format": "int64",
+            "nullable": true
           }
         }
       },

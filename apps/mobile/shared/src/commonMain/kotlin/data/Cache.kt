@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -33,10 +34,17 @@ class Cache(driver: SqlDriver, private val io: CoroutineDispatcher = Dispatchers
     private val queries = CookbookCache(driver).cacheQueries
 
     // SQLDelight re-runs every query on any write to the table; only decode when this row changed.
+    // A row written by an older app (a field the model now requires is missing) reads as a miss,
+    // so the store fetches it again instead of failing.
     fun <T> observe(kind: String, key: String, serializer: KSerializer<T>): Flow<Cached<T>?> =
         queries.get(kind, key).asFlow().mapToOneOrNull(io).distinctUntilChanged().map { row ->
-            row?.let { Cached(CookbookJson.decodeFromString(serializer, it.json), it.fetched_at) }
+            row?.let { cached ->
+                runCatching { CookbookJson.decodeFromString(serializer, cached.json) }.getOrNull()
+                    ?.let { Cached<T>(it, cached.fetched_at) }
+            }
         }
+            // Decoding a recipe is CPU work: keep it off the main thread whoever collects.
+            .flowOn(Dispatchers.Default)
 
     suspend fun <T> write(kind: String, key: String, serializer: KSerializer<T>, value: Cached<T>) = withContext(io) {
         queries.put(kind, key, CookbookJson.encodeToString(serializer, value.value), value.fetchedAt)

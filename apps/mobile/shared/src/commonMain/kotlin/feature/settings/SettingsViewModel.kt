@@ -9,21 +9,18 @@ import com.bieniucieniu.cookbook.mobile.data.Prefs
 import com.bieniucieniu.cookbook.mobile.data.TextScale
 import com.bieniucieniu.cookbook.mobile.data.ThemeChoice
 import com.bieniucieniu.cookbook.mobile.data.normalizeOrigin
-import com.bieniucieniu.cookbook.mobile.ui.common.Messenger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** The account, device settings (theme, text size), and in debug builds the API origin. */
+/** The account (log out; log in sits on the recipe list), device settings (theme, text size), and in debug builds the API origin. */
 class SettingsViewModel(
     private val prefs: Prefs,
     private val origin: ApiOrigin,
     private val auth: AuthRepository,
-    private val messenger: Messenger,
 ) : ViewModel() {
     val session: StateFlow<Session> = auth.session
-    val loggingIn: StateFlow<Boolean> = auth.busy
     val theme: StateFlow<ThemeChoice> = prefs.theme
     val textScale: StateFlow<TextScale> = prefs.textScale
 
@@ -34,10 +31,6 @@ class SettingsViewModel(
 
     private val _switching = MutableStateFlow(false)
     val switching: StateFlow<Boolean> = _switching.asStateFlow()
-
-    fun login() {
-        viewModelScope.launch { auth.login()?.let { messenger.show("Could not log in: $it") } }
-    }
 
     fun logout() {
         viewModelScope.launch { auth.logout() }

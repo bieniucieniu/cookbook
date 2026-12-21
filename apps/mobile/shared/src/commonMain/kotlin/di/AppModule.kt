@@ -48,7 +48,7 @@ fun appModule(origin: ApiOrigin) = module {
     single { Cache(get()) }
     single { Stores(get(), get()) }
     single { Prefs(get(), get(AppScope)) }
-    single { RecipeRepository(get(), get(), get(), get(BaseUrl)) }
+    single { RecipeRepository(get(), get(), get(), get(BaseUrl), get(AppScope)) }
     single { AuthRepository(get(), get(), get(), get(), get(BaseUrl), get(AppScope)) }
     single { Messenger() }
 }

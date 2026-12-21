@@ -58,6 +58,9 @@ data class EditorState(
     val blocking: List<Warning> get() = warnings.filter { it.blocking }
 }
 
+/** A recipe to pick as a sub-recipe or a link. */
+data class RecipeOption(val id: Long, val title: String)
+
 /** What the right pane (or the whole screen on phones) shows. */
 sealed interface Selection {
     data object Summary : Selection
@@ -87,7 +90,17 @@ class EditorViewModel(
     private val _uploading = MutableStateFlow(false)
     val uploading: StateFlow<Boolean> = _uploading.asStateFlow()
 
-    private val catalog = repository.catalog().stateIn(viewModelScope, SharingStarted.Eagerly, Catalog())
+    private val catalog = repository.catalog()
+
+    /** Recipes the user can open, by title, for the sub-recipe and link pickers. This one is left out. */
+    val recipes: StateFlow<List<RecipeOption>> = repository.recipes()
+        .map { resource ->
+            resource.data.orEmpty()
+                .filter { it.id != recipeId }
+                .map { RecipeOption(it.id, it.title) }
+                .sortedBy { it.title.lowercase() }
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val state: StateFlow<EditorState?> = combine(_draft, catalog) { draft, catalog ->
         draft?.let {

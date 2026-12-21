@@ -80,7 +80,7 @@ class RecipeViewModel(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Resource())
 
-    val catalog: StateFlow<Catalog> = repository.catalog().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Catalog())
+    val catalog: StateFlow<Catalog> = repository.catalog()
 
     /** Signed-in user id, for the owner and comment-author checks; null when signed out. */
     val userId: StateFlow<Long?> = auth.session
@@ -95,6 +95,14 @@ class RecipeViewModel(
     private val _checked = MutableStateFlow(emptySet<String>())
     val checked: StateFlow<Set<String>> = _checked.asStateFlow()
 
+    /** Ingredients to make with their recipe instead of buying. This visit only; empty = buy all. */
+    private val _make = MutableStateFlow(emptySet<Long>())
+    val make: StateFlow<Set<Long>> = _make.asStateFlow()
+
+    /** Linked recipes added to the meal, in link order. This visit only. */
+    private val _meal = MutableStateFlow(emptyList<Long>())
+    val meal: StateFlow<List<Long>> = _meal.asStateFlow()
+
     val canEdit: StateFlow<Boolean> = combine(recipe, userId) { r, user -> user != null && r.data?.detail?.ownerId == user }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
@@ -103,6 +111,18 @@ class RecipeViewModel(
 
     fun setCooks(value: Int) {
         _cooks.value = value.coerceIn(1, 24)
+    }
+
+    fun setMade(ingredientId: Long, made: Boolean) {
+        _make.update { if (made) it + ingredientId else it - ingredientId }
+    }
+
+    fun setInMeal(recipeId: Long, included: Boolean) {
+        val order = recipe.value.data?.detail?.links.orEmpty().map { it.recipeId }
+        _meal.update { current ->
+            val rest = current - recipeId
+            if (included) (rest + recipeId).sortedBy { order.indexOf(it) } else rest
+        }
     }
 
     fun toggle(itemKey: String) {

@@ -10,6 +10,10 @@ enum Route: Hashable {
     case cook(id: Int64, step: String?)
     /// `/recipes/new` (nil) and `/recipes/:id/edit`. Inputs, so a pushed screen, not a sheet.
     case editor(id: Int64?)
+    /// "Can be made with" for one ingredient of the editor's draft. Shares the editor's view model.
+    case editorMaker(id: Int64?, ingredientId: Int64)
+    /// "Goes well with" for the editor's draft. Shares the editor's view model.
+    case editorLinks(id: Int64?)
     case recipeSettings(id: Int64)
     case settings
 
@@ -17,6 +21,14 @@ enum Route: Hashable {
     var sharedRecipe: Int64? {
         switch self {
         case .recipe(let id), .cook(let id, _): id
+        default: nil
+        }
+    }
+
+    /// The editor store this route shares (`IosApp.editorOwner`): its recipe id, -1 for a new recipe.
+    var sharedEditor: Int64? {
+        switch self {
+        case .editor(let id), .editorMaker(let id, _), .editorLinks(let id): id ?? -1
         default: nil
         }
     }
@@ -75,6 +87,10 @@ final class Router {
         let shown = Set(path.compactMap(\.sharedRecipe))
         for id in Set(old.compactMap(\.sharedRecipe)).subtracting(shown) {
             IosApp.shared.release(recipeId: id)
+        }
+        let editing = Set(path.compactMap(\.sharedEditor))
+        for id in Set(old.compactMap(\.sharedEditor)).subtracting(editing) {
+            IosApp.shared.releaseEditor(id: id)
         }
     }
 }

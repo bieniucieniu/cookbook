@@ -26,6 +26,12 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
 
 /**
  * Everything the screens read and write. Reads stream from [Stores] (cache first, then network).
@@ -36,13 +42,16 @@ class RecipeRepository(
     private val stores: Stores,
     private val http: HttpClient,
     private val baseUrl: String,
+    scope: CoroutineScope,
 ) {
     fun recipes(refresh: Boolean = false): Flow<Resource<List<RecipeListItem>>> = stores.stream(stores.recipes, Unit, refresh)
 
     fun recipe(id: Long): Flow<Resource<RecipeDetail>> = stores.stream(stores.recipe, id)
 
     /** Ingredient and tool names, sorted. Empty until the first load. */
-    fun catalog(): Flow<Catalog> = combine(
+    // One copy for the whole app, built off the main thread: every screen shares it instead of
+    // decoding and sorting both dictionaries again. Kept while anyone reads it, and 1 min after.
+    private val sharedCatalog: StateFlow<Catalog> = combine(
         stores.stream(stores.ingredients, Unit),
         stores.stream(stores.tools, Unit),
     ) { ingredients, tools ->
@@ -50,7 +59,9 @@ class RecipeRepository(
             ingredients = ingredients.data.orEmpty().map { CatalogItem(it.id, it.slug, it.name) }.sortedBy { it.name.lowercase() },
             tools = tools.data.orEmpty().map { CatalogItem(it.id, it.slug, it.name) }.sortedBy { it.name.lowercase() },
         )
-    }
+    }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(60_000), Catalog())
+
+    fun catalog(): StateFlow<Catalog> = sharedCatalog
 
     private val photos = "$baseUrl/api/v1/photos"
 

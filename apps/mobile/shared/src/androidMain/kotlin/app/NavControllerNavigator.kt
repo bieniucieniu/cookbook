@@ -1,7 +1,10 @@
 package com.bieniucieniu.cookbook.mobile.app
 
 import androidx.navigation.NavController
+import androidx.navigation.NavBackStackEntry
 import com.bieniucieniu.cookbook.mobile.feature.editor.Editor
+import com.bieniucieniu.cookbook.mobile.feature.editor.EditorLinks
+import com.bieniucieniu.cookbook.mobile.feature.editor.EditorMaker
 import com.bieniucieniu.cookbook.mobile.feature.recipes.Cook
 import com.bieniucieniu.cookbook.mobile.feature.recipes.Recipe
 import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipeList
@@ -42,6 +45,16 @@ class NavControllerNavigator(private val nav: NavController) : AppNavigator {
     override fun editRecipe(id: Long) {
         nav.navigate(Editor(id))
     }
+
+    override fun editorMaker(editorId: Long?, ingredientId: Long) {
+        nav.navigate(EditorMaker(editorId, ingredientId)) { launchSingleTop = true }
+    }
+
+    override fun editorLinks(editorId: Long?) {
+        nav.navigate(EditorLinks(editorId)) { launchSingleTop = true }
+    }
+
+    override fun editorEntry(): NavBackStackEntry? = runCatching { nav.getBackStackEntry<Editor>() }.getOrNull()
 
     override fun recipeSettings(id: Long) {
         nav.navigate(RecipeSettings(id)) { launchSingleTop = true }

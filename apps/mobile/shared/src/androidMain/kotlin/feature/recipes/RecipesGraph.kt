@@ -24,6 +24,7 @@ fun NavGraphBuilder.recipesGraph(nav: NavController, navigator: AppNavigator) {
                 onCook = { step -> navigator.cook(route.id, step) },
                 onEdit = { navigator.editRecipe(route.id) },
                 onSettings = { navigator.recipeSettings(route.id) },
+                onOpenRecipe = navigator::recipe,
                 viewModel = recipeViewModel(route.id, entry),
             )
         }

@@ -97,6 +97,9 @@ object IosApp {
     private var restartListener: (() -> Unit)? = null
     private val recipeStores = mutableMapOf<Long, RecipeStore>()
 
+    /** The editor's view model stores, keyed by recipe id (-1: a new recipe). */
+    private val editorStores = mutableMapOf<Long, RecipeStore>()
+
     /** Bumped on every origin switch; Swift keys its root on it so every screen is rebuilt. */
     var generation: Int = 0
         private set
@@ -119,6 +122,8 @@ object IosApp {
             stopKoin()
             recipeStores.values.forEach { it.viewModelStore.clear() }
             recipeStores.clear()
+            editorStores.values.forEach { it.viewModelStore.clear() }
+            editorStores.clear()
             startGraph(next, presets, store)
             generation++
             restartListener?.invoke()
@@ -139,6 +144,16 @@ object IosApp {
 
     fun release(recipeId: Long) {
         recipeStores.remove(recipeId)?.viewModelStore?.clear()
+    }
+
+    /**
+     * The view model store shared by the editor for [id] (-1: new) and its pickers (maker, links),
+     * so they edit one draft. Swift releases it when no editor route is left.
+     */
+    internal fun editorOwner(id: Long): ViewModelStoreOwner = editorStores.getOrPut(id) { RecipeStore() }
+
+    fun releaseEditor(id: Long) {
+        editorStores.remove(id)?.viewModelStore?.clear()
     }
 
     /** The theme choice and tints, now and on every change. */

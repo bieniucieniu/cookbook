@@ -89,7 +89,6 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewMo
 @Composable
 private fun AccountSection(viewModel: SettingsViewModel) {
     val session by viewModel.session.collectAsStateWithLifecycle()
-    val loggingIn by viewModel.loggingIn.collectAsStateWithLifecycle()
     when (val s = session) {
         is Session.SignedIn -> Section("Account") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -103,14 +102,10 @@ private fun AccountSection(viewModel: SettingsViewModel) {
         }
         Session.SignedOut -> Section("Account") {
             Text(
-                "Log in to write and edit recipes.",
+                "Not logged in. Use Log in next to the settings gear on the recipe list to write and edit recipes.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(onClick = viewModel::login, enabled = !loggingIn) {
-                Icon(Tabler.UserCircle, contentDescription = null, Modifier.padding(end = 8.dp))
-                Text(if (loggingIn) "Logging in…" else "Log in")
-            }
         }
         Session.Unknown -> Unit
     }

@@ -65,6 +65,8 @@ import com.bieniucieniu.cookbook.mobile.domain.rowMode
 import com.bieniucieniu.cookbook.mobile.domain.stepSeconds
 import com.bieniucieniu.cookbook.mobile.ui.common.IconLabel
 import com.bieniucieniu.cookbook.mobile.ui.common.PageLoading
+import com.bieniucieniu.cookbook.mobile.ui.common.PagePhase
+import com.bieniucieniu.cookbook.mobile.ui.common.PageTransition
 import com.bieniucieniu.cookbook.mobile.ui.common.StepNumber
 import com.bieniucieniu.cookbook.mobile.ui.common.Stepper
 import com.bieniucieniu.cookbook.mobile.ui.common.WidthClass
@@ -74,6 +76,10 @@ import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.ListItem
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import org.koin.core.parameter.parametersOf
 
 /**
@@ -86,7 +92,11 @@ fun EditorScreen(
     onClose: () -> Unit,
     onSaved: (Long) -> Unit,
     onSettings: (Long) -> Unit,
-    viewModel: EditorViewModel = koinViewModel(key = "editor-${id ?: "new"}") { parametersOf(id) },
+    /** Opens the "Can be made with" picker for an ingredient (a pushed screen). */
+    onPickMaker: (ingredientId: Long) -> Unit,
+    /** Opens "Goes well with" (a pushed screen). */
+    onLinks: () -> Unit,
+    viewModel: EditorViewModel = editorViewModel(id),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
@@ -114,44 +124,55 @@ fun EditorScreen(
     Scaffold(
         topBar = { ScreenBar(title = if (id == null) "New recipe" else "Edit recipe", onBack = onClose, actions = actions) },
     ) { padding ->
-        val current = state
-        if (current == null) {
-            PageLoading(Modifier.padding(padding))
-            return@Scaffold
-        }
-        val summary = @Composable { modifier: Modifier -> SummaryPanel(current, viewModel, modifier) }
-        val detail = @Composable { modifier: Modifier ->
-            when (val s = selection) {
-                Selection.Summary -> if (expanded) DetailsPane(current, viewModel, modifier) else summary(modifier)
-                Selection.Details -> DetailsPane(current, viewModel, modifier)
-                is Selection.Step -> StepEditor(current, s.key, viewModel, modifier)
+        PageTransition(state, { if (it == null) PagePhase.Loading else PagePhase.Content }) { current ->
+            if (current == null) {
+                PageLoading(Modifier.padding(padding))
+                return@PageTransition
             }
-        }
-        val inner = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp).padding(bottom = 48.dp)
-        if (expanded) {
-            Row(Modifier.fillMaxSize()) {
-                Box(Modifier.width(400.dp).fillMaxHeight()) { summary(inner) }
-                VerticalDivider()
-                Box(Modifier.weight(1f).fillMaxHeight()) { detail(inner) }
+            val summary = @Composable { modifier: Modifier -> SummaryPanel(current, viewModel, modifier) }
+            val detail = @Composable { modifier: Modifier ->
+                when (val s = selection) {
+                    Selection.Summary -> if (expanded) DetailsPane(current, viewModel, onLinks, modifier) else summary(modifier)
+                    Selection.Details -> DetailsPane(current, viewModel, onLinks, modifier)
+                    is Selection.Step -> StepEditor(current, s.key, viewModel, onPickMaker, modifier)
+                }
             }
-        } else {
-            Column(Modifier.fillMaxSize()) {
-                if (selection != Selection.Summary) {
-                    TextButton(
-                        onClick = { viewModel.select(Selection.Summary) },
-                        modifier = Modifier.padding(top = padding.calculateTopPadding()).padding(horizontal = 8.dp),
-                    ) {
-                        Icon(Tabler.ChevronLeft, contentDescription = null)
-                        Text("Summary")
+            val inner = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp).padding(bottom = 48.dp)
+            if (expanded) {
+                Row(Modifier.fillMaxSize()) {
+                    Box(Modifier.width(400.dp).fillMaxHeight()) { summary(inner) }
+                    VerticalDivider()
+                    Box(Modifier.weight(1f).fillMaxHeight()) { detail(inner) }
+                }
+            } else {
+                Column(Modifier.fillMaxSize()) {
+                    if (selection != Selection.Summary) {
+                        TextButton(
+                            onClick = { viewModel.select(Selection.Summary) },
+                            modifier = Modifier.padding(top = padding.calculateTopPadding()).padding(horizontal = 8.dp),
+                        ) {
+                            Icon(Tabler.ChevronLeft, contentDescription = null)
+                            Text("Summary")
+                        }
+                        detail(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = 48.dp))
+                    } else {
+                        summary(inner)
                     }
-                    detail(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = 48.dp))
-                } else {
-                    summary(inner)
                 }
             }
         }
     }
 }
+
+/**
+ * The editor's view model for recipe [id] (null: new) in [owner]'s store. The editor's own
+ * screens (the maker and links pickers) pass the editor's owner, so they edit the same draft.
+ */
+@Composable
+fun editorViewModel(
+    id: Long?,
+    owner: ViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current) { "No ViewModelStoreOwner" },
+): EditorViewModel = koinViewModel(viewModelStoreOwner = owner, key = "editor-${id ?: "new"}") { parametersOf(id) }
 
 /** A text field that reads as part of the page, not a form box (the web's inline inputs). */
 @Composable
@@ -299,9 +320,9 @@ private fun TotalRow(line: SummaryLine, state: EditorState, viewModel: EditorVie
     }
 }
 
-/** Photos, cooks, who can see it, and tips. The web's `DetailsEditor`. */
+/** Photos, cooks, who can see it, what a batch makes, links, and tips. The web's `DetailsEditor`. */
 @Composable
-private fun DetailsPane(state: EditorState, viewModel: EditorViewModel, modifier: Modifier) {
+private fun DetailsPane(state: EditorState, viewModel: EditorViewModel, onLinks: () -> Unit, modifier: Modifier) {
     val draft = state.draft
     val uploading by viewModel.uploading.collectAsStateWithLifecycle()
     val addPhoto = viewModel::addPhoto
@@ -363,6 +384,25 @@ private fun DetailsPane(state: EditorState, viewModel: EditorViewModel, modifier
                 leadingIcon = { Icon(Tabler.Lock, null, Modifier.size(18.dp)) },
             )
         }
+        IconLabel(Tabler.BowlSpoon, "One batch makes")
+        Text(
+            "Optional. Set it when other recipes use this one as an ingredient (curry paste, a sauce), so they can scale it.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        NumberField("Amount", draft.yieldQty) { qty -> viewModel.edit { it.copy(yieldQty = qty?.takeIf { q -> q > 0 }) } }
+        UnitChips(draft.yieldUnit) { unit -> viewModel.edit { it.copy(yieldUnit = unit) } }
+        val recipes by viewModel.recipes.collectAsStateWithLifecycle()
+        ListItem(
+            headlineContent = { Text("Goes well with") },
+            supportingContent = {
+                val titles = draft.links.map { link -> recipes.firstOrNull { it.id == link.recipeId }?.title ?: "Recipe ${link.recipeId}" }
+                Text(if (titles.isEmpty()) "A side, sauce, bread…" else titles.joinToString(", "))
+            },
+            leadingContent = { Icon(Tabler.Salad, contentDescription = null) },
+            trailingContent = { Icon(Tabler.ChevronRight, contentDescription = null) },
+            modifier = Modifier.clickable(onClick = onLinks),
+        )
         OutlinedTextField(
             value = draft.notes,
             onValueChange = { text -> viewModel.edit { it.copy(notes = text) } },

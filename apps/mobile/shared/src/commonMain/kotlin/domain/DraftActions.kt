@@ -80,10 +80,29 @@ fun RecipeDraft.setStep(key: String, update: (DraftNode) -> DraftNode): RecipeDr
 fun RecipeDraft.addIngredient(key: String, ingredientId: Long): RecipeDraft {
     val node = nodes.firstOrNull { it.key == key } ?: return this
     if (node.ingredients.any { it.ingredientId == ingredientId }) return this
-    // A new use follows how the rest of the recipe uses it, so optional never mixes.
-    val optional = nodes.any { other -> other.ingredients.any { it.ingredientId == ingredientId && it.optional } }
-    return updateNode(key) { it.copy(ingredients = it.ingredients + DraftIngredient(ingredientId, optional = optional)) }
+    // A new use follows how the rest of the recipe uses it, so optional and the recipe that makes it never mix.
+    val uses = nodes.flatMap { other -> other.ingredients.filter { it.ingredientId == ingredientId } }
+    val optional = uses.any { it.optional }
+    val recipeId = uses.firstNotNullOfOrNull { it.recipeId }
+    return updateNode(key) {
+        it.copy(ingredients = it.ingredients + DraftIngredient(ingredientId, optional = optional, recipeId = recipeId))
+    }
 }
+
+/** Sets the recipe that makes the ingredient on every step that uses it (null: always bought). */
+fun RecipeDraft.setIngredientRecipe(ingredientId: Long, recipeId: Long?): RecipeDraft = copy(
+    nodes = nodes.map { node ->
+        node.copy(ingredients = node.ingredients.map { if (it.ingredientId == ingredientId) it.copy(recipeId = recipeId) else it })
+    },
+)
+
+fun RecipeDraft.addLink(recipeId: Long): RecipeDraft =
+    if (links.any { it.recipeId == recipeId }) this else copy(links = links + DraftLink(recipeId))
+
+fun RecipeDraft.setLinkNote(recipeId: Long, note: String): RecipeDraft =
+    copy(links = links.map { if (it.recipeId == recipeId) it.copy(note = note) else it })
+
+fun RecipeDraft.removeLink(recipeId: Long): RecipeDraft = copy(links = links.filterNot { it.recipeId == recipeId })
 
 fun RecipeDraft.patchIngredient(key: String, ingredientId: Long, patch: (DraftIngredient) -> DraftIngredient): RecipeDraft =
     updateNode(key) { node -> node.copy(ingredients = node.ingredients.map { if (it.ingredientId == ingredientId) patch(it) else it }) }

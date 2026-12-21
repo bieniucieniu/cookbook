@@ -57,6 +57,8 @@ import com.bieniucieniu.cookbook.mobile.domain.SpanKind
 import com.bieniucieniu.cookbook.mobile.domain.formatClock
 import com.bieniucieniu.cookbook.mobile.platform.KeepScreenOn
 import com.bieniucieniu.cookbook.mobile.ui.common.PageLoading
+import com.bieniucieniu.cookbook.mobile.ui.common.phase
+import com.bieniucieniu.cookbook.mobile.ui.common.PageTransition
 import com.bieniucieniu.cookbook.mobile.ui.common.PageMessage
 import com.bieniucieniu.cookbook.mobile.ui.common.WidthClass
 import com.bieniucieniu.cookbook.mobile.ui.common.gutter
@@ -94,22 +96,25 @@ fun CookScreen(
     val checked by viewModel.checked.collectAsStateWithLifecycle()
     val view = state.data
     Scaffold(topBar = { ScreenBar(title = view?.detail?.title ?: "Cook", onBack = onBack) }) { padding ->
-        when {
-            view == null && state.error != null -> PageMessage(
-                Tabler.AlertTriangle, "Recipe not found", detail = state.error?.userMessage(), error = true,
-                modifier = Modifier.padding(padding),
-            )
-            view == null -> PageLoading(Modifier.padding(padding))
-            view.lanes.isEmpty() -> PageMessage(Tabler.ChefHat, "No steps yet", modifier = Modifier.padding(padding))
-            else -> {
-                val context = StepContext(
-                    view, catalog, cooks ?: view.draft.cooks, checked, viewModel::toggle,
-                    onSpan = { node, span ->
-                        val kind = if (span.kind == SpanKind.Active) "Hands on" else "Wait"
-                        timers.start("${node.title.ifBlank { "Step" }} · $kind", span.seconds)
-                    },
+        PageTransition(state, { it.phase() }) { shown ->
+            val view = shown.data
+            when {
+                view == null && shown.error != null -> PageMessage(
+                    Tabler.AlertTriangle, "Recipe not found", detail = shown.error?.userMessage(), error = true,
+                    modifier = Modifier.padding(padding),
                 )
-                CookParts(view, context, step, timers, viewModel, padding, onList)
+                view == null -> PageLoading(Modifier.padding(padding))
+                view.lanes.isEmpty() -> PageMessage(Tabler.ChefHat, "No steps yet", modifier = Modifier.padding(padding))
+                else -> {
+                    val context = StepContext(
+                        view, catalog, cooks ?: view.draft.cooks, checked, viewModel::toggle,
+                        onSpan = { node, span ->
+                            val kind = if (span.kind == SpanKind.Active) "Hands on" else "Wait"
+                            timers.start("${node.title.ifBlank { "Step" }} · $kind", span.seconds)
+                        },
+                    )
+                    CookParts(view, context, step, timers, viewModel, padding, onList)
+                }
             }
         }
     }

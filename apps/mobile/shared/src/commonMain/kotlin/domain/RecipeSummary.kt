@@ -21,6 +21,8 @@ data class SummaryLine(
     val alts: List<SummarySwap>,
     /** Every step that uses it sits in an `xor` arm. */
     val onlyInAlternative: Boolean,
+    /** A recipe that makes it (the first step use that names one). */
+    val recipeId: Long? = null,
 )
 
 data class RecipeSummary(val ingredients: List<SummaryLine>, val tools: List<SummaryLine>)
@@ -34,6 +36,7 @@ private data class Use(
     val unit: String?,
     val optional: Boolean,
     val alts: List<SwapUse>,
+    val recipeId: Long? = null,
 )
 
 private fun line(kind: ItemKind, uses: List<Use>, armSteps: Set<String>): SummaryLine {
@@ -71,6 +74,7 @@ private fun line(kind: ItemKind, uses: List<Use>, armSteps: Set<String>): Summar
         stepKeys = stepKeys,
         alts = alts.values.toList(),
         onlyInAlternative = stepKeys.all { it in armSteps },
+        recipeId = uses.firstNotNullOfOrNull { it.recipeId },
     )
 }
 
@@ -80,7 +84,7 @@ fun summarize(nodes: List<DraftNode>, edges: List<GraphEdge>): RecipeSummary {
     val armSteps = xorArmSteps(nodes, edges)
     val ingredients = ordered.flatMap { node ->
         node.ingredients.map { item ->
-            Use(node.key, item.ingredientId, item.qty, item.unit, item.optional, item.alts.map { SwapUse(it.altIngredientId, it.ratio, it.note) })
+            Use(node.key, item.ingredientId, item.qty, item.unit, item.optional, item.alts.map { SwapUse(it.altIngredientId, it.ratio, it.note) }, item.recipeId)
         }
     }
     val tools = ordered.flatMap { node ->

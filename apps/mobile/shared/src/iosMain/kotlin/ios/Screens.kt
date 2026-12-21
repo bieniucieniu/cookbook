@@ -1,6 +1,9 @@
 package com.bieniucieniu.cookbook.mobile.ios
 
 import com.bieniucieniu.cookbook.mobile.feature.editor.EditorScreen
+import com.bieniucieniu.cookbook.mobile.feature.editor.LinksScreen
+import com.bieniucieniu.cookbook.mobile.feature.editor.MakerScreen
+import com.bieniucieniu.cookbook.mobile.feature.editor.editorViewModel
 import com.bieniucieniu.cookbook.mobile.feature.recipes.cook.CookScreen
 import com.bieniucieniu.cookbook.mobile.feature.recipes.detail.RecipeScreen
 import com.bieniucieniu.cookbook.mobile.feature.recipes.list.RecipeListScreen
@@ -18,13 +21,21 @@ object Screens {
         RecipeListScreen(onOpen = onOpen, onNew = onNew, onSettings = onSettings)
     }
 
-    fun recipe(id: Long, onBack: () -> Unit, onCook: (String?) -> Unit, onEdit: () -> Unit, onSettings: () -> Unit): ScreenHandle = screen {
+    fun recipe(
+        id: Long,
+        onBack: () -> Unit,
+        onCook: (String?) -> Unit,
+        onEdit: () -> Unit,
+        onSettings: () -> Unit,
+        onOpenRecipe: (Long) -> Unit,
+    ): ScreenHandle = screen {
         RecipeScreen(
             id = id,
             onBack = onBack,
             onCook = onCook,
             onEdit = onEdit,
             onSettings = onSettings,
+            onOpenRecipe = onOpenRecipe,
             viewModel = recipeViewModel(id, IosApp.recipeOwner(id)),
         )
     }
@@ -35,8 +46,33 @@ object Screens {
     }
 
     /** [id] null: a new recipe. Swift passes -1 for none (Kotlin `Long?` reaches Swift boxed). */
-    fun editor(id: Long, onClose: () -> Unit, onSaved: (Long) -> Unit, onSettings: (Long) -> Unit): ScreenHandle = screen {
-        EditorScreen(id = id.takeIf { it >= 0 }, onClose = onClose, onSaved = onSaved, onSettings = onSettings)
+    fun editor(
+        id: Long,
+        onClose: () -> Unit,
+        onSaved: (Long) -> Unit,
+        onSettings: (Long) -> Unit,
+        onPickMaker: (Long) -> Unit,
+        onLinks: () -> Unit,
+    ): ScreenHandle = screen {
+        EditorScreen(
+            id = id.takeIf { it >= 0 },
+            onClose = onClose,
+            onSaved = onSaved,
+            onSettings = onSettings,
+            onPickMaker = onPickMaker,
+            onLinks = onLinks,
+            viewModel = editorViewModel(id.takeIf { it >= 0 }, IosApp.editorOwner(id)),
+        )
+    }
+
+    /** "Can be made with" for [ingredientId], over the editor for [id] (-1: new). */
+    fun editorMaker(id: Long, ingredientId: Long, onBack: () -> Unit): ScreenHandle = screen {
+        MakerScreen(ingredientId, editorViewModel(id.takeIf { it >= 0 }, IosApp.editorOwner(id)), onBack)
+    }
+
+    /** "Goes well with", over the editor for [id] (-1: new). */
+    fun editorLinks(id: Long, onBack: () -> Unit): ScreenHandle = screen {
+        LinksScreen(editorViewModel(id.takeIf { it >= 0 }, IosApp.editorOwner(id)), onBack)
     }
 
     fun recipeSettings(id: Long, onBack: () -> Unit, onDeleted: () -> Unit): ScreenHandle = screen {

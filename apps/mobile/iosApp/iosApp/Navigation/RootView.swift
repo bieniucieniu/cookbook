@@ -17,6 +17,8 @@ struct RootView: View {
                     case .recipe(let id): RecipeDestination(id: id)
                     case .cook(let id, let step): CookDestination(id: id, step: step)
                     case .editor(let id): EditorDestination(id: id)
+                    case .editorMaker(let id, let ingredientId): EditorMakerDestination(id: id, ingredientId: ingredientId)
+                    case .editorLinks(let id): EditorLinksDestination(id: id)
                     case .recipeSettings(let id): RecipeSettingsDestination(id: id)
                     case .settings: SettingsDestination()
                     }

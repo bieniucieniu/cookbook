@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -27,6 +27,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.bieniucieniu.cookbook.mobile.ui.common.PageTransition
+import com.bieniucieniu.cookbook.mobile.ui.common.appear
+import com.bieniucieniu.cookbook.mobile.ui.common.phase
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +66,7 @@ fun RecipeListScreen(
 ) {
     val state by viewModel.recipes.collectAsStateWithLifecycle()
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
+    val loggingIn by viewModel.loggingIn.collectAsStateWithLifecycle()
     val width = widthClass()
     val columns = when {
         width >= WidthClass.Expanded -> 3
@@ -68,26 +77,35 @@ fun RecipeListScreen(
         topBar = {
             val settings = GlassAction(id = "settings", label = "Settings", systemImage = "gearshape", icon = Tabler.Settings, onClick = onSettings)
             val newRecipe = GlassAction(id = "new", label = "New recipe", systemImage = "plus", icon = Tabler.Plus, onClick = onNew, prominent = true)
-            ScreenBar(title = "Cookbook", actions = if (signedIn) listOf(settings, newRecipe) else listOf(settings))
+            val login = GlassAction(
+                id = "login",
+                label = if (loggingIn) "Logging in…" else "Log in",
+                systemImage = "person.crop.circle",
+                icon = Tabler.UserCircle,
+                onClick = { if (!loggingIn) viewModel.login() },
+            )
+            ScreenBar(title = "Cookbook", actions = if (signedIn) listOf(settings, newRecipe) else listOf(login, settings))
         },
     ) { padding ->
-        val recipes = state.data
-        when {
-            recipes == null && state.error != null -> PageMessage(
-                Tabler.AlertTriangle,
-                "Could not load recipes",
-                detail = state.error?.userMessage(),
-                error = true,
-                modifier = Modifier.padding(padding),
-                action = { TextButton(onClick = viewModel::refresh) { Text("Try again") } },
-            )
-            recipes == null -> PageLoading(Modifier.padding(padding))
-            else -> PullToRefreshBox(
-                isRefreshing = state.loading,
-                onRefresh = viewModel::refresh,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                RecipeGrid(recipes, columns, padding, width, signedIn, onOpen)
+        PageTransition(state, { it.phase() }) { shown ->
+            val recipes = shown.data
+            when {
+                recipes == null && shown.error != null -> PageMessage(
+                    Tabler.AlertTriangle,
+                    "Could not load recipes",
+                    detail = shown.error.userMessage(),
+                    error = true,
+                    modifier = Modifier.padding(padding),
+                    action = { TextButton(onClick = viewModel::refresh) { Text("Try again") } },
+                )
+                recipes == null -> PageLoading(Modifier.padding(padding))
+                else -> PullToRefreshBox(
+                    isRefreshing = shown.loading,
+                    onRefresh = viewModel::refresh,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    RecipeGrid(recipes, columns, padding, width, signedIn, onOpen)
+                }
             }
         }
     }
@@ -103,6 +121,12 @@ private fun RecipeGrid(
     onOpen: (Long) -> Unit,
 ) {
     val direction = LocalLayoutDirection.current
+    // Rows rise in, one after another, when the list first shows; rows scrolled to later do not.
+    var revealing by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(600)
+        revealing = false
+    }
     // Top padding is content padding, so rows scroll under the (glass) top bar.
     val content = PaddingValues(
         start = padding.calculateStartPadding(direction) + width.gutter,
@@ -129,15 +153,16 @@ private fun RecipeGrid(
                 )
             }
         }
-        items(recipes, key = { it.id }) { recipe ->
-            RecipeRow(recipe, onClick = { onOpen(recipe.id) })
+        // animateItem: rows added, removed, or reordered by a refresh fade and slide into place.
+        itemsIndexed(recipes, key = { _, recipe -> recipe.id }) { index, recipe ->
+            RecipeRow(recipe, onClick = { onOpen(recipe.id) }, Modifier.animateItem().appear(index, revealing))
         }
     }
 }
 
 /** The web's `RecipeRow`: a colored chef-hat tile, the title, and time / hands-on / privacy labels. */
 @Composable
-private fun RecipeRow(recipe: RecipeListItem, onClick: () -> Unit) {
+private fun RecipeRow(recipe: RecipeListItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val (tile, onTile) = when ((recipe.id % 3).toInt()) {
         0 -> colors.primaryContainer to colors.onPrimaryContainer
@@ -145,7 +170,7 @@ private fun RecipeRow(recipe: RecipeListItem, onClick: () -> Unit) {
         else -> colors.tertiaryContainer to colors.onTertiaryContainer
     }
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(colors.surface)

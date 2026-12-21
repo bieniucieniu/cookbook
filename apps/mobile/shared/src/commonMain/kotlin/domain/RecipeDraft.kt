@@ -7,6 +7,7 @@ import com.bieniucieniu.cookbook.api.client.models.NodeToolWrite
 import com.bieniucieniu.cookbook.api.client.models.NodeWrite
 import com.bieniucieniu.cookbook.api.client.models.PhotoRef
 import com.bieniucieniu.cookbook.api.client.models.RecipeDetail
+import com.bieniucieniu.cookbook.api.client.models.RecipeLinkWrite
 import com.bieniucieniu.cookbook.api.client.models.RecipeWrite
 import com.bieniucieniu.cookbook.api.client.models.SpanWrite
 import com.bieniucieniu.cookbook.api.client.models.ToolSwapWrite
@@ -40,6 +41,8 @@ data class DraftIngredient(
     val unit: String? = null,
     val optional: Boolean = false,
     val alts: List<DraftIngredientAlt> = emptyList(),
+    /** A recipe that makes it. The cook picks make or buy. */
+    val recipeId: Long? = null,
 )
 
 @Serializable
@@ -74,6 +77,10 @@ data class DraftEdge(override val from: String, override val to: String, val lab
 @Serializable
 data class DraftPhoto(val id: Long, val alt: String = "")
 
+/** A recipe that goes well with this one. */
+@Serializable
+data class DraftLink(val recipeId: Long, val note: String = "")
+
 @Serializable
 data class RecipeDraft(
     val title: String = "",
@@ -84,6 +91,10 @@ data class RecipeDraft(
     val nodes: List<DraftNode> = emptyList(),
     val edges: List<DraftEdge> = emptyList(),
     val photos: List<DraftPhoto> = emptyList(),
+    /** How much one batch makes, so a recipe that uses it as an ingredient can scale it. */
+    val yieldQty: Double? = null,
+    val yieldUnit: String? = null,
+    val links: List<DraftLink> = emptyList(),
 )
 
 fun blankNode(ord: Int, key: String) = DraftNode(key = key, ord = ord)
@@ -131,6 +142,7 @@ fun detailToDraft(recipe: RecipeDetail): RecipeDraft {
                         unit = item.unit,
                         optional = item.optional,
                         alts = item.alts.orEmpty().map { DraftIngredientAlt(it.altIngredientId, it.ratio, it.note) },
+                        recipeId = item.recipeId,
                     )
                 },
                 tools = node.tools.map { item ->
@@ -149,6 +161,9 @@ fun detailToDraft(recipe: RecipeDetail): RecipeDraft {
             DraftEdge(from, to, edge.label)
         },
         photos = recipe.photos.orEmpty().map { DraftPhoto(it.id, it.alt.orEmpty()) },
+        yieldQty = recipe.yieldQty,
+        yieldUnit = recipe.yieldUnit,
+        links = recipe.links.map { DraftLink(it.recipeId, it.note) },
     )
 }
 
@@ -194,6 +209,7 @@ fun draftToWrite(draft: RecipeDraft): RecipeWrite {
                         unit = item.unit,
                         optional = item.optional,
                         alts = item.alts.map { IngredientSwapWrite(it.altIngredientId, it.ratio, it.note) },
+                        recipeId = item.recipeId,
                     )
                 },
                 tools = node.tools.map { item ->
@@ -210,6 +226,9 @@ fun draftToWrite(draft: RecipeDraft): RecipeWrite {
             .filter { it.from.isNotEmpty() && it.to.isNotEmpty() && it.from in keys && it.to in keys }
             .map { EdgeWrite(it.from, it.to, it.label) },
         photos = draft.photos.map { PhotoRef(it.id, it.alt) },
+        links = draft.links.map { RecipeLinkWrite(it.recipeId, it.note.trim()) },
+        yieldQty = draft.yieldQty,
+        yieldUnit = draft.yieldUnit.takeIf { draft.yieldQty != null },
     )
 }
 

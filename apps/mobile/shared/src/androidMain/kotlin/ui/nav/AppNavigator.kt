@@ -1,5 +1,7 @@
 package com.bieniucieniu.cookbook.mobile.ui.nav
 
+import androidx.navigation.NavBackStackEntry
+
 /**
  * Every move between features, named. Feature graphs call these instead of building routes and
  * `popUpTo` rules themselves, so a feature never imports another's routes or screens and the
@@ -24,6 +26,15 @@ interface AppNavigator {
     fun newRecipe()
 
     fun editRecipe(id: Long)
+
+    /** "Can be made with" for [ingredientId] in the editor for [editorId] (null: a new recipe). */
+    fun editorMaker(editorId: Long?, ingredientId: Long)
+
+    /** "Goes well with" in the editor for [editorId] (null: a new recipe). */
+    fun editorLinks(editorId: Long?)
+
+    /** The editor's back stack entry, the view model owner its pickers share; null when no editor is open. */
+    fun editorEntry(): NavBackStackEntry?
 
     /** Collaborators and delete for a recipe the user owns. */
     fun recipeSettings(id: Long)

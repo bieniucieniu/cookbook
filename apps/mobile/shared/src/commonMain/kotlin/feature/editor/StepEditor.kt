@@ -44,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bieniucieniu.cookbook.mobile.domain.CatalogItem
 import com.bieniucieniu.cookbook.mobile.domain.DraftIngredient
 import com.bieniucieniu.cookbook.mobile.domain.DraftNode
@@ -99,7 +101,7 @@ private sealed interface Sheet {
 
 /** The web's `StepEditor`: one step's title, placement, items, time, and note. */
 @Composable
-internal fun StepEditor(state: EditorState, key: String, viewModel: EditorViewModel, modifier: Modifier) {
+internal fun StepEditor(state: EditorState, key: String, viewModel: EditorViewModel, onPickMaker: (Long) -> Unit, modifier: Modifier) {
     val node = state.draft.nodes.firstOrNull { it.key == key } ?: return
     var sheet by remember(key) { mutableStateOf<Sheet?>(null) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -185,7 +187,18 @@ internal fun StepEditor(state: EditorState, key: String, viewModel: EditorViewMo
     when (val s = sheet) {
         null -> Unit
         is Sheet.Ingredient -> node.ingredients.firstOrNull { it.ingredientId == s.id }?.let { item ->
-            IngredientSheet(item, state, key, viewModel, onSwap = { sheet = Sheet.Pick(ItemKind.Ingredient, swapFor = s.id) }, onDismiss = { sheet = null })
+            IngredientSheet(
+                item,
+                state,
+                key,
+                viewModel,
+                onSwap = { sheet = Sheet.Pick(ItemKind.Ingredient, swapFor = s.id) },
+                onPickMaker = {
+                    sheet = null
+                    onPickMaker(s.id)
+                },
+                onDismiss = { sheet = null },
+            )
         }
         is Sheet.IngredientAlt -> node.ingredients.firstOrNull { it.ingredientId == s.id }?.alts?.firstOrNull { it.altIngredientId == s.alt }?.let { alt ->
             EditorSheet(onDismiss = { sheet = null }) {
@@ -315,7 +328,7 @@ private fun EditorSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) 
 }
 
 @Composable
-private fun NumberField(label: String, value: Double?, onChange: (Double?) -> Unit) {
+internal fun NumberField(label: String, value: Double?, onChange: (Double?) -> Unit) {
     var text by remember { mutableStateOf(value?.let(::formatQty).orEmpty()) }
     OutlinedTextField(
         value = text,
@@ -331,32 +344,53 @@ private fun NumberField(label: String, value: Double?, onChange: (Double?) -> Un
 }
 
 @Composable
-private fun IngredientSheet(item: DraftIngredient, state: EditorState, key: String, viewModel: EditorViewModel, onSwap: () -> Unit, onDismiss: () -> Unit) {
+private fun IngredientSheet(
+    item: DraftIngredient,
+    state: EditorState,
+    key: String,
+    viewModel: EditorViewModel,
+    onSwap: () -> Unit,
+    onPickMaker: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val recipes by viewModel.recipes.collectAsStateWithLifecycle()
     EditorSheet(onDismiss) {
         Text(state.catalog.name(ItemKind.Ingredient, item.ingredientId), style = MaterialTheme.typography.titleLarge)
         NumberField("Amount", item.qty) { qty -> viewModel.edit { it.patchIngredient(key, item.ingredientId) { i -> i.copy(qty = qty) } } }
-        UnitGroup.entries.forEach { group ->
-            Text(group.label, style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                units.filter { it.group == group }.forEach { unit ->
-                    FilterChip(
-                        selected = item.unit == unit.value,
-                        onClick = {
-                            val next = if (item.unit == unit.value) null else unit.value
-                            viewModel.edit { it.patchIngredient(key, item.ingredientId) { i -> i.copy(unit = next) } }
-                        },
-                        label = { Text(unit.value) },
-                    )
-                }
-            }
-        }
+        UnitChips(item.unit) { next -> viewModel.edit { it.patchIngredient(key, item.ingredientId) { i -> i.copy(unit = next) } } }
         OptionalSwitch(item.optional, "Applies to every step that uses it") { on -> viewModel.edit { it.setIngredientOptional(item.ingredientId, on) } }
+        ListItem(
+            headlineContent = { Text("Can be made with") },
+            supportingContent = {
+                val maker = item.recipeId?.let { id -> recipes.firstOrNull { it.id == id }?.title ?: "Recipe $id" }
+                Text(maker ?: "Nothing: always bought")
+            },
+            trailingContent = { Icon(Tabler.ChevronRight, contentDescription = null) },
+            modifier = Modifier.clickable(onClick = onPickMaker),
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onSwap) { Text("Swap") }
             OutlinedButton(onClick = {
                 viewModel.edit { it.removeIngredient(key, item.ingredientId) }
                 onDismiss()
             }) { Text("Remove") }
+        }
+    }
+}
+
+/** Unit picks grouped by kind, like the web's `QtyUnit`. Tapping the picked one clears it. */
+@Composable
+internal fun UnitChips(unit: String?, onChange: (String?) -> Unit) {
+    UnitGroup.entries.forEach { group ->
+        Text(group.label, style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            units.filter { it.group == group }.forEach { option ->
+                FilterChip(
+                    selected = unit == option.value,
+                    onClick = { onChange(if (unit == option.value) null else option.value) },
+                    label = { Text(option.value) },
+                )
+            }
         }
     }
 }

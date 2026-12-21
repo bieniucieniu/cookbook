@@ -39,7 +39,22 @@ import com.bieniucieniu.cookbook.mobile.domain.DraftSpan
 import com.bieniucieniu.cookbook.mobile.domain.ItemKind
 import com.bieniucieniu.cookbook.mobile.domain.RowMode
 import com.bieniucieniu.cookbook.mobile.domain.SpanKind
-import com.bieniucieniu.cookbook.mobile.domain.SummaryLine
+import com.bieniucieniu.cookbook.mobile.domain.ComposedLine
+import com.bieniucieniu.cookbook.mobile.domain.SubProduct
+import com.bieniucieniu.cookbook.mobile.domain.composeList
+import com.bieniucieniu.cookbook.mobile.domain.formatSpan
+import com.bieniucieniu.cookbook.mobile.domain.toCompose
+import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import com.bieniucieniu.cookbook.mobile.domain.formatAmount
 import com.bieniucieniu.cookbook.mobile.domain.formatDuration
 import com.bieniucieniu.cookbook.mobile.domain.rowMode
@@ -115,7 +130,7 @@ private fun StepItems(node: DraftNode, context: StepContext, large: Boolean) {
                     icon = ItemKind.Ingredient.icon,
                     amount = formatAmount(qty, item.unit),
                     name = context.catalog.name(ItemKind.Ingredient, item.ingredientId),
-                    supporting = supporting(item.optional, alts),
+                    supporting = supporting(item.optional, alts, made = item.recipeId != null),
                     key = itemKey(ItemKind.Ingredient, item.ingredientId, node.key).takeIf { large },
                     context = context,
                 )
@@ -143,8 +158,12 @@ private fun StepItems(node: DraftNode, context: StepContext, large: Boolean) {
     }
 }
 
-private fun supporting(optional: Boolean, alts: List<String>): String? =
-    listOfNotNull("optional".takeIf { optional }, alts.takeIf { it.isNotEmpty() }?.joinToString(prefix = "or ")).joinToString(" · ").ifBlank { null }
+private fun supporting(optional: Boolean, alts: List<String>, made: Boolean = false): String? =
+    listOfNotNull(
+        "optional".takeIf { optional },
+        alts.takeIf { it.isNotEmpty() }?.joinToString(prefix = "or "),
+        "make or buy".takeIf { made },
+    ).joinToString(" · ").ifBlank { null }
 
 /** The web's `ItemRow`: bold amount and name, supporting text, and a check box when [key] is set. */
 @Composable
@@ -269,40 +288,119 @@ fun LaneView(
 
 /** "What you need": recipe-wide ingredient and tool checklists, then Tips. */
 @Composable
-fun WhatYouNeed(context: StepContext, modifier: Modifier = Modifier) {
-    val summary = context.view.summary
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+fun WhatYouNeed(context: StepContext, picks: MealPicks, modifier: Modifier = Modifier) {
+    val view = context.view
+    val composed = remember(view, context.cooks, picks.make, picks.meal) {
+        composeList(
+            rootId = view.detail.id,
+            main = view.summary.toCompose(),
+            related = view.detail.related,
+            make = picks.make,
+            meal = picks.meal,
+            scale = if (view.draft.cooks > 0) context.cooks.toDouble() / view.draft.cooks else 1.0,
+            cooks = context.cooks,
+        )
+    }
+    val titles = remember(view) { view.detail.related.associate { it.id to it.title } + (view.detail.id to view.detail.title) }
+    val linked = remember(view) {
+        view.detail.links.mapNotNull { link -> view.detail.related.firstOrNull { it.id == link.recipeId }?.let { it to link.note } }
+    }
+    // Make / Buy and Add to meal change the list: its height animates instead of jumping.
+    Column(modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("What you need", style = MaterialTheme.typography.titleLarge)
-        if (summary.ingredients.isNotEmpty()) {
+        if (composed.subProducts.isNotEmpty()) {
+            IconLabel(Tabler.BowlSpoon, "Make or buy")
+            composed.subProducts.forEach { item -> SubProductRow(item, context, picks) }
+        }
+        if (composed.ingredients.isNotEmpty()) {
             Text("Ingredients", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            summary.ingredients.forEach { line -> SummaryRow(line, context) }
+            composed.ingredients.forEach { line -> ComposedRow(ItemKind.Ingredient, line, view.detail.id, titles, context) }
         }
-        if (summary.tools.isNotEmpty()) {
+        if (composed.tools.isNotEmpty()) {
             Text("Tools", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            summary.tools.forEach { line -> SummaryRow(line, context) }
+            composed.tools.forEach { line -> ComposedRow(ItemKind.Tool, line, view.detail.id, titles, context) }
         }
-        if (context.view.detail.notes.isNotBlank()) {
+        if (linked.isNotEmpty()) {
+            IconLabel(Tabler.Salad, "Goes well with")
+            linked.forEach { (recipe, note) ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f).clickable { picks.onOpenRecipe(recipe.id) }) {
+                        Text(recipe.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                        if (note.isNotBlank()) {
+                            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    FilterChip(
+                        selected = recipe.id in picks.meal,
+                        onClick = { picks.setInMeal(recipe.id, recipe.id !in picks.meal) },
+                        label = { Text("Add to meal") },
+                    )
+                }
+            }
+        }
+        if (view.detail.notes.isNotBlank()) {
             Text("Tips", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            MarkdownText(context.view.detail.notes)
+            MarkdownText(view.detail.notes)
+        }
+    }
+}
+
+/** The reader's make-or-buy and meal picks for this visit, and a way to open another recipe. */
+class MealPicks(
+    val make: Set<Long>,
+    val meal: List<Long>,
+    val setMade: (Long, Boolean) -> Unit,
+    val setInMeal: (Long, Boolean) -> Unit,
+    val onOpenRecipe: (Long) -> Unit,
+)
+
+@Composable
+private fun SubProductRow(item: SubProduct, context: StepContext, picks: MealPicks) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            context.catalog.name(ItemKind.Ingredient, item.ingredientId),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clickable { picks.onOpenRecipe(item.recipe.id) },
+        )
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            listOf(false to "Buy", true to "Make").forEachIndexed { index, (made, label) ->
+                SegmentedButton(
+                    selected = item.made == made,
+                    onClick = { picks.setMade(item.ingredientId, made) },
+                    shape = SegmentedButtonDefaults.itemShape(index, 2),
+                ) { Text(label) }
+            }
+        }
+        AnimatedVisibility(item.made, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+            val text = if (item.guess) {
+                "Counts one batch of ${item.recipe.title}: its yield does not match the amount used."
+            } else {
+                "Adds ${item.recipe.title} (${formatSpan(item.recipe.elapsedMinSeconds, item.recipe.elapsedMaxSeconds)})."
+            }
+            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-private fun SummaryRow(line: SummaryLine, context: StepContext) {
-    val amount = line.amounts.map { formatAmount(scaleAmount(it.qty, context.view.draft.cooks, context.cooks), it.unit) }.filter { it.isNotBlank() }.joinToString(" + ")
-    val alts = line.alts.map { context.catalog.name(line.kind, it.id) }
+private fun ComposedRow(kind: ItemKind, line: ComposedLine, rootId: Long, titles: Map<Long, String>, context: StepContext) {
+    val amount = line.amounts.map { formatAmount(it.qty, it.unit) }.filter { it.isNotBlank() }.joinToString(" + ")
+    val alts = line.alts.map { context.catalog.name(kind, it) }
+    // "for Paste, Naan" once a line comes from more than the recipe on screen.
+    val from = if (line.from == listOf(rootId)) null else line.from.joinToString(prefix = "for ") { titles[it].orEmpty() }
     val tags = listOfNotNull(
         "optional".takeIf { line.optional },
-        "in one option".takeIf { line.onlyInAlternative },
         alts.takeIf { it.isNotEmpty() }?.joinToString(prefix = "or "),
+        from,
+        "about".takeIf { line.guess },
     )
     ItemRow(
-        icon = line.kind.icon,
+        icon = kind.icon,
         amount = amount,
-        name = context.catalog.name(line.kind, line.id),
+        name = context.catalog.name(kind, line.id),
         supporting = tags.joinToString(" · ").ifBlank { null },
-        key = itemKey(line.kind, line.id),
+        key = itemKey(kind, line.id),
         context = context,
         modifier = Modifier.fillMaxWidth(),
     )
