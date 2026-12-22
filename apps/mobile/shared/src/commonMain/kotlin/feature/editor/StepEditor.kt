@@ -362,7 +362,7 @@ private fun IngredientSheet(
         ListItem(
             headlineContent = { Text("Can be made with") },
             supportingContent = {
-                val maker = item.recipeId?.let { id -> recipes.firstOrNull { it.id == id }?.title ?: "Recipe $id" }
+                val maker = item.recipeId?.let(recipes::title)
                 Text(maker ?: "Nothing: always bought")
             },
             trailingContent = { Icon(Tabler.ChevronRight, contentDescription = null) },

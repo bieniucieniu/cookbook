@@ -31,7 +31,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.bieniucieniu.cookbook.mobile.ui.common.PageTransition
+import com.bieniucieniu.cookbook.mobile.ui.common.ResourcePage
 import com.bieniucieniu.cookbook.mobile.ui.common.appear
 import com.bieniucieniu.cookbook.mobile.ui.common.phase
 import kotlinx.coroutines.delay
@@ -87,25 +87,18 @@ fun RecipeListScreen(
             ScreenBar(title = "Cookbook", actions = if (signedIn) listOf(settings, newRecipe) else listOf(login, settings))
         },
     ) { padding ->
-        PageTransition(state, { it.phase() }) { shown ->
-            val recipes = shown.data
-            when {
-                recipes == null && shown.error != null -> PageMessage(
-                    Tabler.AlertTriangle,
-                    "Could not load recipes",
-                    detail = shown.error.userMessage(),
-                    error = true,
-                    modifier = Modifier.padding(padding),
-                    action = { TextButton(onClick = viewModel::refresh) { Text("Try again") } },
-                )
-                recipes == null -> PageLoading(Modifier.padding(padding))
-                else -> PullToRefreshBox(
-                    isRefreshing = shown.loading,
-                    onRefresh = viewModel::refresh,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    RecipeGrid(recipes, columns, padding, width, signedIn, onOpen)
-                }
+        ResourcePage(
+            state,
+            padding,
+            "Could not load recipes",
+            action = { TextButton(onClick = viewModel::refresh) { Text("Try again") } },
+        ) { recipes ->
+            PullToRefreshBox(
+                isRefreshing = state.loading,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                RecipeGrid(recipes, columns, padding, width, signedIn, onOpen)
             }
         }
     }

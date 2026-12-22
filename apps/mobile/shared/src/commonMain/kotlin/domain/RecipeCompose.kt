@@ -85,8 +85,8 @@ fun batches(amounts: List<SummaryAmount>, factor: Double, yieldQty: Double?, yie
 private class Entry(val id: Long) {
     val amounts = mutableListOf<SummaryAmount>()
     var optional = true
-    val alts = mutableListOf<Long>()
-    val from = mutableListOf<Long>()
+    val alts = LinkedHashSet<Long>()
+    val from = LinkedHashSet<Long>()
     var guess = false
 
     fun line() = ComposedLine(id, amounts.toList(), optional, alts.toList(), from.toList(), guess)
@@ -128,8 +128,8 @@ fun composeList(
             }
         }
         entry.optional = entry.optional && line.optional
-        for (alt in line.alts) if (alt !in entry.alts) entry.alts += alt
-        if (from !in entry.from) entry.from += from
+        entry.alts += line.alts
+        entry.from += from
         entry.guess = entry.guess || guess
     }
 

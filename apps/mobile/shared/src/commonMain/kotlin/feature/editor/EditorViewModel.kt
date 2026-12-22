@@ -41,6 +41,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -60,6 +62,14 @@ data class EditorState(
 
 /** A recipe to pick as a sub-recipe or a link. */
 data class RecipeOption(val id: Long, val title: String)
+
+/** The recipes the pickers offer, by title, and one title lookup for every place that shows a picked id. */
+class RecipeOptions(val all: List<RecipeOption> = emptyList()) {
+    private val titles = all.associate { it.id to it.title }
+
+    /** The title, or "Recipe N" for one the user can no longer see. */
+    fun title(id: Long): String = titles[id] ?: "Recipe $id"
+}
 
 /** What the right pane (or the whole screen on phones) shows. */
 sealed interface Selection {
@@ -90,19 +100,23 @@ class EditorViewModel(
     private val _uploading = MutableStateFlow(false)
     val uploading: StateFlow<Boolean> = _uploading.asStateFlow()
 
-    private val catalog = repository.catalog()
-
-    /** Recipes the user can open, by title, for the sub-recipe and link pickers. This one is left out. */
-    val recipes: StateFlow<List<RecipeOption>> = repository.recipes()
+    /**
+     * Recipes the user can open, by title, for the sub-recipe and link pickers. This one is left
+     * out. Read only while a picker or a picked title shows.
+     */
+    val recipes: StateFlow<RecipeOptions> = repository.recipes()
         .map { resource ->
-            resource.data.orEmpty()
-                .filter { it.id != recipeId }
-                .map { RecipeOption(it.id, it.title) }
-                .sortedBy { it.title.lowercase() }
+            RecipeOptions(
+                resource.data.orEmpty()
+                    .filter { it.id != recipeId }
+                    .map { RecipeOption(it.id, it.title) }
+                    .sortedBy { it.title.lowercase() },
+            )
         }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecipeOptions())
 
-    val state: StateFlow<EditorState?> = combine(_draft, catalog) { draft, catalog ->
+    val state: StateFlow<EditorState?> = combine(_draft, repository.catalog) { draft, catalog ->
         draft?.let {
             val issues = validateGraph(it.nodes, it.edges)
             val summary = summarize(it.nodes, it.edges)

@@ -17,18 +17,12 @@ enum Route: Hashable {
     case recipeSettings(id: Int64)
     case settings
 
-    /// The recipe whose view models this route shares (recipe and cook show the same one).
-    var sharedRecipe: Int64? {
+    /// The view model store this route shares with others (`IosApp.recipeOwner` / `editorOwner`):
+    /// recipe and cook show one recipe's; the editor and its pickers edit one draft (-1: new).
+    var sharedOwner: String? {
         switch self {
-        case .recipe(let id), .cook(let id, _): id
-        default: nil
-        }
-    }
-
-    /// The editor store this route shares (`IosApp.editorOwner`): its recipe id, -1 for a new recipe.
-    var sharedEditor: Int64? {
-        switch self {
-        case .editor(let id), .editorMaker(let id, _), .editorLinks(let id): id ?? -1
+        case .recipe(let id), .cook(let id, _): "recipe-\(id)"
+        case .editor(let id), .editorMaker(let id, _), .editorLinks(let id): "editor-\(id ?? -1)"
         default: nil
         }
     }
@@ -82,15 +76,11 @@ final class Router {
         }
     }
 
-    /// Recipe view models live in a store per recipe (`IosApp.recipeOwner`); free it once no route shows the recipe.
+    /// Shared view model stores (`Route.sharedOwner`) are freed once no route on the stack uses them.
     private func releaseUnused(before old: [Route]) {
-        let shown = Set(path.compactMap(\.sharedRecipe))
-        for id in Set(old.compactMap(\.sharedRecipe)).subtracting(shown) {
-            IosApp.shared.release(recipeId: id)
-        }
-        let editing = Set(path.compactMap(\.sharedEditor))
-        for id in Set(old.compactMap(\.sharedEditor)).subtracting(editing) {
-            IosApp.shared.releaseEditor(id: id)
+        let used = Set(path.compactMap(\.sharedOwner))
+        for owner in Set(old.compactMap(\.sharedOwner)).subtracting(used) {
+            IosApp.shared.release(owner: owner)
         }
     }
 }

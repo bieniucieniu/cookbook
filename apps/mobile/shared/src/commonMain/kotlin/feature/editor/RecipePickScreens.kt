@@ -33,14 +33,15 @@ import com.bieniucieniu.cookbook.mobile.domain.removeLink
 import com.bieniucieniu.cookbook.mobile.domain.setIngredientRecipe
 import com.bieniucieniu.cookbook.mobile.domain.setLinkNote
 import com.bieniucieniu.cookbook.mobile.ui.common.PageLoading
-import com.bieniucieniu.cookbook.mobile.ui.common.PagePhase
-import com.bieniucieniu.cookbook.mobile.ui.common.PageTransition
+import com.bieniucieniu.cookbook.mobile.ui.common.LoadedPage
 import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 
 /** Search over [RecipeOption] titles; blank shows all. */
-private fun List<RecipeOption>.matching(query: String) =
-    if (query.isBlank()) this else filter { it.title.contains(query.trim(), ignoreCase = true) }
+private fun List<RecipeOption>.matching(query: String): List<RecipeOption> {
+    val needle = query.trim()
+    return if (needle.isEmpty()) this else filter { it.title.contains(needle, ignoreCase = true) }
+}
 
 @Composable
 private fun SearchField(query: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
@@ -64,14 +65,9 @@ fun MakerScreen(ingredientId: Long, viewModel: EditorViewModel, onBack: () -> Un
     val state by viewModel.state.collectAsStateWithLifecycle()
     val recipes by viewModel.recipes.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
-    val current = state
-    val name = current?.catalog?.name(ItemKind.Ingredient, ingredientId) ?: "Ingredient"
+    val name = state?.catalog?.name(ItemKind.Ingredient, ingredientId) ?: "Ingredient"
     Scaffold(topBar = { ScreenBar(title = "Make $name with", onBack = onBack) }) { padding ->
-        PageTransition(state, { if (it == null) PagePhase.Loading else PagePhase.Content }) { current ->
-            if (current == null) {
-                PageLoading(Modifier.padding(padding))
-                return@PageTransition
-            }
+        LoadedPage(state, padding) { current ->
             val picked = current.draft.nodes.firstNotNullOfOrNull { node ->
                 node.ingredients.firstOrNull { it.ingredientId == ingredientId }?.recipeId
             }
@@ -82,11 +78,11 @@ fun MakerScreen(ingredientId: Long, viewModel: EditorViewModel, onBack: () -> Un
             LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
                 item { SearchField(query, { query = it }, Modifier.padding(16.dp)) }
                 item {
-                    PickRow("Nothing: always bought", selected = picked == null) { pick(null) }
+                    RadioRow("Nothing: always bought", selected = picked == null) { pick(null) }
                     HorizontalDivider()
                 }
-                items(recipes.matching(query), key = { it.id }) { recipe ->
-                    PickRow(recipe.title, selected = recipe.id == picked, Modifier.animateItem()) { pick(recipe.id) }
+                items(recipes.all.matching(query), key = { it.id }) { recipe ->
+                    RadioRow(recipe.title, selected = recipe.id == picked, Modifier.animateItem()) { pick(recipe.id) }
                 }
             }
         }
@@ -94,7 +90,7 @@ fun MakerScreen(ingredientId: Long, viewModel: EditorViewModel, onBack: () -> Un
 }
 
 @Composable
-private fun PickRow(title: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun RadioRow(title: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     ListItem(
         headlineContent = { Text(title) },
         leadingContent = { RadioButton(selected = selected, onClick = null) },
@@ -112,14 +108,9 @@ fun LinksScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
     val recipes by viewModel.recipes.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     Scaffold(topBar = { ScreenBar(title = "Goes well with", onBack = onBack) }) { padding ->
-        PageTransition(state, { if (it == null) PagePhase.Loading else PagePhase.Content }) { current ->
-            if (current == null) {
-                PageLoading(Modifier.padding(padding))
-                return@PageTransition
-            }
+        LoadedPage(state, padding) { current ->
             val links = current.draft.links
             val linked = links.map { it.recipeId }.toSet()
-            val titleOf = { id: Long -> recipes.firstOrNull { it.id == id }?.title ?: "Recipe $id" }
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -147,13 +138,13 @@ fun LinksScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                         OutlinedTextField(
                             value = link.note,
                             onValueChange = { note -> viewModel.edit { it.setLinkNote(link.recipeId, note) } },
-                            label = { Text("${titleOf(link.recipeId)}: note") },
+                            label = { Text("${recipes.title(link.recipeId)}: note") },
                             placeholder = { Text("Optional, like “for dipping”") },
                             singleLine = true,
                             modifier = Modifier.weight(1f),
                         )
                         IconButton(onClick = { viewModel.edit { it.removeLink(link.recipeId) } }) {
-                            Icon(Tabler.Trash, contentDescription = "Remove ${titleOf(link.recipeId)}")
+                            Icon(Tabler.Trash, contentDescription = "Remove ${recipes.title(link.recipeId)}")
                         }
                     }
                 }
@@ -162,7 +153,7 @@ fun LinksScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                     Text("Add a recipe", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
                     SearchField(query, { query = it }, Modifier.padding(horizontal = 16.dp))
                 }
-                items(recipes.filter { it.id !in linked }.matching(query), key = { "add-${it.id}" }) { recipe ->
+                items(recipes.all.filter { it.id !in linked }.matching(query), key = { "add-${it.id}" }) { recipe ->
                     ListItem(
                         headlineContent = { Text(recipe.title) },
                         leadingContent = { Icon(Tabler.Plus, contentDescription = null) },

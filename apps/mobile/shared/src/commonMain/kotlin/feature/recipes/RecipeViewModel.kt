@@ -74,13 +74,22 @@ class RecipeViewModel(
     auth: AuthRepository,
     private val messenger: Messenger,
 ) : ViewModel() {
+    // Loading and refresh states re-emit the same detail: build the view (draft, lanes, summary)
+    // only when the detail itself changed.
+    private var built: Pair<RecipeDetail, RecipeView>? = null
+
     val recipe: StateFlow<Resource<RecipeView>> = repository.recipe(id)
-        .map { resource -> Resource(resource.data?.let(RecipeView::of), resource.loading, resource.error) }
+        .map { resource ->
+            val view = resource.data?.let { detail ->
+                built?.takeIf { it.first === detail }?.second ?: RecipeView.of(detail).also { built = detail to it }
+            }
+            Resource(view, resource.loading, resource.error)
+        }
         // Decoding and graph layout are CPU work; keep them off the main thread.
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Resource())
 
-    val catalog: StateFlow<Catalog> = repository.catalog()
+    val catalog: StateFlow<Catalog> = repository.catalog
 
     /** Signed-in user id, for the owner and comment-author checks; null when signed out. */
     val userId: StateFlow<Long?> = auth.session
@@ -99,9 +108,9 @@ class RecipeViewModel(
     private val _make = MutableStateFlow(emptySet<Long>())
     val make: StateFlow<Set<Long>> = _make.asStateFlow()
 
-    /** Linked recipes added to the meal, in link order. This visit only. */
-    private val _meal = MutableStateFlow(emptyList<Long>())
-    val meal: StateFlow<List<Long>> = _meal.asStateFlow()
+    /** Linked recipes added to the meal. This visit only. */
+    private val _meal = MutableStateFlow(emptySet<Long>())
+    val meal: StateFlow<Set<Long>> = _meal.asStateFlow()
 
     val canEdit: StateFlow<Boolean> = combine(recipe, userId) { r, user -> user != null && r.data?.detail?.ownerId == user }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -118,11 +127,7 @@ class RecipeViewModel(
     }
 
     fun setInMeal(recipeId: Long, included: Boolean) {
-        val order = recipe.value.data?.detail?.links.orEmpty().map { it.recipeId }
-        _meal.update { current ->
-            val rest = current - recipeId
-            if (included) (rest + recipeId).sortedBy { order.indexOf(it) } else rest
-        }
+        _meal.update { if (included) it + recipeId else it - recipeId }
     }
 
     fun toggle(itemKey: String) {

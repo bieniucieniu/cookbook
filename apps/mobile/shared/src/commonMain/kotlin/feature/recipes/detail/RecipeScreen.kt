@@ -58,7 +58,7 @@ import com.bieniucieniu.cookbook.mobile.ui.common.IconLabel
 import com.bieniucieniu.cookbook.mobile.ui.common.MarkdownText
 import com.bieniucieniu.cookbook.mobile.ui.common.PageLoading
 import com.bieniucieniu.cookbook.mobile.ui.common.phase
-import com.bieniucieniu.cookbook.mobile.ui.common.PageTransition
+import com.bieniucieniu.cookbook.mobile.ui.common.ResourcePage
 import com.bieniucieniu.cookbook.mobile.ui.common.PageMessage
 import com.bieniucieniu.cookbook.mobile.ui.common.Stepper
 import com.bieniucieniu.cookbook.mobile.ui.common.WidthClass
@@ -94,64 +94,50 @@ fun RecipeScreen(
     val canEdit by viewModel.canEdit.collectAsStateWithLifecycle()
     val make by viewModel.make.collectAsStateWithLifecycle()
     val meal by viewModel.meal.collectAsStateWithLifecycle()
-    val picks = MealPicks(make, meal, viewModel::setMade, viewModel::setInMeal, onOpenRecipe)
+    val picks = remember(make, meal, onOpenRecipe) { MealPicks(make, meal, viewModel::setMade, viewModel::setInMeal, onOpenRecipe) }
     val prefs = koinInject<Prefs>()
     val repository = koinInject<RecipeRepository>()
     val sideBySide by prefs.sideBySide.collectAsStateWithLifecycle()
-    val view = state.data
     val width = widthClass()
 
     val actions = buildList {
-        if (canEdit && view != null) {
+        if (canEdit && state.data != null) {
             add(GlassAction("settings", "Recipe settings", "gearshape", Tabler.Settings, onClick = onSettings))
             add(GlassAction("edit", "Edit", "pencil", Tabler.Pencil, onClick = onEdit))
         }
     }
-    Scaffold(topBar = { ScreenBar(title = view?.detail?.title ?: "Recipe", onBack = onBack, actions = actions) }) { padding ->
-        PageTransition(state, { it.phase() }) { shown ->
-            val view = shown.data
-            when {
-                view == null && shown.error != null -> PageMessage(
-                    Tabler.AlertTriangle,
-                    "Recipe not found",
-                    detail = shown.error?.userMessage(),
-                    error = true,
-                    modifier = Modifier.padding(padding),
-                )
-                view == null -> PageLoading(Modifier.padding(padding))
-                else -> {
-                    val context = StepContext(view, catalog, cooks ?: view.draft.cooks, checked, viewModel::toggle, onSpan = null)
-                    Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)
-                            .padding(horizontal = width.gutter).padding(bottom = 32.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        RecipeHeader(view, repository::photoUrl)
-                        FlowRow(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            itemVerticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Stepper(cooks ?: view.draft.cooks, viewModel::setCooks, 1..24, "portions", showLabel = false)
-                            Button(onClick = { onCook(view.firstStep) }, shape = MaterialTheme.shapes.medium) {
-                                Icon(Tabler.ChefHat, contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
-                                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                                Text("Start cooking")
-                            }
-                        }
-                        HorizontalDivider()
-                        if (width >= WidthClass.Expanded) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                                WhatYouNeed(context, picks, Modifier.width(320.dp))
-                                Steps(view, context, sideBySide, prefs::setSideBySide, onCook, Modifier.weight(1f))
-                            }
-                        } else {
-                            WhatYouNeed(context, picks)
-                            HorizontalDivider()
-                            Steps(view, context, sideBySide, prefs::setSideBySide, onCook)
-                        }
+    Scaffold(topBar = { ScreenBar(title = state.data?.detail?.title ?: "Recipe", onBack = onBack, actions = actions) }) { padding ->
+        ResourcePage(state, padding, "Recipe not found") { view ->
+            val context = StepContext(view, catalog, cooks ?: view.draft.cooks, checked, viewModel::toggle, onSpan = null)
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)
+                    .padding(horizontal = width.gutter).padding(bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                RecipeHeader(view, repository::photoUrl)
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Stepper(cooks ?: view.draft.cooks, viewModel::setCooks, 1..24, "portions", showLabel = false)
+                    Button(onClick = { onCook(view.firstStep) }, shape = MaterialTheme.shapes.medium) {
+                        Icon(Tabler.ChefHat, contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text("Start cooking")
                     }
+                }
+                HorizontalDivider()
+                if (width >= WidthClass.Expanded) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                        WhatYouNeed(context, picks, Modifier.width(320.dp))
+                        Steps(view, context, sideBySide, prefs::setSideBySide, onCook, Modifier.weight(1f))
+                    }
+                } else {
+                    WhatYouNeed(context, picks)
+                    HorizontalDivider()
+                    Steps(view, context, sideBySide, prefs::setSideBySide, onCook)
                 }
             }
         }

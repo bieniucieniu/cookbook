@@ -44,16 +44,16 @@ class RecipeRepository(
     private val baseUrl: String,
     scope: CoroutineScope,
 ) {
-    fun recipes(refresh: Boolean = false): Flow<Resource<List<RecipeListItem>>> = stores.stream(stores.recipes, Unit, refresh)
+    fun recipes(refresh: Boolean = false): Flow<Resource<List<RecipeListItem>>> = stores.recipes.stream(Unit, refresh)
 
-    fun recipe(id: Long): Flow<Resource<RecipeDetail>> = stores.stream(stores.recipe, id)
+    fun recipe(id: Long): Flow<Resource<RecipeDetail>> = stores.recipe.stream(id)
 
     /** Ingredient and tool names, sorted. Empty until the first load. */
     // One copy for the whole app, built off the main thread: every screen shares it instead of
     // decoding and sorting both dictionaries again. Kept while anyone reads it, and 1 min after.
-    private val sharedCatalog: StateFlow<Catalog> = combine(
-        stores.stream(stores.ingredients, Unit),
-        stores.stream(stores.tools, Unit),
+    val catalog: StateFlow<Catalog> = combine(
+        stores.ingredients.stream(Unit),
+        stores.tools.stream(Unit),
     ) { ingredients, tools ->
         Catalog(
             ingredients = ingredients.data.orEmpty().map { CatalogItem(it.id, it.slug, it.name) }.sortedBy { it.name.lowercase() },
@@ -61,23 +61,21 @@ class RecipeRepository(
         )
     }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(60_000), Catalog())
 
-    fun catalog(): StateFlow<Catalog> = sharedCatalog
-
     private val photos = "$baseUrl/api/v1/photos"
 
     fun photoUrl(id: Long): String = "$photos/$id"
 
     suspend fun create(draft: RecipeDraft): RecipeDetail {
         val created = api.recipes.createRecipe(draftToWrite(draft)).bodyOrThrow()
-        stores.refresh(stores.recipes, Unit)
+        stores.recipes.refresh(Unit)
         return created
     }
 
     suspend fun update(id: Long, draft: RecipeDraft): RecipeDetail {
         val updated = api.recipes.updateRecipe(id, draftToWrite(draft)).bodyOrThrow()
         coroutineScope {
-            launch { stores.refresh(stores.recipe, id) }
-            launch { stores.refresh(stores.recipes, Unit) }
+            launch { stores.recipe.refresh(id) }
+            launch { stores.recipes.refresh(Unit) }
         }
         return updated
     }
@@ -85,17 +83,17 @@ class RecipeRepository(
     suspend fun delete(id: Long) {
         api.recipes.deleteRecipe(id).ensureSuccess()
         stores.recipe.clear(id)
-        stores.refresh(stores.recipes, Unit)
+        stores.recipes.refresh(Unit)
     }
 
     suspend fun comment(id: Long, stepKey: String, body: String) {
         api.recipes.createRecipeComment(id, CommentWrite(stepKey, body.trim())).bodyOrThrow()
-        stores.refresh(stores.recipe, id)
+        stores.recipe.refresh(id)
     }
 
     suspend fun deleteComment(id: Long, commentId: Long) {
         api.recipes.deleteRecipeComment(id, commentId).ensureSuccess()
-        stores.refresh(stores.recipe, id)
+        stores.recipe.refresh(id)
     }
 
     /** Null when the caller may not manage access (only the owner can list grants). */
@@ -123,8 +121,8 @@ class RecipeRepository(
             ItemKind.Tool -> api.tools.createTool(write).bodyOrThrow().let { CatalogItem(it.id, it.slug, it.name) }
         }
         when (kind) {
-            ItemKind.Ingredient -> stores.refresh(stores.ingredients, Unit)
-            ItemKind.Tool -> stores.refresh(stores.tools, Unit)
+            ItemKind.Ingredient -> stores.ingredients.refresh(Unit)
+            ItemKind.Tool -> stores.tools.refresh(Unit)
         }
         return created
     }

@@ -10,6 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -33,18 +35,27 @@ fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
 class Cache(driver: SqlDriver, private val io: CoroutineDispatcher = Dispatchers.IO) {
     private val queries = CookbookCache(driver).cacheQueries
 
-    // SQLDelight re-runs every query on any write to the table; only decode when this row changed.
+    // SQLDelight re-runs every query on any write to the table; only decode when this row's JSON
+    // changed. A background refresh that brings the same content only moves `fetched_at`, so the
+    // decoded value (and everything built from it downstream) is reused.
     // A row written by an older app (a field the model now requires is missing) reads as a miss,
     // so the store fetches it again instead of failing.
-    fun <T> observe(kind: String, key: String, serializer: KSerializer<T>): Flow<Cached<T>?> =
-        queries.get(kind, key).asFlow().mapToOneOrNull(io).distinctUntilChanged().map { row ->
-            row?.let { cached ->
-                runCatching { CookbookJson.decodeFromString(serializer, cached.json) }.getOrNull()
-                    ?.let { Cached<T>(it, cached.fetched_at) }
-            }
-        }
-            // Decoding a recipe is CPU work: keep it off the main thread whoever collects.
-            .flowOn(Dispatchers.Default)
+    fun <T> observe(kind: String, key: String, serializer: KSerializer<T>): Flow<Cached<T>?> = flow {
+        var lastJson: String? = null
+        var lastValue: T? = null
+        emitAll(
+            queries.get(kind, key).asFlow().mapToOneOrNull(io).distinctUntilChanged().map { row ->
+                if (row == null) return@map null
+                if (row.json != lastJson) {
+                    lastJson = row.json
+                    lastValue = runCatching { CookbookJson.decodeFromString(serializer, row.json) }.getOrNull()
+                }
+                lastValue?.let { Cached<T>(it, row.fetched_at) }
+            },
+        )
+    }
+        // Decoding a recipe is CPU work: keep it off the main thread whoever collects.
+        .flowOn(Dispatchers.Default)
 
     suspend fun <T> write(kind: String, key: String, serializer: KSerializer<T>, value: Cached<T>) = withContext(io) {
         queries.put(kind, key, CookbookJson.encodeToString(serializer, value.value), value.fetchedAt)

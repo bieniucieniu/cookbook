@@ -1,11 +1,12 @@
 package com.bieniucieniu.cookbook.mobile.feature.editor
 
 import androidx.compose.runtime.remember
+import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import com.bieniucieniu.cookbook.mobile.ui.nav.AppNavigator
 import com.bieniucieniu.cookbook.mobile.ui.nav.screen
 
-fun NavGraphBuilder.editorGraph(navigator: AppNavigator) {
+fun NavGraphBuilder.editorGraph(nav: NavController, navigator: AppNavigator) {
     screen<Editor> { _, route ->
         EditorScreen(
             id = route.id,
@@ -17,12 +18,12 @@ fun NavGraphBuilder.editorGraph(navigator: AppNavigator) {
         )
     }
     // The pickers edit the editor's draft: they take the view model from the Editor entry below them.
-    screen<EditorMaker> { entry, route ->
-        val owner = remember(entry) { navigator.editorEntry() ?: entry }
-        MakerScreen(route.ingredientId, editorViewModel(route.editorId, owner), onBack = navigator::back)
+    screen<EditorMaker> { _, route ->
+        val editor = remember(nav) { nav.getBackStackEntry<Editor>() }
+        MakerScreen(route.ingredientId, editorViewModel(route.editorId, editor), onBack = navigator::back)
     }
-    screen<EditorLinks> { entry, route ->
-        val owner = remember(entry) { navigator.editorEntry() ?: entry }
-        LinksScreen(editorViewModel(route.editorId, owner), onBack = navigator::back)
+    screen<EditorLinks> { _, route ->
+        val editor = remember(nav) { nav.getBackStackEntry<Editor>() }
+        LinksScreen(editorViewModel(route.editorId, editor), onBack = navigator::back)
     }
 }

@@ -105,7 +105,7 @@ private fun AppNavHost(nav: NavHostController) {
                 popExitTransition = { NavMotion.popExit },
             ) {
                 recipesGraph(nav, navigator)
-                editorGraph(navigator)
+                editorGraph(nav, navigator)
                 settingsGraph(navigator)
             }
             // Outside the navigation stack: screens slide under it, and it switches to each screen's bar.

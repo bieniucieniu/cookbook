@@ -43,7 +43,7 @@ class AuthRepository(
     private val baseUrl: String,
     scope: CoroutineScope,
 ) {
-    val session: StateFlow<Session> = stores.stream(stores.account, Unit)
+    val session: StateFlow<Session> = stores.account.stream(Unit)
         .map { resource ->
             when (val me = resource.data?.me) {
                 null -> if (resource.data != null || !tokens.present) Session.SignedOut else Session.Unknown
@@ -112,8 +112,8 @@ class AuthRepository(
 
     /** Who is signed in and what they can see, fetched together. */
     private suspend fun refreshSignedInData() = coroutineScope {
-        launch { stores.refresh(stores.account, Unit) }
-        launch { stores.refresh(stores.recipes, Unit) }
+        launch { stores.account.refresh(Unit) }
+        launch { stores.recipes.refresh(Unit) }
         Unit
     }
 }

@@ -130,7 +130,7 @@ private fun StepItems(node: DraftNode, context: StepContext, large: Boolean) {
                     icon = ItemKind.Ingredient.icon,
                     amount = formatAmount(qty, item.unit),
                     name = context.catalog.name(ItemKind.Ingredient, item.ingredientId),
-                    supporting = supporting(item.optional, alts, made = item.recipeId != null),
+                    supporting = supporting(item.optional, alts, "make or buy".takeIf { item.recipeId != null }),
                     key = itemKey(ItemKind.Ingredient, item.ingredientId, node.key).takeIf { large },
                     context = context,
                 )
@@ -158,11 +158,12 @@ private fun StepItems(node: DraftNode, context: StepContext, large: Boolean) {
     }
 }
 
-private fun supporting(optional: Boolean, alts: List<String>, made: Boolean = false): String? =
+/** "optional · or butter · …" under an item, or null when there is nothing to say. */
+private fun supporting(optional: Boolean, alts: List<String>, vararg extra: String?): String? =
     listOfNotNull(
         "optional".takeIf { optional },
         alts.takeIf { it.isNotEmpty() }?.joinToString(prefix = "or "),
-        "make or buy".takeIf { made },
+        *extra,
     ).joinToString(" · ").ifBlank { null }
 
 /** The web's `ItemRow`: bold amount and name, supporting text, and a check box when [key] is set. */
@@ -290,21 +291,21 @@ fun LaneView(
 @Composable
 fun WhatYouNeed(context: StepContext, picks: MealPicks, modifier: Modifier = Modifier) {
     val view = context.view
+    val related = remember(view) { view.detail.related.associateBy { it.id } }
     val composed = remember(view, context.cooks, picks.make, picks.meal) {
         composeList(
             rootId = view.detail.id,
             main = view.summary.toCompose(),
             related = view.detail.related,
             make = picks.make,
-            meal = picks.meal,
+            // Summed in link order, like the web.
+            meal = view.detail.links.map { it.recipeId }.filter { it in picks.meal },
             scale = if (view.draft.cooks > 0) context.cooks.toDouble() / view.draft.cooks else 1.0,
             cooks = context.cooks,
         )
     }
-    val titles = remember(view) { view.detail.related.associate { it.id to it.title } + (view.detail.id to view.detail.title) }
-    val linked = remember(view) {
-        view.detail.links.mapNotNull { link -> view.detail.related.firstOrNull { it.id == link.recipeId }?.let { it to link.note } }
-    }
+    val titles = remember(view) { related.mapValues { it.value.title } + (view.detail.id to view.detail.title) }
+    val linked = remember(view) { view.detail.links.mapNotNull { link -> related[link.recipeId]?.let { it to link.note } } }
     // Make / Buy and Add to meal change the list: its height animates instead of jumping.
     Column(modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("What you need", style = MaterialTheme.typography.titleLarge)
@@ -346,9 +347,9 @@ fun WhatYouNeed(context: StepContext, picks: MealPicks, modifier: Modifier = Mod
 }
 
 /** The reader's make-or-buy and meal picks for this visit, and a way to open another recipe. */
-class MealPicks(
+data class MealPicks(
     val make: Set<Long>,
-    val meal: List<Long>,
+    val meal: Set<Long>,
     val setMade: (Long, Boolean) -> Unit,
     val setInMeal: (Long, Boolean) -> Unit,
     val onOpenRecipe: (Long) -> Unit,
@@ -386,20 +387,13 @@ private fun SubProductRow(item: SubProduct, context: StepContext, picks: MealPic
 @Composable
 private fun ComposedRow(kind: ItemKind, line: ComposedLine, rootId: Long, titles: Map<Long, String>, context: StepContext) {
     val amount = line.amounts.map { formatAmount(it.qty, it.unit) }.filter { it.isNotBlank() }.joinToString(" + ")
-    val alts = line.alts.map { context.catalog.name(kind, it) }
     // "for Paste, Naan" once a line comes from more than the recipe on screen.
-    val from = if (line.from == listOf(rootId)) null else line.from.joinToString(prefix = "for ") { titles[it].orEmpty() }
-    val tags = listOfNotNull(
-        "optional".takeIf { line.optional },
-        alts.takeIf { it.isNotEmpty() }?.joinToString(prefix = "or "),
-        from,
-        "about".takeIf { line.guess },
-    )
+    val from = if (line.from.singleOrNull() == rootId) null else line.from.joinToString(prefix = "for ") { titles[it].orEmpty() }
     ItemRow(
         icon = kind.icon,
         amount = amount,
         name = context.catalog.name(kind, line.id),
-        supporting = tags.joinToString(" · ").ifBlank { null },
+        supporting = supporting(line.optional, line.alts.map { context.catalog.name(kind, it) }, from, "about".takeIf { line.guess }),
         key = itemKey(kind, line.id),
         context = context,
         modifier = Modifier.fillMaxWidth(),

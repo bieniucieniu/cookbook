@@ -65,8 +65,7 @@ import com.bieniucieniu.cookbook.mobile.domain.rowMode
 import com.bieniucieniu.cookbook.mobile.domain.stepSeconds
 import com.bieniucieniu.cookbook.mobile.ui.common.IconLabel
 import com.bieniucieniu.cookbook.mobile.ui.common.PageLoading
-import com.bieniucieniu.cookbook.mobile.ui.common.PagePhase
-import com.bieniucieniu.cookbook.mobile.ui.common.PageTransition
+import com.bieniucieniu.cookbook.mobile.ui.common.LoadedPage
 import com.bieniucieniu.cookbook.mobile.ui.common.StepNumber
 import com.bieniucieniu.cookbook.mobile.ui.common.Stepper
 import com.bieniucieniu.cookbook.mobile.ui.common.WidthClass
@@ -76,7 +75,6 @@ import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
-import androidx.compose.foundation.clickable
 import androidx.compose.material3.ListItem
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -124,11 +122,7 @@ fun EditorScreen(
     Scaffold(
         topBar = { ScreenBar(title = if (id == null) "New recipe" else "Edit recipe", onBack = onClose, actions = actions) },
     ) { padding ->
-        PageTransition(state, { if (it == null) PagePhase.Loading else PagePhase.Content }) { current ->
-            if (current == null) {
-                PageLoading(Modifier.padding(padding))
-                return@PageTransition
-            }
+        LoadedPage(state, padding) { current ->
             val summary = @Composable { modifier: Modifier -> SummaryPanel(current, viewModel, modifier) }
             val detail = @Composable { modifier: Modifier ->
                 when (val s = selection) {
@@ -396,7 +390,7 @@ private fun DetailsPane(state: EditorState, viewModel: EditorViewModel, onLinks:
         ListItem(
             headlineContent = { Text("Goes well with") },
             supportingContent = {
-                val titles = draft.links.map { link -> recipes.firstOrNull { it.id == link.recipeId }?.title ?: "Recipe ${link.recipeId}" }
+                val titles = draft.links.map { recipes.title(it.recipeId) }
                 Text(if (titles.isEmpty()) "A side, sauce, bread…" else titles.joinToString(", "))
             },
             leadingContent = { Icon(Tabler.Salad, contentDescription = null) },

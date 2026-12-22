@@ -13,8 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.bieniucieniu.cookbook.mobile.ui.common.Messenger
 
@@ -28,7 +26,6 @@ class RecipeListViewModel(
     /** Cached list first, then the network; pull to refresh forces a fetch. */
     val recipes: StateFlow<Resource<List<RecipeListItem>>> = refreshes
         .flatMapLatest { count -> repository.recipes(refresh = count > 0) }
-        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Resource())
 
     /** Signed in: New recipe shows, and the empty state invites a first recipe. */

@@ -82,6 +82,43 @@ fun <T> Flow<StoreReadResponse<Cached<T>>>.asResource(): Flow<Resource<T>> =
     }
 
 /**
+ * One Store5 store and how old its cached rows may get before a read refreshes them. Not a Store5
+ * `Validator`: that hides a stale row until the network answers (a spinner, and nothing offline).
+ * Here the row shows at once and [stream] refreshes it in the background.
+ */
+class CachedStore<K : Any, T>(private val store: Store<K, Cached<T>>, private val maxAge: Duration) {
+    /**
+     * Cache first: a cached row shows at once, whatever its age. A missing row (or [refresh]) fetches
+     * now; a row older than [maxAge] refreshes in the background and the screen updates when it
+     * lands. Offline, the cached row stays.
+     */
+    fun stream(key: K, refresh: Boolean = false): Flow<Resource<T>> =
+        channelFlow {
+            var checked = refresh
+            store.stream(StoreReadRequest.cached(key, refresh = refresh)).collect { response ->
+                send(response)
+                if (!checked && response is StoreReadResponse.Data) {
+                    checked = true
+                    if (nowMillis() - response.value.fetchedAt >= maxAge.inWholeMilliseconds) launch { refresh(key) }
+                }
+            }
+        }.asResource()
+
+    /** Refetch now, like the web's revalidate-everything after a write. Offline it is a no-op. */
+    suspend fun refresh(key: K) {
+        try {
+            store.fresh(key)
+        } catch (_: Exception) {
+            // Offline: the screen keeps the cached copy and its own error state.
+        }
+    }
+
+    suspend fun clear(key: K) = store.clear(key)
+
+    suspend fun clearAll() = store.clear()
+}
+
+/**
  * Store5 stores over [Cache]. Each fetches through [CookbookApi], writes the JSON row, and
  * streams the row back, so every screen reading a recipe sees one copy.
  */
@@ -92,84 +129,52 @@ class Stores(private val api: CookbookApi, private val cache: Cache) {
         maxAge: Duration,
         keyOf: (K) -> String,
         fetch: suspend (K) -> T,
-    ): Store<K, Cached<T>> = StoreBuilder.from(
-        fetcher = Fetcher.of { key: K -> Cached(fetch(key), nowMillis()) },
-        sourceOfTruth = SourceOfTruth.of<K, Cached<T>, Cached<T>>(
-            reader = { key -> cache.observe(kind, keyOf(key), serializer) },
-            writer = { key, value -> cache.write(kind, keyOf(key), serializer, value) },
-            delete = { key -> cache.remove(kind, keyOf(key)) },
-            deleteAll = { cache.clearKind(kind) },
-        ),
-    ).build().also { maxAges[it] = maxAge }
+    ): CachedStore<K, T> = CachedStore(
+        StoreBuilder.from(
+            fetcher = Fetcher.of { key: K -> Cached(fetch(key), nowMillis()) },
+            sourceOfTruth = SourceOfTruth.of<K, Cached<T>, Cached<T>>(
+                reader = { key -> cache.observe(kind, keyOf(key), serializer) },
+                writer = { key, value -> cache.write(kind, keyOf(key), serializer, value) },
+                delete = { key -> cache.remove(kind, keyOf(key)) },
+                deleteAll = { cache.clearKind(kind) },
+            ),
+        ).build(),
+        maxAge,
+    )
 
-    /**
-     * How old a cached row may get before a read refreshes it. Not a Store5 `Validator`: that hides
-     * a stale row until the network answers (a spinner, and nothing offline). Here the row shows at
-     * once and [stream] refreshes it in the background.
-     */
-    private val maxAges = mutableMapOf<Store<*, *>, Duration>()
-
-    val recipes: Store<Unit, Cached<List<RecipeListItem>>> =
+    val recipes: CachedStore<Unit, List<RecipeListItem>> =
         store("recipes", ListSerializer(RecipeListItem.serializer()), 5.minutes, { "all" }) {
             api.recipes.listRecipes().bodyOrThrow()
         }
 
-    val recipe: Store<Long, Cached<RecipeDetail>> =
+    val recipe: CachedStore<Long, RecipeDetail> =
         store("recipe", RecipeDetail.serializer(), 5.minutes, { it.toString() }) { id ->
             api.recipes.getRecipe(id).bodyOrThrow()
         }
 
-    val ingredients: Store<Unit, Cached<List<Ingredient>>> =
+    val ingredients: CachedStore<Unit, List<Ingredient>> =
         store("ingredients", ListSerializer(Ingredient.serializer()), 1.hours, { "all" }) {
             api.ingredients.listIngredients().bodyOrThrow()
         }
 
-    val tools: Store<Unit, Cached<List<Tool>>> =
+    val tools: CachedStore<Unit, List<Tool>> =
         store("tools", ListSerializer(Tool.serializer()), 1.hours, { "all" }) {
             api.tools.listTools().bodyOrThrow()
         }
 
     /** 401 means signed out, which is an answer to cache, not an error. */
-    val account: Store<Unit, Cached<Account>> =
+    val account: CachedStore<Unit, Account> =
         store("account", Account.serializer(), 5.minutes, { "me" }) {
             val response = api.auth.currentUser()
             if (response.status == 401) Account(null) else Account(response.bodyOrThrow())
         }
 
-    /**
-     * Cache first: a cached row shows at once, whatever its age. A missing row (or [refresh]) fetches
-     * now; a row older than the store's max age refreshes in the background and the screen updates
-     * when it lands. Offline, the cached row stays.
-     */
-    fun <K : Any, T> stream(store: Store<K, Cached<T>>, key: K, refresh: Boolean = false): Flow<Resource<T>> =
-        channelFlow {
-            val maxAge = maxAges[store]
-            var checked = refresh
-            store.stream(StoreReadRequest.cached(key, refresh = refresh)).collect { response ->
-                send(response)
-                if (!checked && response is StoreReadResponse.Data) {
-                    checked = true
-                    val stale = maxAge != null && nowMillis() - response.value.fetchedAt >= maxAge.inWholeMilliseconds
-                    if (stale) launch { refresh(store, key) }
-                }
-            }
-        }.asResource()
-
-    /** After a write: refetch what the write changed, like the web's revalidate-everything. */
-    suspend fun <K : Any, T> refresh(store: Store<K, Cached<T>>, key: K) {
-        try {
-            store.fresh(key)
-        } catch (_: Exception) {
-            // Offline: the screen keeps the cached copy and its own error state.
-        }
-    }
-
     suspend fun clearAll() {
         cache.clearAll()
-        recipes.clear()
-        recipe.clear()
-        ingredients.clear()
-        tools.clear()
-        account.clear()
+        recipes.clearAll()
+        recipe.clearAll()
+        ingredients.clearAll()
+        tools.clearAll()
+        account.clearAll()
     }
 }

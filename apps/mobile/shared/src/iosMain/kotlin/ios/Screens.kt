@@ -1,5 +1,6 @@
 package com.bieniucieniu.cookbook.mobile.ios
 
+import androidx.compose.runtime.Composable
 import com.bieniucieniu.cookbook.mobile.feature.editor.EditorScreen
 import com.bieniucieniu.cookbook.mobile.feature.editor.LinksScreen
 import com.bieniucieniu.cookbook.mobile.feature.editor.MakerScreen
@@ -61,19 +62,23 @@ object Screens {
             onSettings = onSettings,
             onPickMaker = onPickMaker,
             onLinks = onLinks,
-            viewModel = editorViewModel(id.takeIf { it >= 0 }, IosApp.editorOwner(id)),
+            viewModel = editorVm(id),
         )
     }
 
     /** "Can be made with" for [ingredientId], over the editor for [id] (-1: new). */
     fun editorMaker(id: Long, ingredientId: Long, onBack: () -> Unit): ScreenHandle = screen {
-        MakerScreen(ingredientId, editorViewModel(id.takeIf { it >= 0 }, IosApp.editorOwner(id)), onBack)
+        MakerScreen(ingredientId, editorVm(id), onBack)
     }
 
     /** "Goes well with", over the editor for [id] (-1: new). */
     fun editorLinks(id: Long, onBack: () -> Unit): ScreenHandle = screen {
-        LinksScreen(editorViewModel(id.takeIf { it >= 0 }, IosApp.editorOwner(id)), onBack)
+        LinksScreen(editorVm(id), onBack)
     }
+
+    /** The editor's view model for [id] (-1: new), shared with its pickers. */
+    @Composable
+    private fun editorVm(id: Long) = editorViewModel(id.takeIf { it >= 0 }, IosApp.editorOwner(id))
 
     fun recipeSettings(id: Long, onBack: () -> Unit, onDeleted: () -> Unit): ScreenHandle = screen {
         RecipeSettingsScreen(id = id, onBack = onBack, onDeleted = onDeleted)

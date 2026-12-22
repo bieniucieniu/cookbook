@@ -95,10 +95,8 @@ class Subscription internal constructor(private val job: Job) {
 object IosApp {
     private var started = false
     private var restartListener: (() -> Unit)? = null
-    private val recipeStores = mutableMapOf<Long, RecipeStore>()
-
-    /** The editor's view model stores, keyed by recipe id (-1: a new recipe). */
-    private val editorStores = mutableMapOf<Long, RecipeStore>()
+    /** View model stores shared by several routes, keyed like `Route.sharedOwner` in Swift. */
+    private val owners = mutableMapOf<String, SharedStore>()
 
     /** Bumped on every origin switch; Swift keys its root on it so every screen is rebuilt. */
     var generation: Int = 0
@@ -120,10 +118,8 @@ object IosApp {
         val apiOrigin = ApiOrigin(origin, presets, store) { next ->
             // Koin is global: stop the old graph and its view models before the new one starts.
             stopKoin()
-            recipeStores.values.forEach { it.viewModelStore.clear() }
-            recipeStores.clear()
-            editorStores.values.forEach { it.viewModelStore.clear() }
-            editorStores.clear()
+            owners.values.forEach { it.viewModelStore.clear() }
+            owners.clear()
             startGraph(next, presets, store)
             generation++
             restartListener?.invoke()
@@ -140,20 +136,19 @@ object IosApp {
      * The view model store shared by recipe [id]'s screens (recipe, cook), so the cooks count and
      * check marks carry between them. Swift releases it when no route shows the recipe.
      */
-    internal fun recipeOwner(id: Long): ViewModelStoreOwner = recipeStores.getOrPut(id) { RecipeStore() }
-
-    fun release(recipeId: Long) {
-        recipeStores.remove(recipeId)?.viewModelStore?.clear()
-    }
+    internal fun recipeOwner(id: Long): ViewModelStoreOwner = owner("recipe-$id")
 
     /**
      * The view model store shared by the editor for [id] (-1: new) and its pickers (maker, links),
      * so they edit one draft. Swift releases it when no editor route is left.
      */
-    internal fun editorOwner(id: Long): ViewModelStoreOwner = editorStores.getOrPut(id) { RecipeStore() }
+    internal fun editorOwner(id: Long): ViewModelStoreOwner = owner("editor-$id")
 
-    fun releaseEditor(id: Long) {
-        editorStores.remove(id)?.viewModelStore?.clear()
+    private fun owner(key: String): ViewModelStoreOwner = owners.getOrPut(key) { SharedStore() }
+
+    /** Frees the store [owner] (`Route.sharedOwner`) once no route uses it. */
+    fun release(owner: String) {
+        owners.remove(owner)?.viewModelStore?.clear()
     }
 
     /** The theme choice and tints, now and on every change. */
@@ -204,6 +199,6 @@ object IosApp {
     private fun Koin.scope(): CoroutineScope = get(AppScope)
 }
 
-private class RecipeStore : ViewModelStoreOwner {
+private class SharedStore : ViewModelStoreOwner {
     override val viewModelStore = ViewModelStore()
 }
