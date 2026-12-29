@@ -8,7 +8,6 @@ kotlincrypto = "0.8.0"
 micronaut = "5.2.10"
 micronautPlugins = "5.1.0"
 ksp = "2.3.15"
-awsSdkKotlin = "1.9.57"
 kotlinxDatetime = "0.8.0"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.13.0"
@@ -90,7 +89,6 @@ postgresql = { module = "org.postgresql:postgresql" }
 flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
 logback-classic = { module = "ch.qos.logback:logback-classic" }
 junit-jupiterEngine = { module = "org.junit.jupiter:junit-jupiter-engine" }
-aws-s3 = { module = "aws.sdk.kotlin:s3", version.ref = "awsSdkKotlin" }
 
 [plugins]
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

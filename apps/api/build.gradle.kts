@@ -60,7 +60,6 @@ dependencies {
     implementation(libs.micronaut.security)
     compileOnly(libs.micronaut.openapiAnnotations)
     implementation(project(":packages:workos"))
-    implementation(libs.aws.s3)
 
     runtimeOnly(libs.r2dbc.postgresql)
     runtimeOnly(libs.r2dbc.pool)
@@ -96,6 +95,8 @@ graalvmNative {
         buildArgs.addAll(
             // Portable machine code: the arm64 image also runs on the Raspberry Pi (ARMv8.0).
             "-march=compatibility",
+            // Optimize for size: a smaller binary and image, for slightly slower peak throughput.
+            "-Os",
             // Everything but glibc is linked in (zlib included), so the runtime image only needs a new enough glibc.
             "--static-nolibc",
             // Netty loads native code; same as the JVM's flag, without it every start logs a warning.
