@@ -1,40 +1,12 @@
 package com.bieniucieniu.cookbook.mobile.feature.recipes.detail
 
-import com.bieniucieniu.cookbook.api.client.models.RecipeVisibility
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,34 +15,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.bieniucieniu.cookbook.api.client.models.RecipeVisibility
 import com.bieniucieniu.cookbook.mobile.data.Prefs
-import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipeView
-import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipeViewModel
-import com.bieniucieniu.cookbook.mobile.feature.recipes.StepContext
-import com.bieniucieniu.cookbook.mobile.feature.recipes.LaneView
-import com.bieniucieniu.cookbook.mobile.feature.recipes.StepView
-import com.bieniucieniu.cookbook.mobile.feature.recipes.WhatYouNeed
-import com.bieniucieniu.cookbook.mobile.feature.recipes.MealPicks
-import com.bieniucieniu.cookbook.mobile.feature.recipes.recipeViewModel
 import com.bieniucieniu.cookbook.mobile.data.RecipeRepository
 import com.bieniucieniu.cookbook.mobile.domain.formatSpan
-import com.bieniucieniu.cookbook.mobile.ui.common.IconLabel
-import com.bieniucieniu.cookbook.mobile.ui.common.MarkdownText
-import com.bieniucieniu.cookbook.mobile.ui.common.PageLoading
-import com.bieniucieniu.cookbook.mobile.ui.common.phase
-import com.bieniucieniu.cookbook.mobile.ui.common.ResourcePage
-import com.bieniucieniu.cookbook.mobile.ui.common.PageMessage
-import com.bieniucieniu.cookbook.mobile.ui.common.Stepper
-import com.bieniucieniu.cookbook.mobile.ui.common.WidthClass
-import com.bieniucieniu.cookbook.mobile.ui.common.gutter
-import com.bieniucieniu.cookbook.mobile.ui.common.userMessage
-import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
+import com.bieniucieniu.cookbook.mobile.feature.recipes.*
+import com.bieniucieniu.cookbook.mobile.ui.common.*
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassAction
-import com.bieniucieniu.cookbook.mobile.ui.glass.GlassMenuItem
 import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import com.bieniucieniu.cookbook.mobile.ui.theme.emphasized
-import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 /**
@@ -94,7 +48,15 @@ fun RecipeScreen(
     val canEdit by viewModel.canEdit.collectAsStateWithLifecycle()
     val make by viewModel.make.collectAsStateWithLifecycle()
     val meal by viewModel.meal.collectAsStateWithLifecycle()
-    val picks = remember(make, meal, onOpenRecipe) { MealPicks(make, meal, viewModel::setMade, viewModel::setInMeal, onOpenRecipe) }
+    val picks = remember(make, meal, onOpenRecipe) {
+        MealPicks(
+            make,
+            meal,
+            viewModel::setMade,
+            viewModel::setInMeal,
+            onOpenRecipe
+        )
+    }
     val prefs = koinInject<Prefs>()
     val repository = koinInject<RecipeRepository>()
     val sideBySide by prefs.sideBySide.collectAsStateWithLifecycle()
@@ -106,17 +68,34 @@ fun RecipeScreen(
             add(GlassAction("edit", "Edit", "pencil", Tabler.Pencil, onClick = onEdit))
         }
     }
-    Scaffold(topBar = { ScreenBar(title = state.data?.detail?.title ?: "Recipe", onBack = onBack, actions = actions) }) { padding ->
+
+    Scaffold(topBar = {
+        ScreenBar(
+            title = state.data?.detail?.title ?: "Recipe",
+            onBack = onBack,
+            actions = actions
+        )
+    }) { padding ->
         ResourcePage(state, padding, "Recipe not found") { view ->
-            val context = StepContext(view, catalog, cooks ?: view.draft.cooks, checked, viewModel::toggle, onSpan = null)
+            val context = StepContext(
+                view = view,
+                catalog = catalog,
+                cooks = cooks ?: view.draft.cooks,
+                checked = checked,
+                onToggle = viewModel::toggle,
+                onSpan = null
+            )
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(padding)
                     .padding(horizontal = width.gutter).padding(bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 RecipeHeader(view, repository::photoUrl)
                 FlowRow(
-                    Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     itemVerticalAlignment = Alignment.CenterVertically,
@@ -178,9 +157,9 @@ private fun Steps(
     onCook: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val hasParallel = view.lanes.any { it.size > 1 }
-    Column(modifier.widthIn(max = 800.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(Modifier.fillMaxWidth()) {
+    val hasParallel = remember(view.lanes) { view.lanes.any { it.size > 1 } }
+    Column(modifier = modifier.widthIn(max = 800.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(modifier = Modifier.fillMaxWidth()) {
             Text("Steps", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             if (hasParallel) {
                 FilterChip(
@@ -192,13 +171,20 @@ private fun Steps(
             }
         }
         // Overview steps are read-only: no check marks, no span timers.
-        val overview = StepContext(view, context.catalog, context.cooks, context.checked, onToggle = null, onSpan = null)
+        val overview = StepContext(
+            view = view,
+            catalog = context.catalog,
+            cooks = context.cooks,
+            checked = context.checked,
+            onToggle = null,
+            onSpan = null
+        )
         view.lanes.forEachIndexed { index, lane ->
             if (index > 0) HorizontalDivider()
             LaneView(lane, view, sideBySide) { node, stepModifier ->
                 StepView(
-                    node,
-                    overview,
+                    node = node,
+                    context = overview,
                     large = false,
                     modifier = stepModifier,
                     action = {
@@ -211,7 +197,11 @@ private fun Steps(
         }
         if (view.lanes.isEmpty()) {
             Box(Modifier.padding(PaddingValues(vertical = 24.dp))) {
-                Text("No steps yet.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
+                Text(
+                    "No steps yet.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
     }

@@ -1,31 +1,13 @@
 package com.bieniucieniu.cookbook.mobile.feature.recipes
 
+import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -33,32 +15,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import com.bieniucieniu.cookbook.mobile.domain.Catalog
-import com.bieniucieniu.cookbook.mobile.domain.DraftNode
-import com.bieniucieniu.cookbook.mobile.domain.DraftSpan
-import com.bieniucieniu.cookbook.mobile.domain.ItemKind
-import com.bieniucieniu.cookbook.mobile.domain.RowMode
-import com.bieniucieniu.cookbook.mobile.domain.SpanKind
-import com.bieniucieniu.cookbook.mobile.domain.ComposedLine
-import com.bieniucieniu.cookbook.mobile.domain.SubProduct
-import com.bieniucieniu.cookbook.mobile.domain.composeList
-import com.bieniucieniu.cookbook.mobile.domain.formatSpan
-import com.bieniucieniu.cookbook.mobile.domain.toCompose
-import androidx.compose.foundation.clickable
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import com.bieniucieniu.cookbook.mobile.domain.formatAmount
-import com.bieniucieniu.cookbook.mobile.domain.formatDuration
-import com.bieniucieniu.cookbook.mobile.domain.rowMode
-import com.bieniucieniu.cookbook.mobile.domain.scaleAmount
+import com.bieniucieniu.cookbook.mobile.domain.*
 import com.bieniucieniu.cookbook.mobile.ui.common.IconLabel
 import com.bieniucieniu.cookbook.mobile.ui.common.MarkdownText
 import com.bieniucieniu.cookbook.mobile.ui.common.StepNumber
@@ -107,7 +64,10 @@ fun StepView(
         }
         StepItems(node, context, large)
         if (node.spans.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 node.spans.forEach { span ->
                     SpanBadge(span, onClick = context.onSpan?.takeIf { large }?.let { start -> { start(node, span) } })
                 }
@@ -144,7 +104,9 @@ private fun StepItems(node: DraftNode, context: StepContext, large: Boolean) {
                     icon = ItemKind.Tool.icon,
                     amount = "",
                     name = context.catalog.name(ItemKind.Tool, item.toolId),
-                    supporting = supporting(item.optional, item.alts.map { context.catalog.name(ItemKind.Tool, it.altToolId) }),
+                    supporting = supporting(
+                        item.optional,
+                        item.alts.map { context.catalog.name(ItemKind.Tool, it.altToolId) }),
                     key = itemKey(ItemKind.Tool, item.toolId, node.key).takeIf { large },
                     context = context,
                 )
@@ -186,18 +148,32 @@ fun ItemRow(
         if (key != null && context.onToggle != null) {
             Checkbox(checked = checked, onCheckedChange = { context.onToggle.invoke(key) })
         } else {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
         }
         Column {
             val decoration = if (checked) TextDecoration.LineThrough else null
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (amount.isNotEmpty()) {
-                    Text(amount, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, textDecoration = decoration)
+                    Text(
+                        amount,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        textDecoration = decoration
+                    )
                 }
                 Text(name, style = MaterialTheme.typography.bodyLarge, textDecoration = decoration)
             }
             if (supporting != null) {
-                Text(supporting, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    supporting,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -219,16 +195,33 @@ fun SpanBadge(span: DraftSpan, onClick: (() -> Unit)?) {
         ) {
             if (onClick != null) Icon(Tabler.PlayerPlay, contentDescription = null, modifier = Modifier.size(16.dp))
             Icon(span.kind.icon, contentDescription = null, modifier = Modifier.size(16.dp))
-            Text(formatDuration(span.seconds), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text(
+                formatDuration(span.seconds),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold
+            )
             Text(span.kind.label, style = MaterialTheme.typography.labelSmall)
         }
     }
     val container = if (active) colors.secondaryContainer else colors.surface
     val border = if (active) null else BorderStroke(1.dp, colors.outline)
     if (onClick != null) {
-        Surface(onClick = onClick, shape = MaterialTheme.shapes.small, color = container, contentColor = colors.onSecondaryContainer, border = border, content = content)
+        Surface(
+            onClick = onClick,
+            shape = MaterialTheme.shapes.small,
+            color = container,
+            contentColor = colors.onSecondaryContainer,
+            border = border,
+            content = content
+        )
     } else {
-        Surface(shape = MaterialTheme.shapes.small, color = container, contentColor = colors.onSecondaryContainer, border = border, content = content)
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            color = container,
+            contentColor = colors.onSecondaryContainer,
+            border = border,
+            content = content
+        )
     }
 }
 
@@ -246,12 +239,14 @@ fun LaneView(
     onTab: ((Int) -> Unit)? = null,
     step: @Composable (DraftNode, Modifier) -> Unit,
 ) {
-    if (lane.size == 1) {
-        step(lane.first(), modifier)
-        return
-    }
+
     val mode = rowMode(lane, view.draft.nodes, view.draft.edges)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
+        if (lane.size == 1) {
+            step(lane.first(), modifier)
+            return
+        }
         IconLabel(
             if (mode == RowMode.Xor) Tabler.ArrowsShuffle else Tabler.GitBranch,
             if (mode == RowMode.Xor) "Pick one" else "At the same time",
@@ -305,7 +300,8 @@ fun WhatYouNeed(context: StepContext, picks: MealPicks, modifier: Modifier = Mod
         )
     }
     val titles = remember(view) { related.mapValues { it.value.title } + (view.detail.id to view.detail.title) }
-    val linked = remember(view) { view.detail.links.mapNotNull { link -> related[link.recipeId]?.let { it to link.note } } }
+    val linked =
+        remember(view) { view.detail.links.mapNotNull { link -> related[link.recipeId]?.let { it to link.note } } }
     // Make / Buy and Add to meal change the list: its height animates instead of jumping.
     Column(modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("What you need", style = MaterialTheme.typography.titleLarge)
@@ -314,21 +310,49 @@ fun WhatYouNeed(context: StepContext, picks: MealPicks, modifier: Modifier = Mod
             composed.subProducts.forEach { item -> SubProductRow(item, context, picks) }
         }
         if (composed.ingredients.isNotEmpty()) {
-            Text("Ingredients", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            composed.ingredients.forEach { line -> ComposedRow(ItemKind.Ingredient, line, view.detail.id, titles, context) }
+            Text(
+                "Ingredients",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            composed.ingredients.forEach { line ->
+                ComposedRow(
+                    ItemKind.Ingredient,
+                    line,
+                    view.detail.id,
+                    titles,
+                    context
+                )
+            }
         }
         if (composed.tools.isNotEmpty()) {
-            Text("Tools", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Tools",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             composed.tools.forEach { line -> ComposedRow(ItemKind.Tool, line, view.detail.id, titles, context) }
         }
         if (linked.isNotEmpty()) {
             IconLabel(Tabler.Salad, "Goes well with")
             linked.forEach { (recipe, note) ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Column(Modifier.weight(1f).clickable { picks.onOpenRecipe(recipe.id) }) {
-                        Text(recipe.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                        Text(
+                            recipe.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                         if (note.isNotBlank()) {
-                            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                note,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                     FilterChip(
@@ -340,7 +364,11 @@ fun WhatYouNeed(context: StepContext, picks: MealPicks, modifier: Modifier = Mod
             }
         }
         if (view.detail.notes.isNotBlank()) {
-            Text("Tips", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Tips",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             MarkdownText(view.detail.notes)
         }
     }
@@ -377,7 +405,12 @@ private fun SubProductRow(item: SubProduct, context: StepContext, picks: MealPic
             val text = if (item.guess) {
                 "Counts one batch of ${item.recipe.title}: its yield does not match the amount used."
             } else {
-                "Adds ${item.recipe.title} (${formatSpan(item.recipe.elapsedMinSeconds, item.recipe.elapsedMaxSeconds)})."
+                "Adds ${item.recipe.title} (${
+                    formatSpan(
+                        item.recipe.elapsedMinSeconds,
+                        item.recipe.elapsedMaxSeconds
+                    )
+                })."
             }
             Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -385,15 +418,26 @@ private fun SubProductRow(item: SubProduct, context: StepContext, picks: MealPic
 }
 
 @Composable
-private fun ComposedRow(kind: ItemKind, line: ComposedLine, rootId: Long, titles: Map<Long, String>, context: StepContext) {
+private fun ComposedRow(
+    kind: ItemKind,
+    line: ComposedLine,
+    rootId: Long,
+    titles: Map<Long, String>,
+    context: StepContext
+) {
     val amount = line.amounts.map { formatAmount(it.qty, it.unit) }.filter { it.isNotBlank() }.joinToString(" + ")
     // "for Paste, Naan" once a line comes from more than the recipe on screen.
-    val from = if (line.from.singleOrNull() == rootId) null else line.from.joinToString(prefix = "for ") { titles[it].orEmpty() }
+    val from =
+        if (line.from.singleOrNull() == rootId) null else line.from.joinToString(prefix = "for ") { titles[it].orEmpty() }
     ItemRow(
         icon = kind.icon,
         amount = amount,
         name = context.catalog.name(kind, line.id),
-        supporting = supporting(line.optional, line.alts.map { context.catalog.name(kind, it) }, from, "about".takeIf { line.guess }),
+        supporting = supporting(
+            line.optional,
+            line.alts.map { context.catalog.name(kind, it) },
+            from,
+            "about".takeIf { line.guess }),
         key = itemKey(kind, line.id),
         context = context,
         modifier = Modifier.fillMaxWidth(),

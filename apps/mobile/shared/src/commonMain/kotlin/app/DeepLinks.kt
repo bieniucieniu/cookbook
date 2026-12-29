@@ -1,8 +1,7 @@
 package com.bieniucieniu.cookbook.mobile.app
 
 import com.bieniucieniu.cookbook.mobile.auth.APP_SCHEME
-import io.ktor.http.Url
-import io.ktor.http.decodeURLPart
+import io.ktor.http.*
 
 /**
  * A place in the app a link can open, named after the web's routes. Shared parsing only: each
@@ -32,16 +31,21 @@ fun parseDeepLink(uri: String): DeepLink? {
         "http", "https" -> path
         else -> return null
     }
+
     if (segments.isEmpty()) return DeepLink.Recipes(null)
     if (segments[0] != "recipes") return null
+
     val rest = segments.drop(1)
+
     if (rest.isEmpty()) return DeepLink.Recipes(null)
     if (rest == listOf("new")) return DeepLink.Edit(null)
+
     val id = rest[0].toLongOrNull() ?: return null
-    return when {
-        rest.size == 1 -> DeepLink.Recipes(id)
-        rest.size == 2 && rest[1] == "edit" -> DeepLink.Edit(id)
-        rest.size == 2 -> DeepLink.Cook(id, rest[1])
+
+    return when (rest.size) {
+        1 -> DeepLink.Recipes(id)
+        2 if rest[1] == "edit" -> DeepLink.Edit(id)
+        2 -> DeepLink.Cook(id, rest[1])
         else -> null
     }
 }

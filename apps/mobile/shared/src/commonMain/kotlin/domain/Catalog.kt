@@ -39,7 +39,9 @@ internal fun foldAccents(text: String): String {
 }
 
 private val latinFold: Map<Char, String> = buildMap {
-    fun map(base: String, accented: String) = accented.forEach { put(it, base) }
+    fun map(base: String, accented: String) {
+        for (it in accented) this@buildMap[it] = base
+    }
     map("a", "àáâãäåāăą")
     map("c", "çćĉċč")
     map("d", "ď")

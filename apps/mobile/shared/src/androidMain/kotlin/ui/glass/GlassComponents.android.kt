@@ -1,42 +1,18 @@
 package com.bieniucieniu.cookbook.mobile.ui.glass
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
@@ -59,20 +35,20 @@ fun GlassTopBar(
             }
         },
         actions = {
-            actions.forEach { action ->
-                val onClick = if (action.menu == null) action.onClick else ({ openMenu = action.id })
+            actions.forEach { (id, label, _, icon, onClick, menu, prominent) ->
+                val onClick = if (menu == null) onClick else ({ openMenu = id })
                 // Each action anchors its own menu, so it opens under the button that was tapped.
                 Box {
-                    if (action.prominent) {
+                    if (prominent) {
                         Button(onClick = onClick, modifier = Modifier.padding(horizontal = 4.dp)) {
-                            Icon(action.icon, contentDescription = null)
-                            Text(action.label, Modifier.padding(start = 8.dp))
+                            Icon(icon, contentDescription = null)
+                            Text(label, Modifier.padding(start = 8.dp))
                         }
                     } else {
-                        IconButton(onClick = onClick) { Icon(action.icon, contentDescription = action.label) }
+                        IconButton(onClick = onClick) { Icon(icon, contentDescription = label) }
                     }
-                    action.menu?.let { menu ->
-                        ActionMenu(menu, expanded = openMenu == action.id, onDismiss = { openMenu = null })
+                    menu?.let { menu ->
+                        ActionMenu(menu, expanded = openMenu == id, onDismiss = { openMenu = null })
                     }
                 }
             }
@@ -84,21 +60,28 @@ fun GlassTopBar(
 @Composable
 private fun ActionMenu(items: List<GlassMenuItem>, expanded: Boolean, onDismiss: () -> Unit) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        items.forEach { item ->
-            val color = if (item.destructive) MaterialTheme.colorScheme.error else Color.Unspecified
+        items.forEach { (label, onClick, selected, icon, _, enabled, destructive) ->
+            val color = if (destructive) MaterialTheme.colorScheme.error else Color.Unspecified
+
             DropdownMenuItem(
-                text = { Text(item.label, color = color) },
-                enabled = item.enabled,
+                text = { Text(label, color = color) },
+                enabled = enabled,
                 onClick = {
                     onDismiss()
-                    item.onClick()
+                    onClick()
                 },
-                leadingIcon = item.icon?.let { { Icon(it, contentDescription = null, tint = if (item.destructive) color else LocalContentColor.current) } },
-                trailingIcon = if (item.selected == true) {
+                leadingIcon = icon?.let {
+                    {
+                        Icon(
+                            it,
+                            contentDescription = null,
+                            tint = if (destructive) color else LocalContentColor.current
+                        )
+                    }
+                },
+                trailingIcon = if (selected == true) {
                     { Icon(Tabler.Check, contentDescription = "Selected") }
-                } else {
-                    null
-                },
+                } else null,
             )
         }
     }
@@ -115,13 +98,26 @@ actual fun GlassToolbar(
 ) {
     // Rises into place when it first appears (cook mode shows it once the screen settles).
     val shown = remember { MutableTransitionState(false) }.apply { targetState = true }
-    AnimatedVisibility(shown, modifier, enter = fadeIn(tween(250)) + slideInVertically(tween(300)) { it / 2 } + scaleIn(tween(300), initialScale = 0.9f)) {
+
+    AnimatedVisibility(
+        shown,
+        modifier,
+        enter = fadeIn(tween(250)) + slideInVertically(tween(300)) { it / 2 } + scaleIn(
+            tween(300),
+            initialScale = 0.9f
+        )) {
         ToolbarContent(label, progress, nextLabel, onPrevious, onNext)
     }
 }
 
 @Composable
-private fun ToolbarContent(label: String, progress: Float, nextLabel: String, onPrevious: (() -> Unit)?, onNext: () -> Unit) {
+private fun ToolbarContent(
+    label: String,
+    progress: Float,
+    nextLabel: String,
+    onPrevious: (() -> Unit)?,
+    onNext: () -> Unit
+) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -129,7 +125,7 @@ private fun ToolbarContent(label: String, progress: Float, nextLabel: String, on
         shadowElevation = 3.dp,
     ) {
         Row(
-            Modifier.padding(8.dp),
+            modifier = Modifier.padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -144,7 +140,7 @@ private fun ToolbarContent(label: String, progress: Float, nextLabel: String, on
                 onClick = onNext,
                 text = { Text(nextLabel) },
                 icon = { Icon(Tabler.ChevronRight, contentDescription = null) },
-                elevation = androidx.compose.material3.FloatingActionButtonDefaults.bottomAppBarFabElevation(),
+                elevation = FloatingActionButtonDefaults.bottomAppBarFabElevation(),
             )
         }
     }

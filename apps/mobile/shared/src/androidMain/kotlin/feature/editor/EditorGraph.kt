@@ -7,23 +7,32 @@ import com.bieniucieniu.cookbook.mobile.ui.nav.AppNavigator
 import com.bieniucieniu.cookbook.mobile.ui.nav.screen
 
 fun NavGraphBuilder.editorGraph(nav: NavController, navigator: AppNavigator) {
-    screen<Editor> { _, route ->
+    screen<Editor> { _, (id) ->
         EditorScreen(
-            id = route.id,
+            id = id,
             onClose = navigator::back,
             onSaved = { saved -> navigator.recipes(saved) },
             onSettings = navigator::recipeSettings,
-            onPickMaker = { ingredientId -> navigator.editorMaker(route.id, ingredientId) },
-            onLinks = { navigator.editorLinks(route.id) },
+            onPickMaker = { ingredientId -> navigator.editorMaker(id, ingredientId) },
+            onLinks = { navigator.editorLinks(id) },
         )
     }
     // The pickers edit the editor's draft: they take the view model from the Editor entry below them.
-    screen<EditorMaker> { _, route ->
+    screen<EditorMaker> { _, (editorId, ingredientId) ->
         val editor = remember(nav) { nav.getBackStackEntry<Editor>() }
-        MakerScreen(route.ingredientId, editorViewModel(route.editorId, editor), onBack = navigator::back)
+
+        MakerScreen(
+            ingredientId = ingredientId,
+            viewModel = editorViewModel(editorId, editor),
+            onBack = navigator::back
+        )
     }
-    screen<EditorLinks> { _, route ->
+    screen<EditorLinks> { _, (editorId) ->
         val editor = remember(nav) { nav.getBackStackEntry<Editor>() }
-        LinksScreen(editorViewModel(route.editorId, editor), onBack = navigator::back)
+
+        LinksScreen(
+            viewModel = editorViewModel(editorId, editor),
+            onBack = navigator::back
+        )
     }
 }

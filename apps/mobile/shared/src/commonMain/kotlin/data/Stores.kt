@@ -2,26 +2,17 @@ package com.bieniucieniu.cookbook.mobile.data
 
 import com.bieniucieniu.cookbook.api.CookbookApi
 import com.bieniucieniu.cookbook.api.CookbookJson
-import io.ktor.client.statement.bodyAsText
 import com.bieniucieniu.cookbook.api.client.infrastructure.HttpResponse
-import com.bieniucieniu.cookbook.api.client.models.Ingredient
-import com.bieniucieniu.cookbook.api.client.models.MeResponse
-import com.bieniucieniu.cookbook.api.client.models.RecipeDetail
-import com.bieniucieniu.cookbook.api.client.models.RecipeListItem
-import com.bieniucieniu.cookbook.api.client.models.Tool
+import com.bieniucieniu.cookbook.api.client.models.*
+import io.ktor.client.statement.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.launch
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import org.mobilenativefoundation.store.store5.Fetcher
-import org.mobilenativefoundation.store.store5.SourceOfTruth
-import org.mobilenativefoundation.store.store5.Store
-import org.mobilenativefoundation.store.store5.StoreBuilder
-import org.mobilenativefoundation.store.store5.StoreReadRequest
-import org.mobilenativefoundation.store.store5.StoreReadResponse
+import org.mobilenativefoundation.store.store5.*
 import org.mobilenativefoundation.store.store5.impl.extensions.fresh
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -69,14 +60,18 @@ data class Account(val me: MeResponse? = null)
 data class Resource<out T>(val data: T? = null, val loading: Boolean = true, val error: Throwable? = null)
 
 fun <T> Flow<StoreReadResponse<Cached<T>>>.asResource(): Flow<Resource<T>> =
-    scan(Resource<T>()) { last, response ->
+    scan(Resource()) { last, response ->
         when (response) {
             is StoreReadResponse.Data -> Resource(response.value.value, loading = false, error = null)
             is StoreReadResponse.Loading -> last.copy(loading = true)
             is StoreReadResponse.NoNewData -> last.copy(loading = false)
             is StoreReadResponse.Error.Exception -> last.copy(loading = false, error = response.error)
             is StoreReadResponse.Error.Message -> last.copy(loading = false, error = Exception(response.message))
-            is StoreReadResponse.Error.Custom<*> -> last.copy(loading = false, error = Exception(response.errorMessageOrNull()))
+            is StoreReadResponse.Error.Custom<*> -> last.copy(
+                loading = false,
+                error = Exception(response.errorMessageOrNull())
+            )
+
             else -> last
         }
     }

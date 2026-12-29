@@ -16,11 +16,13 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.MainThread
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.bieniucieniu.cookbook.mobile.platform.AndroidHost.pending
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,27 +40,41 @@ actual fun KeepScreenOn() {
 /**
  * Activity-bound pieces (photo picker, notification permission). `MainActivity` calls [attach] in
  * `onCreate`, before it is started, as activity result contracts require.
+ *
+ * Threading: main thread only, no locks. [attach] runs in `onCreate`, the activity result
+ * callbacks arrive on main, and [pick] / [requestNotifications] are called from view model
+ * scopes (`Dispatchers.Main`). `synchronized` would not help: [pick] suspends on `await()`,
+ * which cannot sit inside a lock. A call off the main thread throws (see [checkMainThread]).
+ * One pick at a time: a second [pick] replaces [pending] and the first never completes.
  */
 object AndroidHost {
     private var pending: CompletableDeferred<Uri?>? = null
     internal var pickImage: (() -> Unit)? = null
     internal var requestNotifications: (() -> Unit)? = null
 
+    @MainThread
     fun attach(activity: ComponentActivity) {
         val picker = activity.registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             pending?.complete(uri)
         }
-        pickImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+        pickImage = {
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
         val permission = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
         requestNotifications = {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
+                    activity,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
             ) {
                 permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
     }
 
+    @MainThread
     internal suspend fun pick(): Uri? {
         val launch = pickImage ?: return null
         val deferred = CompletableDeferred<Uri?>()
@@ -66,6 +82,8 @@ object AndroidHost {
         launch()
         return deferred.await().also { pending = null }
     }
+
+
 }
 
 actual class TimerAlerts(private val context: Context) {
@@ -88,7 +106,10 @@ actual class TimerAlerts(private val context: Context) {
     private fun intent(id: String, title: String): PendingIntent = PendingIntent.getBroadcast(
         context,
         id.hashCode(),
-        Intent(context, TimerReceiver::class.java).setAction(ACTION).putExtra(EXTRA_ID, id).putExtra(EXTRA_TITLE, title),
+        Intent(context, TimerReceiver::class.java)
+            .setAction(ACTION)
+            .putExtra(EXTRA_ID, id)
+            .putExtra(EXTRA_TITLE, title),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
@@ -100,8 +121,15 @@ actual class TimerAlerts(private val context: Context) {
 
         fun ensureChannel(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java)
+
             if (manager.getNotificationChannel(CHANNEL) == null) {
-                manager.createNotificationChannel(NotificationChannel(CHANNEL, "Cooking timers", NotificationManager.IMPORTANCE_HIGH))
+                manager.createNotificationChannel(
+                    NotificationChannel(
+                        CHANNEL,
+                        "Cooking timers",
+                        NotificationManager.IMPORTANCE_HIGH
+                    )
+                )
             }
         }
     }
@@ -112,7 +140,10 @@ class TimerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != TimerAlerts.ACTION) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
         ) {
             return
         }

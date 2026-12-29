@@ -6,18 +6,9 @@ import com.bieniucieniu.cookbook.api.client.models.MobileTokenRequest
 import com.bieniucieniu.cookbook.mobile.data.SessionToken
 import com.bieniucieniu.cookbook.mobile.data.Stores
 import com.bieniucieniu.cookbook.mobile.data.bodyOrThrow
-import io.ktor.http.Url
-import io.ktor.http.encodeURLParameter
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
+import io.ktor.http.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 import kotlin.time.Duration.Companion.seconds
 
 /** What the app shell shows in the account slot. */
@@ -65,16 +56,20 @@ class AuthRepository(
         if (_busy.value) return null
         _busy.value = true
         try {
-            val pkce = Pkce.create()
-            val start = "$baseUrl/api/v1/auth/mobile/login?code_challenge=${pkce.challenge.encodeURLParameter()}"
+            val [verifier, challenge] = Pkce.create()
+
+            val start = "$baseUrl/api/v1/auth/mobile/login?code_challenge=${challenge.encodeURLParameter()}"
             val callback = launcher.authenticate(start, APP_SCHEME) ?: return null
             val code = Url(callback).parameters["code"] ?: return "Login did not return a code"
-            val issued = api.auth.mobileToken(MobileTokenRequest(code = code, codeVerifier = pkce.verifier)).bodyOrThrow()
+            val issued = api.auth.mobileToken(MobileTokenRequest(code = code, codeVerifier = verifier)).bodyOrThrow()
+
             tokens.set(issued.token)
             stores.clearAll()
             refreshSignedInData()
+
             return null
         } catch (error: Exception) {
+            if (error is CancellationException) currentCoroutineContext().ensureActive()
             return error.message ?: "Login failed"
         } finally {
             _busy.value = false
@@ -85,6 +80,7 @@ class AuthRepository(
         try {
             if (tokens.present) api.auth.mobileLogout()
         } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             // Offline: forget the token anyway. It expires server-side.
         }
         signOutLocally()
@@ -98,6 +94,7 @@ class AuthRepository(
         try {
             if (tokens.present) withTimeoutOrNull(3.seconds) { api.auth.mobileLogout() }
         } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             // Unreachable server is the usual reason to switch.
         }
         tokens.set(null)

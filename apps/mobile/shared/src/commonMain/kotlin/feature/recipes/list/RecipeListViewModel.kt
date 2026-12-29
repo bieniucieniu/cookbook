@@ -7,14 +7,9 @@ import com.bieniucieniu.cookbook.mobile.auth.AuthRepository
 import com.bieniucieniu.cookbook.mobile.auth.Session
 import com.bieniucieniu.cookbook.mobile.data.RecipeRepository
 import com.bieniucieniu.cookbook.mobile.data.Resource
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import com.bieniucieniu.cookbook.mobile.ui.common.Messenger
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 
 class RecipeListViewModel(
     private val repository: RecipeRepository,
@@ -26,22 +21,30 @@ class RecipeListViewModel(
     /** Cached list first, then the network; pull to refresh forces a fetch. */
     val recipes: StateFlow<Resource<List<RecipeListItem>>> = refreshes
         .flatMapLatest { count -> repository.recipes(refresh = count > 0) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Resource())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(TIMEOUT), Resource())
 
     /** Signed in: New recipe shows, and the empty state invites a first recipe. */
     val signedIn: StateFlow<Boolean> = auth.session
         .map { it is Session.SignedIn }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(TIMEOUT), false)
 
     /** A login is running (the browser sheet is open). */
     val loggingIn: StateFlow<Boolean> = auth.busy
 
     /** Log in sits next to the settings gear; log out stays in settings. */
     fun login() {
-        viewModelScope.launch { auth.login()?.let { messenger.show("Could not log in: $it") } }
+        viewModelScope.launch {
+            auth.login()?.let {
+                messenger.show("Could not log in: $it")
+            }
+        }
     }
 
     fun refresh() {
         refreshes.value += 1
+    }
+
+    companion object {
+        const val TIMEOUT = 5_000L
     }
 }

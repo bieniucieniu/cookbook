@@ -4,5 +4,5 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val editorModule = module {
-    viewModel { (id: Long?) -> EditorViewModel(id, get(), get(), get(), get()) }
+    viewModel { [id: Long?] -> EditorViewModel(id, get(), get(), get(), get()) }
 }

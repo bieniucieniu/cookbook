@@ -4,17 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -48,18 +39,27 @@ fun AppShell() {
     val prefs = koinInject<Prefs>()
     val theme by prefs.theme.collectAsStateWithLifecycle()
     val textScale by prefs.textScale.collectAsStateWithLifecycle()
+
     CookbookTheme(theme, textScale) {
         val snackbar = remember { SnackbarHostState() }
-        val messenger = koinInject<Messenger>()
-        LaunchedEffect(messenger) { messenger.messages.collect { snackbar.show(it) } }
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Box(Modifier.fillMaxSize()) {
+        val messenger: Messenger = koinInject()
+
+        LaunchedEffect(messenger) {
+            messenger.messages.collect { snackbar.show(it) }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
                 val nav = rememberNavController()
+
                 AppNavHost(nav)
                 SnackbarHost(
                     snackbar,
                     // Clear of the cook toolbar: glass views sit above everything but dialogs.
-                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 88.dp),
                 )
             }
         }
@@ -79,9 +79,13 @@ private suspend fun SnackbarHostState.show(message: Message) = coroutineScope {
                 else -> SnackbarDuration.Short
             },
         )
-        if (result == SnackbarResult.ActionPerformed) message.onAction() else message.onDismiss()
+
+        if (result == SnackbarResult.ActionPerformed) message.onAction()
+        else message.onDismiss()
     }
+
     val withdraw = message.owner?.invokeOnCompletion { showing.cancel() }
+
     showing.join()
     withdraw?.dispose()
 }
@@ -93,7 +97,13 @@ private fun AppNavHost(nav: NavHostController) {
     val backStack by nav.currentBackStack.collectAsStateWithLifecycle()
     // The hosted bar belongs to the top screen; sheets (dialogs) and graphs above or around it do not change it.
     val screen = backStack.lastOrNull { it.destination is ComposeNavigator.Destination }
-    LaunchedEffect(navigator) { DeepLinks.links.collect { uri -> parseDeepLink(uri)?.let(navigator::open) } }
+
+    LaunchedEffect(navigator) {
+        DeepLinks.links.collect { uri ->
+            parseDeepLink(uri)?.let(navigator::open)
+        }
+    }
+
     CompositionLocalProvider(LocalTopBarHost provides topBar) {
         Box(Modifier.fillMaxSize()) {
             NavHost(
@@ -108,6 +118,7 @@ private fun AppNavHost(nav: NavHostController) {
                 editorGraph(nav, navigator)
                 settingsGraph(navigator)
             }
+
             // Outside the navigation stack: screens slide under it, and it switches to each screen's bar.
             HostedTopBar(topBar, screen?.id, Modifier.align(Alignment.TopCenter))
         }

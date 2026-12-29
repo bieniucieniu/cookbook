@@ -1,40 +1,15 @@
 package com.bieniucieniu.cookbook.mobile.feature.recipes.list
 
-import com.bieniucieniu.cookbook.api.client.models.RecipeVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import com.bieniucieniu.cookbook.mobile.ui.common.ResourcePage
-import com.bieniucieniu.cookbook.mobile.ui.common.appear
-import com.bieniucieniu.cookbook.mobile.ui.common.phase
-import kotlinx.coroutines.delay
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,17 +18,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bieniucieniu.cookbook.api.client.models.RecipeListItem
+import com.bieniucieniu.cookbook.api.client.models.RecipeVisibility
 import com.bieniucieniu.cookbook.mobile.domain.formatSpan
-import com.bieniucieniu.cookbook.mobile.ui.common.IconLabel
-import com.bieniucieniu.cookbook.mobile.ui.common.PageLoading
-import com.bieniucieniu.cookbook.mobile.ui.common.PageMessage
-import com.bieniucieniu.cookbook.mobile.ui.common.WidthClass
-import com.bieniucieniu.cookbook.mobile.ui.common.gutter
-import com.bieniucieniu.cookbook.mobile.ui.common.userMessage
-import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
+import com.bieniucieniu.cookbook.mobile.ui.common.*
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassAction
 import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
+import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
 /** `/` on the web: a grid of recipe rows, two columns on medium widths, three from expanded. */
@@ -75,8 +46,21 @@ fun RecipeListScreen(
     }
     Scaffold(
         topBar = {
-            val settings = GlassAction(id = "settings", label = "Settings", systemImage = "gearshape", icon = Tabler.Settings, onClick = onSettings)
-            val newRecipe = GlassAction(id = "new", label = "New recipe", systemImage = "plus", icon = Tabler.Plus, onClick = onNew, prominent = true)
+            val settings = GlassAction(
+                id = "settings",
+                label = "Settings",
+                systemImage = "gearshape",
+                icon = Tabler.Settings,
+                onClick = onSettings
+            )
+            val newRecipe = GlassAction(
+                id = "new",
+                label = "New recipe",
+                systemImage = "plus",
+                icon = Tabler.Plus,
+                onClick = onNew,
+                prominent = true
+            )
             val login = GlassAction(
                 id = "login",
                 label = if (loggingIn) "Logging in…" else "Log in",
@@ -84,7 +68,10 @@ fun RecipeListScreen(
                 icon = Tabler.UserCircle,
                 onClick = { if (!loggingIn) viewModel.login() },
             )
-            ScreenBar(title = "Cookbook", actions = if (signedIn) listOf(settings, newRecipe) else listOf(login, settings))
+            ScreenBar(
+                title = "Cookbook",
+                actions = if (signedIn) listOf(settings, newRecipe) else listOf(login, settings)
+            )
         },
     ) { padding ->
         ResourcePage(
@@ -135,7 +122,11 @@ private fun RecipeGrid(
         modifier = Modifier.fillMaxSize(),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Text("Recipes", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 12.dp))
+            Text(
+                "Recipes",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(vertical = 12.dp)
+            )
         }
         if (recipes.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
@@ -157,7 +148,7 @@ private fun RecipeGrid(
 @Composable
 private fun RecipeRow(recipe: RecipeListItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val (tile, onTile) = when ((recipe.id % 3).toInt()) {
+    val [tile, onTile] = when ((recipe.id % 3).toInt()) {
         0 -> colors.primaryContainer to colors.onPrimaryContainer
         1 -> colors.secondaryContainer to colors.onSecondaryContainer
         else -> colors.tertiaryContainer to colors.onTertiaryContainer
@@ -172,11 +163,19 @@ private fun RecipeRow(recipe: RecipeListItem, onClick: () -> Unit, modifier: Mod
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.size(56.dp).clip(MaterialTheme.shapes.large).background(tile), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(56.dp).clip(MaterialTheme.shapes.large).background(tile),
+            contentAlignment = Alignment.Center
+        ) {
             Icon(Tabler.ChefHat, contentDescription = null, tint = onTile)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(recipe.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                recipe.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IconLabel(Tabler.Clock, formatSpan(recipe.elapsedMinSeconds, recipe.elapsedMaxSeconds))
                 IconLabel(Tabler.HandStop, "${formatSpan(recipe.handsOnMinSeconds, recipe.handsOnMaxSeconds)} hands on")

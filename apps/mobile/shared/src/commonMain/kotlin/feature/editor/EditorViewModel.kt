@@ -1,50 +1,18 @@
 package com.bieniucieniu.cookbook.mobile.feature.editor
 
 import androidx.lifecycle.ViewModel
-import com.bieniucieniu.cookbook.mobile.ui.common.Message
-import com.bieniucieniu.cookbook.mobile.ui.common.Messenger
-import kotlinx.coroutines.Job
 import androidx.lifecycle.viewModelScope
 import com.bieniucieniu.cookbook.mobile.data.Prefs
 import com.bieniucieniu.cookbook.mobile.data.RecipeRepository
-import com.bieniucieniu.cookbook.mobile.domain.Catalog
-import com.bieniucieniu.cookbook.mobile.domain.CatalogItem
-import com.bieniucieniu.cookbook.mobile.domain.DraftNode
-import com.bieniucieniu.cookbook.mobile.domain.DraftPhoto
-import com.bieniucieniu.cookbook.mobile.domain.GraphIssue
-import com.bieniucieniu.cookbook.mobile.domain.ItemKind
-import com.bieniucieniu.cookbook.mobile.domain.RecipeDraft
-import com.bieniucieniu.cookbook.mobile.domain.RecipeSummary
-import com.bieniucieniu.cookbook.mobile.domain.Relation
-import com.bieniucieniu.cookbook.mobile.domain.Target
-import com.bieniucieniu.cookbook.mobile.domain.Warning
-import com.bieniucieniu.cookbook.mobile.domain.addStep
-import com.bieniucieniu.cookbook.mobile.domain.blankDraft
-import com.bieniucieniu.cookbook.mobile.domain.detailToDraft
-import com.bieniucieniu.cookbook.mobile.domain.draftWarnings
-import com.bieniucieniu.cookbook.mobile.domain.duplicateStep
-import com.bieniucieniu.cookbook.mobile.domain.lanes
-import com.bieniucieniu.cookbook.mobile.domain.removeStep
-import com.bieniucieniu.cookbook.mobile.domain.stepNumbers
-import com.bieniucieniu.cookbook.mobile.domain.summarize
-import com.bieniucieniu.cookbook.mobile.domain.validateGraph
+import com.bieniucieniu.cookbook.mobile.domain.*
 import com.bieniucieniu.cookbook.mobile.platform.PhotoPicker
+import com.bieniucieniu.cookbook.mobile.ui.common.Message
+import com.bieniucieniu.cookbook.mobile.ui.common.Messenger
 import com.bieniucieniu.cookbook.mobile.ui.common.userMessage
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 /** Everything the editor panes derive from the draft, recomputed on each edit. */
@@ -90,15 +58,14 @@ class EditorViewModel(
     private val photos: PhotoPicker,
     private val messenger: Messenger,
 ) : ViewModel() {
-    private val _draft = MutableStateFlow<RecipeDraft?>(null)
-    private val _selection = MutableStateFlow<Selection>(Selection.Summary)
-    val selection: StateFlow<Selection> = _selection.asStateFlow()
+    private val draft = MutableStateFlow<RecipeDraft?>(null)
+    val selection: StateFlow<Selection>
+        field = MutableStateFlow<Selection>(Selection.Summary)
+    val saving: StateFlow<Boolean>
+        field = MutableStateFlow(false)
 
-    private val _saving = MutableStateFlow(false)
-    val saving: StateFlow<Boolean> = _saving.asStateFlow()
-
-    private val _uploading = MutableStateFlow(false)
-    val uploading: StateFlow<Boolean> = _uploading.asStateFlow()
+    val uploading: StateFlow<Boolean>
+        field = MutableStateFlow(false)
 
     /**
      * Recipes the user can open, by title, for the sub-recipe and link pickers. This one is left
@@ -116,7 +83,7 @@ class EditorViewModel(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecipeOptions())
 
-    val state: StateFlow<EditorState?> = combine(_draft, repository.catalog) { draft, catalog ->
+    val state: StateFlow<EditorState?> = combine(draft, repository.catalog) { draft, catalog ->
         draft?.let {
             val issues = validateGraph(it.nodes, it.edges)
             val summary = summarize(it.nodes, it.edges)
@@ -137,42 +104,46 @@ class EditorViewModel(
     init {
         viewModelScope.launch {
             val saved = prefs.draft(recipeId)
-            val base = recipeId?.let { id -> repository.recipe(id).map { it.data }.filterNotNull().first().let(::detailToDraft) } ?: blankDraft()
+            val base = recipeId?.let { id ->
+                repository.recipe(id).map { it.data }.filterNotNull().first().let(::detailToDraft)
+            } ?: blankDraft()
             original = base
-            _draft.value = saved ?: base
+            draft.value = saved ?: base
             if (saved != null && saved != base) offerDiscard()
             // Autosave after edits settle. The first value is the load itself, not an edit.
-            _draft.drop(1).filterNotNull().debounce(400).collect { prefs.saveDraft(recipeId, it) }
+            draft.drop(1).filterNotNull().debounce(400).collect { prefs.saveDraft(recipeId, it) }
         }
     }
 
     fun select(selection: Selection) {
-        _selection.value = selection
+        this.selection.value = selection
     }
 
     /** Applies one `DraftActions` edit. */
     fun edit(transform: (RecipeDraft) -> RecipeDraft) {
-        _draft.update { it?.let(transform) }
+        draft.update { it?.let(transform) }
     }
 
     fun addStep(relation: Relation, anchor: String?): Boolean {
-        val draft = _draft.value ?: return false
+        val draft = draft.value ?: return false
         val added = draft.addStep(relation, anchor)
         val key = added.key ?: return false
-        _draft.value = added.draft
-        _selection.value = Selection.Step(key)
+
+        this.draft.value = added.draft
+        this.selection.value = Selection.Step(key)
+
         return true
     }
 
     fun duplicate(key: String) {
-        val added = _draft.value?.duplicateStep(key) ?: return
-        _draft.value = added.draft
-        added.key?.let { _selection.value = Selection.Step(it) }
+        val added = draft.value?.duplicateStep(key) ?: return
+        draft.value = added.draft
+        added.key?.let { selection.value = Selection.Step(it) }
     }
 
     fun remove(key: String) {
         edit { it.removeStep(key) }
-        _selection.value = Selection.Summary
+        selection.value = Selection.Summary
     }
 
     /** The draft came from autosave: say so, with Discard. Withdrawn when the editor closes. */
@@ -192,8 +163,8 @@ class EditorViewModel(
     private fun discardRestored() {
         viewModelScope.launch {
             prefs.saveDraft(recipeId, null)
-            _draft.value = original ?: blankDraft()
-            _selection.value = Selection.Summary
+            draft.value = original ?: blankDraft()
+            selection.value = Selection.Summary
         }
     }
 
@@ -204,7 +175,7 @@ class EditorViewModel(
 
     /** Jumps to where [warning] is fixed. */
     fun goTo(target: Target) {
-        _selection.value = when (target) {
+        selection.value = when (target) {
             is Target.Step -> Selection.Step(target.key)
             Target.Details -> Selection.Details
             Target.Title -> Selection.Summary
@@ -222,24 +193,25 @@ class EditorViewModel(
             messenger.show(it.text)
             return null
         }
-        _saving.value = true
+        saving.value = true
         return try {
-            val saved = if (recipeId == null) repository.create(current.draft) else repository.update(recipeId, current.draft)
+            val saved =
+                if (recipeId == null) repository.create(current.draft) else repository.update(recipeId, current.draft)
             prefs.saveDraft(recipeId, null)
             saved.id
         } catch (error: Exception) {
             messenger.show("Could not save: ${error.userMessage()}")
             null
         } finally {
-            _saving.value = false
+            saving.value = false
         }
     }
 
     /** Picks, re-encodes, and uploads one photo; it is attached when the recipe is saved. */
     fun addPhoto() {
-        if (_uploading.value) return
+        if (uploading.value) return
         viewModelScope.launch {
-            _uploading.value = true
+            uploading.value = true
             try {
                 val jpeg = photos.pickJpeg() ?: return@launch
                 val created = repository.uploadPhoto(jpeg)
@@ -247,7 +219,7 @@ class EditorViewModel(
             } catch (error: Exception) {
                 messenger.show("Could not add the photo: ${error.userMessage()}")
             } finally {
-                _uploading.value = false
+                uploading.value = false
             }
         }
     }

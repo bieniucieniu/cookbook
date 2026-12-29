@@ -1,83 +1,32 @@
 package com.bieniucieniu.cookbook.mobile.feature.editor
 
-import com.bieniucieniu.cookbook.mobile.feature.recipes.icon
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import coil3.compose.AsyncImage
-import com.bieniucieniu.cookbook.mobile.domain.ItemKind
-import com.bieniucieniu.cookbook.mobile.domain.PlacementCheck
-import com.bieniucieniu.cookbook.mobile.domain.Relation
-import com.bieniucieniu.cookbook.mobile.domain.RowMode
-import com.bieniucieniu.cookbook.mobile.domain.SummaryLine
-import com.bieniucieniu.cookbook.mobile.domain.Visibility
-import com.bieniucieniu.cookbook.mobile.domain.canPlace
-import com.bieniucieniu.cookbook.mobile.domain.formatAmount
-import com.bieniucieniu.cookbook.mobile.domain.formatDuration
-import com.bieniucieniu.cookbook.mobile.domain.roughSeconds
-import com.bieniucieniu.cookbook.mobile.domain.rowMode
-import com.bieniucieniu.cookbook.mobile.domain.stepSeconds
-import com.bieniucieniu.cookbook.mobile.ui.common.IconLabel
-import com.bieniucieniu.cookbook.mobile.ui.common.PageLoading
-import com.bieniucieniu.cookbook.mobile.ui.common.LoadedPage
-import com.bieniucieniu.cookbook.mobile.ui.common.StepNumber
-import com.bieniucieniu.cookbook.mobile.ui.common.Stepper
-import com.bieniucieniu.cookbook.mobile.ui.common.WidthClass
-import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
+import com.bieniucieniu.cookbook.mobile.domain.*
+import com.bieniucieniu.cookbook.mobile.feature.recipes.icon
+import com.bieniucieniu.cookbook.mobile.ui.common.*
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassAction
 import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
-import androidx.compose.material3.ListItem
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import org.koin.core.parameter.parametersOf
 
 /**
@@ -103,7 +52,14 @@ fun EditorScreen(
     val expanded = widthClass() >= WidthClass.Expanded
 
     val actions = buildList {
-        if (id != null) add(GlassAction("settings", "Recipe settings", "gearshape", Tabler.Settings, onClick = { onSettings(id) }))
+        if (id != null) add(
+            GlassAction(
+                "settings",
+                "Recipe settings",
+                "gearshape",
+                Tabler.Settings,
+                onClick = { onSettings(id) })
+        )
         add(
             GlassAction(
                 "save",
@@ -119,19 +75,31 @@ fun EditorScreen(
             ),
         )
     }
+
     Scaffold(
-        topBar = { ScreenBar(title = if (id == null) "New recipe" else "Edit recipe", onBack = onClose, actions = actions) },
+        topBar = {
+            ScreenBar(
+                title = if (id == null) "New recipe" else "Edit recipe",
+                onBack = onClose,
+                actions = actions
+            )
+        },
     ) { padding ->
         LoadedPage(state, padding) { current ->
             val summary = @Composable { modifier: Modifier -> SummaryPanel(current, viewModel, modifier) }
             val detail = @Composable { modifier: Modifier ->
                 when (val s = selection) {
-                    Selection.Summary -> if (expanded) DetailsPane(current, viewModel, onLinks, modifier) else summary(modifier)
+                    Selection.Summary -> if (expanded) DetailsPane(current, viewModel, onLinks, modifier) else summary(
+                        modifier
+                    )
+
                     Selection.Details -> DetailsPane(current, viewModel, onLinks, modifier)
                     is Selection.Step -> StepEditor(current, s.key, viewModel, onPickMaker, modifier)
                 }
             }
-            val inner = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp).padding(bottom = 48.dp)
+            val inner = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(16.dp)
+                .padding(bottom = 48.dp)
+
             if (expanded) {
                 Row(Modifier.fillMaxSize()) {
                     Box(Modifier.width(400.dp).fillMaxHeight()) { summary(inner) }
@@ -148,7 +116,10 @@ fun EditorScreen(
                             Icon(Tabler.ChevronLeft, contentDescription = null)
                             Text("Summary")
                         }
-                        detail(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = 48.dp))
+                        detail(
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
+                                .padding(bottom = 48.dp)
+                        )
                     } else {
                         summary(inner)
                     }
@@ -170,7 +141,13 @@ fun editorViewModel(
 
 /** A text field that reads as part of the page, not a form box (the web's inline inputs). */
 @Composable
-internal fun InlineField(value: String, onChange: (String) -> Unit, placeholder: String, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier) {
+internal fun InlineField(
+    value: String,
+    onChange: (String) -> Unit,
+    placeholder: String,
+    style: androidx.compose.ui.text.TextStyle,
+    modifier: Modifier = Modifier
+) {
     TextField(
         value = value,
         onValueChange = onChange,
@@ -188,7 +165,12 @@ internal fun InlineField(value: String, onChange: (String) -> Unit, placeholder:
 private fun SummaryPanel(state: EditorState, viewModel: EditorViewModel, modifier: Modifier) {
     val draft = state.draft
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        InlineField(draft.title, { title -> viewModel.edit { it.copy(title = title) } }, "Recipe name, e.g. Tomato eggs", MaterialTheme.typography.headlineMedium)
+        InlineField(
+            draft.title,
+            { title -> viewModel.edit { it.copy(title = title) } },
+            "Recipe name, e.g. Tomato eggs",
+            MaterialTheme.typography.headlineMedium
+        )
         OutlinedTextField(
             value = draft.description,
             onValueChange = { text -> viewModel.edit { it.copy(description = text) } },
@@ -197,7 +179,11 @@ private fun SummaryPanel(state: EditorState, viewModel: EditorViewModel, modifie
             modifier = Modifier.fillMaxWidth(),
             supportingText = { Text("Markdown") },
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) {
             IconLabel(Tabler.Users, "${draft.cooks} cooks")
             IconLabel(Tabler.Clock, "about ${formatDuration(roughSeconds(draft.nodes, draft.edges))}")
             IconLabel(Tabler.LayoutList, "${draft.nodes.size} steps")
@@ -216,7 +202,12 @@ private fun SummaryPanel(state: EditorState, viewModel: EditorViewModel, modifie
         state.lanes.forEach { lane ->
             val mode = if (lane.size > 1) rowMode(lane, draft.nodes, draft.edges) else null
             Column(
-                Modifier.then(if (mode != null) Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.medium).padding(8.dp) else Modifier),
+                Modifier.then(
+                    if (mode != null) Modifier.background(
+                        MaterialTheme.colorScheme.surfaceContainerLow,
+                        MaterialTheme.shapes.medium
+                    ).padding(8.dp) else Modifier
+                ),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (mode != null) {
@@ -227,7 +218,8 @@ private fun SummaryPanel(state: EditorState, viewModel: EditorViewModel, modifie
                 }
                 lane.forEach { node ->
                     Row(
-                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { viewModel.select(Selection.Step(node.key)) }.padding(4.dp),
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                            .clickable { viewModel.select(Selection.Step(node.key)) }.padding(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -235,7 +227,11 @@ private fun SummaryPanel(state: EditorState, viewModel: EditorViewModel, modifie
                         Column(Modifier.weight(1f)) {
                             Text(node.title.ifBlank { "Untitled step" }, style = MaterialTheme.typography.titleSmall)
                             if (node.spans.isNotEmpty()) {
-                                Text(formatDuration(stepSeconds(node)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    formatDuration(stepSeconds(node)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                         AddButtons(node.key, state, viewModel)
@@ -245,18 +241,31 @@ private fun SummaryPanel(state: EditorState, viewModel: EditorViewModel, modifie
         }
         OutlinedButton(onClick = { viewModel.addStep(Relation.Next, null) }) {
             Icon(Tabler.Plus, contentDescription = null)
-            Text(if (draft.nodes.isEmpty()) "Add a first step" else "Add a step at the end", Modifier.padding(start = 8.dp))
+            Text(
+                if (draft.nodes.isEmpty()) "Add a first step" else "Add a step at the end",
+                Modifier.padding(start = 8.dp)
+            )
         }
         if (state.warnings.isNotEmpty()) {
             HorizontalDivider()
-            Text("To fix before saving", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
+            Text(
+                "To fix before saving",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.error
+            )
             state.warnings.forEach { warning ->
                 Row(
-                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { viewModel.goTo(warning.target) }.padding(4.dp),
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                        .clickable { viewModel.goTo(warning.target) }.padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Tabler.AlertTriangle, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                    Icon(
+                        Tabler.AlertTriangle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Text(warning.text, style = MaterialTheme.typography.bodyMedium)
                 }
             }
@@ -276,11 +285,19 @@ internal fun AddButtons(anchor: String, state: EditorState, viewModel: EditorVie
             val check = state.draft.canPlace(anchor, relation)
             FilledTonalIconButton(
                 onClick = {
-                    if (check is PlacementCheck.No) viewModel.tell(check.reason) else viewModel.addStep(relation, anchor)
+                    if (check is PlacementCheck.No) viewModel.tell(check.reason) else viewModel.addStep(
+                        relation,
+                        anchor
+                    )
                 },
                 modifier = Modifier.size(32.dp),
             ) {
-                Icon(icon, contentDescription = label, Modifier.size(16.dp), tint = if (check is PlacementCheck.No) MaterialTheme.colorScheme.outline else LocalContentColor.current)
+                Icon(
+                    icon,
+                    contentDescription = label,
+                    Modifier.size(16.dp),
+                    tint = if (check is PlacementCheck.No) MaterialTheme.colorScheme.outline else LocalContentColor.current
+                )
             }
         }
     }
@@ -297,7 +314,9 @@ private fun TotalRow(line: SummaryLine, state: EditorState, viewModel: EditorVie
     Surface(
         color = if (line.conflict) MaterialTheme.colorScheme.errorContainer else Color.Transparent,
         shape = MaterialTheme.shapes.small,
-        onClick = { line.optionalSteps.firstOrNull()?.takeIf { line.conflict }?.let { viewModel.select(Selection.Step(it)) } },
+        onClick = {
+            line.optionalSteps.firstOrNull()?.takeIf { line.conflict }?.let { viewModel.select(Selection.Step(it)) }
+        },
     ) {
         Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(line.kind.icon, contentDescription = null, Modifier.size(18.dp))
@@ -307,7 +326,11 @@ private fun TotalRow(line: SummaryLine, state: EditorState, viewModel: EditorVie
                     Text(state.catalog.name(line.kind, line.id))
                 }
                 if (tags.isNotEmpty()) {
-                    Text(tags.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        tags.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -337,7 +360,10 @@ private fun DetailsPane(state: EditorState, viewModel: EditorViewModel, onLinks:
                 }
             }
         } else {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 4.dp)
+            ) {
                 items(draft.photos, key = { it.id }) { photo ->
                     Box {
                         AsyncImage(
@@ -353,8 +379,17 @@ private fun DetailsPane(state: EditorState, viewModel: EditorViewModel, onLinks:
                     }
                 }
                 item {
-                    Surface(onClick = addPhoto, enabled = !uploading, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.height(160.dp).width(120.dp)) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Surface(
+                        onClick = addPhoto,
+                        enabled = !uploading,
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.height(160.dp).width(120.dp)
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
                             Icon(Tabler.Plus, contentDescription = null)
                             Text(if (uploading) "Uploading…" else "Add")
                         }
@@ -362,7 +397,13 @@ private fun DetailsPane(state: EditorState, viewModel: EditorViewModel, onLinks:
                 }
             }
         }
-        Stepper(draft.cooks, { cooks -> viewModel.edit { it.copy(cooks = cooks) } }, 1..12, "portions", showLabel = false)
+        Stepper(
+            draft.cooks,
+            { cooks -> viewModel.edit { it.copy(cooks = cooks) } },
+            1..12,
+            "portions",
+            showLabel = false
+        )
         Text("Who can see it", style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
@@ -384,7 +425,10 @@ private fun DetailsPane(state: EditorState, viewModel: EditorViewModel, onLinks:
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        NumberField("Amount", draft.yieldQty) { qty -> viewModel.edit { it.copy(yieldQty = qty?.takeIf { q -> q > 0 }) } }
+        NumberField(
+            "Amount",
+            draft.yieldQty
+        ) { qty -> viewModel.edit { it.copy(yieldQty = qty?.takeIf { q -> q > 0 }) } }
         UnitChips(draft.yieldUnit) { unit -> viewModel.edit { it.copy(yieldUnit = unit) } }
         val recipes by viewModel.recipes.collectAsStateWithLifecycle()
         ListItem(

@@ -8,12 +8,7 @@ import com.bieniucieniu.cookbook.mobile.cache.CookbookCache
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlin.time.Clock
@@ -43,6 +38,7 @@ class Cache(driver: SqlDriver, private val io: CoroutineDispatcher = Dispatchers
     fun <T> observe(kind: String, key: String, serializer: KSerializer<T>): Flow<Cached<T>?> = flow {
         var lastJson: String? = null
         var lastValue: T? = null
+
         emitAll(
             queries.get(kind, key).asFlow().mapToOneOrNull(io).distinctUntilChanged().map { row ->
                 if (row == null) return@map null

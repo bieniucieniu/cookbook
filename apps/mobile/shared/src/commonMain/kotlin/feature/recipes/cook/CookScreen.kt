@@ -1,50 +1,17 @@
 package com.bieniucieniu.cookbook.mobile.feature.recipes.cook
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import com.bieniucieniu.cookbook.mobile.feature.recipes.LaneView
-import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipeView
-import com.bieniucieniu.cookbook.mobile.feature.recipes.RecipeViewModel
-import com.bieniucieniu.cookbook.mobile.feature.recipes.StepContext
-import com.bieniucieniu.cookbook.mobile.feature.recipes.StepView
-import com.bieniucieniu.cookbook.mobile.feature.recipes.recipeViewModel
-import org.koin.compose.koinInject
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,23 +22,18 @@ import com.bieniucieniu.cookbook.api.client.models.CommentResponse
 import com.bieniucieniu.cookbook.mobile.domain.DraftNode
 import com.bieniucieniu.cookbook.mobile.domain.SpanKind
 import com.bieniucieniu.cookbook.mobile.domain.formatClock
+import com.bieniucieniu.cookbook.mobile.feature.recipes.*
 import com.bieniucieniu.cookbook.mobile.platform.KeepScreenOn
-import com.bieniucieniu.cookbook.mobile.ui.common.PageLoading
-import com.bieniucieniu.cookbook.mobile.ui.common.phase
-import com.bieniucieniu.cookbook.mobile.ui.common.ResourcePage
-import com.bieniucieniu.cookbook.mobile.ui.common.PageMessage
-import com.bieniucieniu.cookbook.mobile.ui.common.WidthClass
-import com.bieniucieniu.cookbook.mobile.ui.common.gutter
-import com.bieniucieniu.cookbook.mobile.ui.common.userMessage
-import com.bieniucieniu.cookbook.mobile.ui.common.widthClass
-import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
+import com.bieniucieniu.cookbook.mobile.ui.common.*
 import com.bieniucieniu.cookbook.mobile.ui.glass.GlassToolbar
+import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
 import kotlinx.coroutines.launch
-import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
+import org.koin.compose.koinInject
+import kotlin.time.Instant
 
 /**
  * `/recipes/:id/:step` on the web: one page per lane, swiped or stepped with the floating
@@ -94,6 +56,7 @@ fun CookScreen(
     val catalog by viewModel.catalog.collectAsStateWithLifecycle()
     val cooks by viewModel.cooks.collectAsStateWithLifecycle()
     val checked by viewModel.checked.collectAsStateWithLifecycle()
+
     Scaffold(topBar = { ScreenBar(title = state.data?.detail?.title ?: "Cook", onBack = onBack) }) { padding ->
         ResourcePage(state, padding, "Recipe not found") { view ->
             if (view.lanes.isEmpty()) {
@@ -162,9 +125,18 @@ private fun CookParts(
 
 /** A large step. From expanded widths "what you need" sits beside "what to do", as on the web. */
 @Composable
-private fun CookStep(node: DraftNode, context: StepContext, width: WidthClass, viewModel: RecipeViewModel, modifier: Modifier) {
+private fun CookStep(
+    node: DraftNode,
+    context: StepContext,
+    width: WidthClass,
+    viewModel: RecipeViewModel,
+    modifier: Modifier
+) {
     StepView(
-        node, context, large = true, modifier = modifier.widthIn(max = if (width >= WidthClass.Expanded) 1000.dp else 640.dp),
+        node,
+        context,
+        large = true,
+        modifier = modifier.widthIn(max = if (width >= WidthClass.Expanded) 1000.dp else 640.dp),
         footer = {
             HorizontalDivider()
             StepComments(node.key, context.view.comments(node.key), viewModel)
@@ -178,7 +150,11 @@ private fun TimerStrip(timers: CookTimers, modifier: Modifier) {
     val list by timers.timers.collectAsStateWithLifecycle()
     val now by timers.now.collectAsStateWithLifecycle()
     AnimatedVisibility(list.isNotEmpty()) {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large, modifier = modifier.fillMaxWidth()) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = MaterialTheme.shapes.large,
+            modifier = modifier.fillMaxWidth()
+        ) {
             LazyRow(
                 contentPadding = PaddingValues(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -189,7 +165,13 @@ private fun TimerStrip(timers: CookTimers, modifier: Modifier) {
                         selected = done,
                         onClick = {},
                         label = { Text(if (done) "Done · ${timer.label}" else "${formatClock(timer.remainingSeconds(now))} · ${timer.label}") },
-                        leadingIcon = { Icon(if (done) Tabler.Check else Tabler.Clock, contentDescription = null, Modifier.size(18.dp)) },
+                        leadingIcon = {
+                            Icon(
+                                if (done) Tabler.Check else Tabler.Clock,
+                                contentDescription = null,
+                                Modifier.size(18.dp)
+                            )
+                        },
                         trailingIcon = {
                             IconButton(onClick = { timers.stop(timer.id) }, modifier = Modifier.size(24.dp)) {
                                 Icon(Tabler.X, contentDescription = "Stop timer", Modifier.size(16.dp))
@@ -219,7 +201,10 @@ private fun StepComments(step: String, comments: List<CommentResponse>, viewMode
         TextButton(onClick = { open = !open }) {
             Icon(Tabler.MessageCircle, contentDescription = null, Modifier.size(18.dp))
             Text("Comments (${comments.size})", Modifier.padding(horizontal = 8.dp))
-            Icon(Tabler.ChevronDown, contentDescription = null, Modifier.size(18.dp).graphicsLayer { rotationZ = if (open) 180f else 0f })
+            Icon(
+                Tabler.ChevronDown,
+                contentDescription = null,
+                Modifier.size(18.dp).graphicsLayer { rotationZ = if (open) 180f else 0f })
         }
         AnimatedVisibility(open) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -241,7 +226,10 @@ private fun StepComments(step: String, comments: List<CommentResponse>, viewMode
                     }
                 }
                 if (userId != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         OutlinedTextField(
                             value = draft,
                             onValueChange = { draft = it },

@@ -1,38 +1,16 @@
 package com.bieniucieniu.cookbook.mobile.feature.editor
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.bieniucieniu.cookbook.mobile.domain.ItemKind
-import com.bieniucieniu.cookbook.mobile.domain.addLink
-import com.bieniucieniu.cookbook.mobile.domain.removeLink
-import com.bieniucieniu.cookbook.mobile.domain.setIngredientRecipe
-import com.bieniucieniu.cookbook.mobile.domain.setLinkNote
-import com.bieniucieniu.cookbook.mobile.ui.common.PageLoading
+import com.bieniucieniu.cookbook.mobile.domain.*
 import com.bieniucieniu.cookbook.mobile.ui.common.LoadedPage
 import com.bieniucieniu.cookbook.mobile.ui.glass.ScreenBar
 import com.bieniucieniu.cookbook.mobile.ui.icons.Tabler
@@ -107,10 +85,12 @@ fun LinksScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val recipes by viewModel.recipes.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
+
     Scaffold(topBar = { ScreenBar(title = "Goes well with", onBack = onBack) }) { padding ->
         LoadedPage(state, padding) { current ->
             val links = current.draft.links
             val linked = links.map { it.recipeId }.toSet()
+
             LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -131,7 +111,7 @@ fun LinksScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                 items(links, key = { "link-${it.recipeId}" }) { link ->
                     Row(
                         // Added and removed links slide into place.
-                    Modifier.animateItem().fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                        Modifier.animateItem().fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -150,15 +130,18 @@ fun LinksScreen(viewModel: EditorViewModel, onBack: () -> Unit) {
                 }
                 item {
                     HorizontalDivider(Modifier.padding(top = 12.dp))
-                    Text("Add a recipe", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+                    Text(
+                        "Add a recipe",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(16.dp)
+                    )
                     SearchField(query, { query = it }, Modifier.padding(horizontal = 16.dp))
                 }
                 items(recipes.all.filter { it.id !in linked }.matching(query), key = { "add-${it.id}" }) { recipe ->
                     ListItem(
-                        headlineContent = { Text(recipe.title) },
                         leadingContent = { Icon(Tabler.Plus, contentDescription = null) },
                         modifier = Modifier.animateItem().clickable { viewModel.edit { it.addLink(recipe.id) } },
-                    )
+                    ) { Text(recipe.title) }
                 }
             }
         }

@@ -1,16 +1,12 @@
 package com.bieniucieniu.cookbook.mobile.ios
 
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import com.bieniucieniu.cookbook.mobile.auth.AuthLauncher
 import com.bieniucieniu.cookbook.mobile.auth.TokenStore
-import com.bieniucieniu.cookbook.mobile.data.ApiOrigin
-import com.bieniucieniu.cookbook.mobile.data.ApiOriginStore
-import com.bieniucieniu.cookbook.mobile.data.CacheDriverFactory
-import com.bieniucieniu.cookbook.mobile.data.Prefs
-import com.bieniucieniu.cookbook.mobile.data.ThemeChoice
-import com.bieniucieniu.cookbook.mobile.data.buildPresets
-import com.bieniucieniu.cookbook.mobile.di.AppScope
+import com.bieniucieniu.cookbook.mobile.data.*
+import com.bieniucieniu.cookbook.mobile.di.RootScope
 import com.bieniucieniu.cookbook.mobile.di.cookbookModules
 import com.bieniucieniu.cookbook.mobile.platform.PhotoPicker
 import com.bieniucieniu.cookbook.mobile.platform.TimerAlerts
@@ -18,7 +14,6 @@ import com.bieniucieniu.cookbook.mobile.ui.common.Message
 import com.bieniucieniu.cookbook.mobile.ui.common.Messenger
 import com.bieniucieniu.cookbook.mobile.ui.theme.BrandDark
 import com.bieniucieniu.cookbook.mobile.ui.theme.BrandLight
-import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -27,8 +22,8 @@ import org.koin.core.Koin
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
-import kotlin.experimental.ExperimentalNativeApi
 import platform.Foundation.NSBundle
+import kotlin.experimental.ExperimentalNativeApi
 
 private val iosPlatformModule = module {
     single { TokenStore() }
@@ -95,6 +90,7 @@ class Subscription internal constructor(private val job: Job) {
 object IosApp {
     private var started = false
     private var restartListener: (() -> Unit)? = null
+
     /** View model stores shared by several routes, keyed like `Route.sharedOwner` in Swift. */
     private val owners = mutableMapOf<String, SharedStore>()
 
@@ -196,7 +192,7 @@ object IosApp {
 
     private fun koin(): Koin = org.koin.mp.KoinPlatform.getKoin()
 
-    private fun Koin.scope(): CoroutineScope = get(AppScope)
+    private fun Koin.scope(): CoroutineScope = get(RootScope)
 }
 
 private class SharedStore : ViewModelStoreOwner {
